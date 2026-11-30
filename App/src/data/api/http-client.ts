@@ -14,6 +14,7 @@ const STATUS_CODES: Record<number, DataErrorCode> = {
   404: 'NOT_FOUND',
   409: 'CONFLICT',
   422: 'VALIDATION',
+  501: 'NOT_IMPLEMENTED',
 }
 
 async function toHttpError(response: Response): Promise<DataError> {
