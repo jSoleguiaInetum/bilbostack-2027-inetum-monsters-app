@@ -1,0 +1,275 @@
+# BilboStack 2027 — Backend: Deno Deploy + Neon
+
+Diario de la implementación del backend real. Rama: `backend-w-deno-deploy-neon`.
+Fecha: 30 de noviembre de 2026.
+
+Este documento complementa a `server/README.md` (operativa y comandos) y a
+`AGENTS.md` §6 (contrato REST). Aquí se registran las decisiones, la arquitectura
+y el estado del trabajo.
+
+---
+
+## 1. Contexto y decisión
+
+### Punto de partida
+
+La documentación original (`02-arquitectura-y-diseno/arquitectura-tecnica.md`)
+planteaba **Supabase free tier** como backend all-in-one (PostgreSQL, Auth,
+Realtime, Storage y Edge Functions) con coste 0 €/mes. Esa decisión quedó
+derogada por la regla actual de `AGENTS.md` §6: **el backend no será Supabase** y
+el frontend debe ser backend-agnóstico (puertos + adaptadores `local`/`api`).
+
+El riesgo documentado que motivaba el cambio es **R19 (vendor lock-in)**: todo el
+backend dependía de un único proveedor en free tier, sin alternativa si cae o
+cambia condiciones el día del evento.
+
+### Opciones evaluadas
+
+| Opción | Estado | Motivo |
+|---|---|---|
+| Supabase | Descartada | Lock-in total a un proveedor (R19); regla actual del repo |
+| Firebase | Descartada | Firestore NoSQL complica las queries relacionales del juego |
+| Backend propio en VPS | Descartada en el plan original | "Sin presupuesto para hosting" |
+| Redis | Descartada | Con ~1000 usuarios, PostgreSQL indexado resuelve los rankings |
+| Next.js (SSR) | Descartada | No hay necesidad de SEO; SPA + PWA es suficiente |
+| React Native / Flutter | Descartada | La PWA evita la fricción de instalar una app |
+| Cloudflare Workers + D1 | Descartada | 100 000 peticiones/día con fallo duro; los rankings con polling podrían agotarlo a media tarde |
+| Render free | Descartada | Auto-suspensión y cold start de ~50 s; inviable para el evento |
+| **Deno Deploy + Neon** | **Elegida** | Era el **plan B ya documentado en R19**; 1 M peticiones/mes, sin cold starts, sin tarjeta y con PostgreSQL en la UE |
+
+### Stack elegido
+
+- **Runtime:** Deno 2 (TypeScript nativo, sin build).
+- **Framework:** Hono 4.
+- **Base de datos:** PostgreSQL en Neon free tier, región Frankfurt (GDPR, R09).
+- **Driver:** `@neondatabase/serverless` (HTTP one-shot; sin pool persistente).
+- **Coste:** 0 €/mes. Plan de escape: Deno Pro ~20 € por un mes si el evento
+  supera los límites.
+
+---
+
+## 2. Arquitectura
+
+```
+server/
+├── main.ts                  Deno.serve(app.fetch)
+├── deno.json                tareas, imports (JSR + npm) y opciones de TS
+├── migrations/              esquema y seeds idempotentes
+├── scripts/migrate.ts       runner transaccional
+└── src/
+    ├── app.ts               Hono + CORS + manejo de errores + montaje de rutas
+    ├── db.ts                cliente Neon lazy + helper queryRows
+    ├── env.ts               configuración por variables de entorno (lazy)
+    ├── errors.ts            AppError (400/401/404/409/501)
+    ├── lib/                 lógica de dominio
+    └── routes/              endpoints REST
+```
+
+### Modelo de datos
+
+Migración `001_initial_schema.sql` (adaptada del modelo A.3 de la arquitectura):
+
+- `users`, `sessions`
+- `user_metrics`, `metrics_history`
+- `contacts`, `battles`
+- `achievement_definitions`, `user_achievements`
+- `object_definitions`, `user_inventory`
+- `mission_definitions`, `user_missions`
+- `talks`, `checkins`
+- `feature_flags`, `admin_qrs`, `qr_scans`
+
+Índices para rankings (`expertise`, `aura_tech`), búsquedas por usuario y pares
+únicos (`contacts`, `battles`).
+
+### Autenticación y sesión
+
+- **Registro/login con email + contraseña.** PBKDF2-SHA256, 210 000 iteraciones
+  y sal por usuario mediante Web Crypto.
+- **Cookie `bs_session` `HttpOnly`.** El token es opaco (32 bytes aleatorios); en
+  la tabla `sessions` solo se guarda su `SHA-256`.
+- **TTL de 7 días** (`SESSION_TTL_DAYS`). El TTL se aplica en la consulta
+  (`expires_at > now()`).
+- **Primer usuario registrado = admin**, igual que en el adaptador `local`.
+- **OAuth** (`POST /auth/oauth/:provider`) devuelve **501** por ahora.
+- **Cookies same-site:** con frontend en `app.dominio.com` y API en
+  `api.dominio.com` (mismo dominio registrable) basta `SameSite=Lax`, que es lo
+  que funciona en Safari/iOS. Con dominios distintos haría falta `SameSite=None`
+  y se asumiría el riesgo de bloqueo de cookies de terceros.
+
+### Autorización
+
+- Endpoints **propia/admin**: exigen sesión y que el `:id` de la ruta coincida
+  con el usuario de la cookie (o ser admin).
+- Endpoints **admin**: exigen `role = 'admin'`.
+- Públicos: rankings, dashboard público, charlas, feature flags, definiciones
+  activas, objetos activos y `GET /users/:id`.
+
+### CORS y errores
+
+- CORS con `credentials: true` y lista exacta en `ALLOWED_ORIGINS`.
+- Errores normalizados `{ message, code }` con los códigos que ya mapea
+  `App/src/data/api/http-client.ts` (400/401/404/409/501).
+
+---
+
+## 3. Migraciones y seeds
+
+| Migración | Contenido |
+|---|---|
+| `001_initial_schema.sql` | Esquema completo (17 tablas + `schema_migrations`, índices y constraints) |
+| `002_seed_feature_flags.sql` | `inventory=false`, `missions=false` |
+| `003_seed_content.sql` | 16 objetos, 12 logros, 7 misiones y 10 charlas |
+
+El runner (`deno task db:migrate`) divide cada archivo por `;`, ejecuta todas las
+sentencias en una transacción y registra la versión en `schema_migrations`.
+
+Verificado en la base real: **16 objetos, 12 logros, 7 misiones, 10 charlas y 2
+flags**.
+
+---
+
+## 4. Endpoints implementados
+
+Detalle completo en `server/README.md`. Resumen:
+
+- **Auth:** register, login, logout, session, oauth (501).
+- **Usuarios:** `GET /users/:id` (público), `GET /users` y `PATCH /users/:id/role`
+  (admin).
+- **Métricas:** leer/inicializar y aplicar recompensas de la tabla (incluido el
+  bonus por arquetipo distinto).
+- **Contactos, combates y check-ins:** listar y añadir, con `409` en duplicados.
+- **Logros:** CRUD de definiciones (admin), listar/reemplazar desbloqueados y
+  `check` que evalúa en servidor.
+- **Inventario y objetos:** CRUD de objetos (admin), listar inventario y entrega
+  idempotente.
+- **Misiones:** progreso y completado con recompensas y entrega de objetos.
+- **Rankings:** 4 categorías (`expertise`, `aura`, `contacts`, `wins`) con top N
+  y posición del usuario actual.
+- **Dashboards:** público (stats, 4 rankings y evoluciones recientes) y admin
+  (stats + medias).
+- **Feature flags:** listar (público) y activar/desactivar (admin).
+- **QRs de admin:** listar, crear y eliminar.
+
+### Paridad con el frontend
+
+Los DTOs replican exactamente lo que esperan los 17 adaptadores de
+`App/src/data/api/`:
+
+- camelCase en usuarios, métricas, logros, misiones, rankings y dashboards.
+- snake_case en objetos (`benefit_type`, `icon_url`, `is_active`) e inventario
+  (`object_id`, `obtained_at`).
+- `{ message, code }` en errores.
+
+---
+
+## 5. Reglas de negocio replicadas
+
+- **Tabla de recompensas** idéntica a `App/src/lib/metrics.ts` (registro,
+  contactos, combates, charlas, logros, preguntas y misiones).
+- **Bonus de rareza inicial** (Inusual 0 … Legendario +8).
+- **Logros y misiones se evalúan en servidor**: no se confía en los contadores
+  que envía el cliente. El cliente sigue aplicando la recompensa de logro
+  (`metrics/rewards` con `achievement`) y entregando el objeto, tal como fija
+  `AGENTS.md` §6.
+- **Un combate por par**: `UNIQUE(user_id, opponent_id)` y `409` en duplicados.
+- **Check-in y contacto idempotentes**: `ON CONFLICT DO NOTHING` y `409` para que
+  el adaptador devuelva `false`.
+- **Misiones**: completado atómico con `ON CONFLICT DO NOTHING RETURNING`; las
+  recompensas se aplican solo a las misiones insertadas realmente.
+- **Evoluciones recientes**: se recalculan sumando los deltas del historial de
+  métricas y aplicando los umbrales 0/20/60/120.
+
+---
+
+## 6. Pruebas
+
+Runner: Deno Test.
+
+- **Unitarios:** hashing de contraseñas, validación de registro/login, tabla de
+  recompensas, evaluación de logros, rutas/CORS.
+- **Integración (Neon):** registro, cookie, sesión, logout, login, duplicados y
+  un flujo completo de métricas → contactos → combates → check-in → logros →
+  misiones → rankings → flags → CRUD de logros → CRUD de QRs → dashboards.
+
+Resultado: **22 tests, 0 fallos** (`deno task test:integration`).
+
+Comandos:
+
+```powershell
+deno task check
+deno task test
+deno task test:integration
+deno task db:migrate
+deno task dev
+```
+
+---
+
+## 7. Operación y despliegue
+
+### Local
+
+```powershell
+cd server
+Copy-Item .env.example .env   # DATABASE_URL pooled de Neon
+deno task db:migrate
+deno task dev                 # http://localhost:8000
+```
+
+### Deno Deploy
+
+- Proyecto con **root directory** `server` y **entrypoint** `server/main.ts`.
+- Variables: `DATABASE_URL`, `ALLOWED_ORIGINS`, `COOKIE_SECURE=true`,
+  `COOKIE_SAME_SITE=lax`.
+- Dominio personalizado (`api.dominio.com`) para que la cookie sea same-site.
+
+### Notas de operación
+
+- **Neon free tier:** auto-suspensión; la primera consulta tras inactividad puede
+  tardar ~0,5 s. Durante el evento el tráfico la mantiene despierta.
+- **Sesiones expiradas:** pendiente de limpieza periódica.
+- **Rate limit de registro:** pendiente (R04: ~800 registros en 30 min).
+- **`/qr/resolve`:** no implementado porque el frontend resuelve los QR en
+  cliente; hará falta si se firma el payload en servidor.
+
+---
+
+## 8. Decisiones y gotchas
+
+- **`--env-file-if-exists` no existe en Deno 2.9.x.** Las tareas usan
+  `--env-file=.env`.
+- **Conexión pooled.** Neon ofrece conexión directa y pooled; se usa la pooled
+  (recomendada para serverless). El `.env` debe llevar `sslmode=require`.
+- **El driver HTTP no soporta sesiones/transacciones interactivas.** Las
+  migraciones usan `sql.transaction([...])` con sentencias divididas por `;`.
+- **`ReturnType<typeof neon>` pierde los genéricos.** `db.ts` tipa explícitamente
+  `NeonQueryFunction<false, false>` y ofrece `queryRows<T>()` para `Promise.all`.
+- **El `deno` instalado vía npm es un shim `.ps1`.** `deno task` funciona, pero
+  herramientas que hagan `Start-Process` deben apuntar al `deno.exe` real.
+- **CORS con credenciales** exige origen exacto y `Access-Control-Allow-Credentials`.
+- **Primer usuario admin** se resuelve en el propio `INSERT` con
+  `CASE WHEN EXISTS (SELECT 1 FROM users)`.
+
+---
+
+## 9. Pendiente (fase B3)
+
+1. Validar los 17 adaptadores de `App/src/data/api/` contra la API real con
+   `VITE_DATA_MODE=api`.
+2. Firmar/versionar el payload QR (HMAC v2, lectura retrocompatible de v1).
+3. OG dinámicos de tarjetas compartibles.
+4. Rate limit de registro y limpieza de sesiones.
+5. Deploy en Deno Deploy + dominio y repetir la prueba de carga con `--url`.
+6. OAuth (Google/LinkedIn) si se decide mantenerlo.
+
+---
+
+## 10. Archivos clave
+
+- `server/README.md` — puesta en marcha, endpoints, deploy y operación.
+- `server/migrations/001_initial_schema.sql` — esquema.
+- `server/src/lib/session.ts` — cookie y sesión.
+- `server/src/lib/metrics.ts` — recompensas.
+- `server/src/lib/achievements.ts` — condiciones y desbloqueo.
+- `server/src/lib/missions.ts` — progreso y recompensas.
+- `server/src/routes/flow.integration.test.ts` — flujo completo contra Neon.

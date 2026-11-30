@@ -18,7 +18,7 @@ PWA gamificada de networking para BilboStack 2027 (evento tech de un día, ~1000
 - **Documentación:** `documentacion/`
 - **Idioma:** UI y docs en español; identificadores de código en inglés.
 - **Estado:** Fases 0, 1, 2 y 3 completadas. El OG dinámico de la story 27 se movió a Fase 4 (requiere backend/prerender). CRUD de admin, incluido QRs por tipo, ya está implementado. Fase 4 pendiente. Ver `TODO.md`.
-- **Backend:** NO hay backend todavía. Todo funciona con mock local (`localStorage`).
+- **Backend:** en `server/` (Deno + Hono + PostgreSQL en Neon): contrato REST casi completo (auth, usuarios, métricas, contactos, combates, logros, inventario, misiones, rankings, dashboards, feature flags y QRs de admin). El frontend sigue usando `localStorage` por defecto (`VITE_DATA_MODE=local`); pendiente validar los adaptadores `api`, firma de QR y OG dinámicos.
 
 ## 2. Stack
 
@@ -58,6 +58,7 @@ No ejecutar `npm run build` como verificación automática después de cada camb
 ## 4. Estructura
 
 ```
+server/                        API REST (Deno + Hono + PostgreSQL en Neon). Ver server/README.md
 App/
 ├── public/monster-assets/     152 SVGs (cuerpos con evoluciones, ojos, bocas, accesorios, patrones, auras, badges)
 ├── src/
@@ -106,7 +107,7 @@ Rutas: `/` (Home), `/login`, `/register`, `/dashboard` (pública), `/my-monster`
 ### Pendiente
 
 - **Fase 4:** OG dinámicos de tarjetas compartibles (movidos desde la story 27; requieren backend o prerender), prueba de carga, E2E visual, ensayo general y deploy. La PWA (manifest + SW + iconos) y la detección de navegadores in-app con banner ya están hechas.
-- Backend real: los adaptadores `api` existen, pero falta un servidor que cumpla el contrato.
+- Backend real: `server/` cubre el contrato salvo `/qr/resolve`; falta validar los adaptadores `api`, firmar los QR y los OG dinámicos.
 - Documentación: `documentacion/05-stories/fase-2/` solo tiene `README.md`; faltan las stories 11-19 detalladas.
 
 ## 6. Regla central: frontend backend-agnóstico

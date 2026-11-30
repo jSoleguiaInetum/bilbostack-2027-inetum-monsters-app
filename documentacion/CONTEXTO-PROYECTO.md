@@ -32,9 +32,10 @@ PWA gamificada de networking para BilboStack 2027, conferencia tech de un dia (~
 - Home real `/` con resumen del jugador y accesos de 1 tap; QR personal en `/qr`
 - Code splitting con React.lazy (10 chunks)
 - Build limpio: 0 errores TS
+- Backend real en `server/` (Deno + Hono + PostgreSQL en Neon): contrato REST casi completo, migraciones, seeds y 22 tests (unitarios + integracion)
 
 ### Pendiente (Fase 4)
-- Backend real (API generica; no Supabase)
+- Backend: validar los adaptadores `api` contra `server/`, firmar los QR, OG dinamicos y deploy (la API ya existe)
 - OG dinamicos de tarjetas compartibles (movidos desde la story 27; requieren backend o prerender)
 - PWA con service worker
 - Prueba de carga y ensayo general
@@ -87,7 +88,7 @@ src/pages/MyMonsterPage.tsx → Criatura + metricas + banner evolucion
 
 ## Decisiones tecnicas importantes
 
-1. **Todo en localStorage** — mock reemplazable por Supabase cuando se integre backend
+1. **Modo `local` por defecto** — mock en localStorage; el modo `api` habla con `server/` (Deno + Hono + Neon) y se elige con `VITE_DATA_MODE`
 2. **Combates locales** — oponente simulado con logica probabilistica, sin WebSocket
 3. **SNES.CSS en @layer** — resuelve conflictos con Tailwind sin !important wars
 4. **Code splitting** — ScanPage (372KB con html5-qrcode) lazy-loaded

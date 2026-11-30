@@ -37,9 +37,22 @@
 - Code splitting con `React.lazy` (9 chunks)
 - 0 errores TypeScript, build limpio
 
+### Backend (codigo en `server/`)
+
+- API REST con **Deno 2 + Hono 4 + PostgreSQL en Neon** (free tier, coste 0 €)
+- Contrato de `AGENTS.md` §6 casi completo: auth con cookie, usuarios, métricas,
+  contactos, combates, logros, inventario, misiones, rankings, dashboards,
+  feature flags y CRUD de QRs de admin
+- Sesión por cookie `HttpOnly` (solo se guarda el hash del token), PBKDF2 para
+  contraseñas y autorización propia/admin
+- Migraciones idempotentes + seeds (16 objetos, 12 logros, 7 misiones, 10 charlas)
+- 22 tests Deno (unitarios + integración real con Neon)
+- Pendiente: `/qr/resolve`, firma de QR, OAuth, OG dinámicos, rate limit y deploy
+
 ### Lo que falta
 
-- **Backend real** (API generica; no Supabase) — toda la data esta en localStorage
+- **Validar el backend** con el frontend en modo `api` (adaptadores ya escritos),
+  firmar los QR y desplegar en Deno Deploy — la API ya existe en `server/`
 - **Contenido del dashboard privado** (CRUD usuarios, logros, QRs, estadisticas)
 - **Tarjetas compartibles** para redes sociales
 - **PWA** con service worker y manifest
@@ -74,6 +87,7 @@
 ### 📓 Journals de Desarrollo
 - [Journal Fase 1](06-journals/journal-fase-1.md) — Decisiones, problemas, soluciones, arquitectura CSS, patron de auth mock
 - [Journal Fase 2](06-journals/journal-fase-2.md) — Sistema de metricas, combates, evolucion, logros, code splitting, responsive
+- [Journal Backend Deno + Neon](06-journals/journal-backend-deno-neon.md) — Decision de backend, arquitectura, contrato REST, migraciones, pruebas y deploy
 
 ### 🎨 Assets
 - [Monster assets](07-assets/monster-assets/) — 154 SVGs (64 bodies con evoluciones, 16 eyes, 16 mouths, 16 accessories, 16 patterns, 16 auras, 8 badges)

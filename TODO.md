@@ -9,7 +9,7 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
 ## Próximo foco (orden sugerido)
 
 1. Fase 4 — ejecutar el ensayo general con 10–20 personas reales (kit listo en `/rehearsal`) y luego deploy a producción + runbook del día del evento
-2. Backend real — implementar el contrato REST y validar los adaptadores `api`
+2. Backend real — Deno Deploy + Neon: esqueleto y auth hechos; siguiente, migraciones en Neon y endpoints de dominio
 3. Story 27 — OG dinámicos por tarjeta (movida a Fase 4; requiere backend/prerender)
 
 ---
@@ -118,13 +118,24 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
 - [ ] Deploy a producción + runbook del día del evento
 - [ ] Content freeze y seed final (charlas, QRs, logros, misiones, objetos)
 
-## Backend real (contrato ya definido, servidor no existe)
+## Backend real — Deno Deploy + Neon (rama `backend-w-deno-deploy-neon`)
 
-- [ ] Implementar API REST según el contrato de `AGENTS.md` (§6)
+- [x] Decisión de stack: Hono + Deno Deploy + PostgreSQL en Neon free tier (plan B documentado en R19; coste 0 €)
+- [x] Sesión por cookie `HttpOnly` (`bs_session`) con token opaco y solo el SHA-256 en la tabla `sessions` (TTL 7 días)
+- [x] Esqueleto `server/`: app Hono, CORS con credenciales, errores normalizados y `/health`
+- [x] Esquema SQL completo del dominio (A.3) + runner de migraciones `deno task db:migrate`
+- [x] Auth: `POST /auth/register` (primer usuario admin), `POST /auth/login`, `GET /auth/session`, `POST /auth/logout`
+- [x] `GET /users/:id`
+- [x] Migraciones aplicadas en Neon (001–003) y smoke test real (registro, cookie, login, logout y duplicados)
+- [x] Endpoints del contrato (§6): usuarios y roles, métricas y recompensas, contactos, combates, check-ins, charlas, logros (definiciones + desbloqueo), inventario y objetos, misiones, rankings, dashboards, feature flags y CRUD de QRs de admin
+- [x] 22 tests Deno (unitarios + integración contra Neon) del flujo completo
+- [ ] `POST /qr/resolve` (no lo consume el frontend todavía; decidir si se necesita al firmar QR)
+- [ ] OAuth (`POST /auth/oauth/:provider`) — hoy devuelve 501
 - [ ] Validar `App/src/data/api/` contra el backend real (hoy solo `fetch` mockeado)
-- [ ] Decidir estrategia de sesión/token (hoy se asume cookie con `credentials: 'include'`)
-- [ ] Valorar `TokenStoragePort` si el backend usa Bearer token
-- [ ] Firmar/versionar el payload QR manteniendo retrocompatibilidad de lectura
+- [ ] Firmar/versionar el payload QR (HMAC v2 con lectura retrocompatible de v1)
+- [ ] OG dinámicos de tarjetas (`/share/:userId` + imagen)
+- [ ] Rate limit de registro (R04) y limpieza periódica de sesiones expiradas
+- [ ] Deploy en Deno Deploy + dominio propio (cookies same-site en iOS) y ensayo multiusuario
 
 ## Deuda técnica y documentación
 
