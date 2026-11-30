@@ -1,0 +1,264 @@
+import { assert, assertEquals } from '@std/assert'
+import { createApp } from '../app.ts'
+import { db } from '../db.ts'
+
+const hasDatabase = Boolean(Deno.env.get('DATABASE_URL'))
+const app = createApp()
+
+async function request(
+  path: string,
+  init: RequestInit = {},
+  cookie?: string,
+): Promise<Response> {
+  const headers = new Headers(init.headers)
+  if (init.body !== undefined) headers.set('Content-Type', 'application/json')
+  if (cookie) headers.set('Cookie', cookie)
+  return await app.request(path, { ...init, headers })
+}
+
+async function postJson(path: string, body: unknown, cookie?: string): Promise<Response> {
+  return await request(path, { method: 'POST', body: JSON.stringify(body) }, cookie)
+}
+
+async function json<T>(response: Response): Promise<T> {
+  return await response.json() as T
+}
+
+function sessionCookie(response: Response): string {
+  const header = response.headers.get('set-cookie')
+  if (!header) throw new Error('La respuesta no incluye cookie de sesión')
+  return header.split(';')[0]
+}
+
+Deno.test({
+  name: 'flujo completo: métricas, contactos, combates, logros, misiones y rankings',
+  ignore: !hasDatabase,
+  async fn() {
+    const suffix = crypto.randomUUID()
+    const emailA = `flow-a-${suffix}@example.com`
+    const emailB = `flow-b-${suffix}@example.com`
+    const sql = db()
+
+    let userA: { id: string } | undefined
+    let userIdB: string | undefined
+
+    try {
+      const createdA = await postJson('/auth/register', {
+        email: emailA,
+        password: 'secreto123',
+        name: 'Usuario A',
+        archetype: 'developer',
+      })
+      assertEquals(createdA.status, 201)
+      userA = await json<{ id: string }>(createdA)
+      const cookieA = sessionCookie(createdA)
+
+      const createdB = await postJson('/auth/register', {
+        email: emailB,
+        password: 'secreto123',
+        name: 'Usuario B',
+        archetype: 'ux',
+      })
+      assertEquals(createdB.status, 201)
+      userIdB = (await json<{ id: string }>(createdB)).id
+
+      // Garantiza permisos de admin aunque la BD tenga usuarios reales.
+      await sql`UPDATE users SET role = 'admin' WHERE id = ${userA.id}`
+
+      const init = await postJson(`/users/${userA.id}/metrics`, { rarityName: 'Inusual' }, cookieA)
+      assertEquals(init.status, 200)
+      const initial = await json<{ expertise: number; auraTech: number }>(init)
+      assertEquals(initial.expertise, 1)
+      assertEquals(initial.auraTech, 1)
+
+      const reward = await postJson(`/users/${userA.id}/metrics/rewards`, {
+        action: 'contact_add',
+        contactArchetype: 'ux',
+        userArchetype: 'developer',
+      }, cookieA)
+      assertEquals(reward.status, 200)
+      const afterReward = await json<{ expertise: number; auraTech: number }>(reward)
+      assertEquals(afterReward.expertise, 1)
+      assertEquals(afterReward.auraTech, 6)
+
+      const contact = await postJson(`/users/${userA.id}/contacts`, {
+        userId: userIdB,
+        origin: 'contact',
+      }, cookieA)
+      assertEquals(contact.status, 204)
+
+      const duplicateContact = await postJson(`/users/${userA.id}/contacts`, {
+        userId: userIdB,
+        origin: 'contact',
+      }, cookieA)
+      assertEquals(duplicateContact.status, 409)
+
+      const battleId = crypto.randomUUID()
+      const battle = await postJson(`/users/${userA.id}/battles`, {
+        id: battleId,
+        opponentId: userIdB,
+        opponentName: 'Usuario B',
+        opponentArchetype: 'ux',
+        rounds: [{ round: 1, winner: 'player' }],
+        outcome: 'win',
+        timestamp: new Date().toISOString(),
+      }, cookieA)
+      assertEquals(battle.status, 204)
+
+      const duplicateBattle = await postJson(`/users/${userA.id}/battles`, {
+        id: crypto.randomUUID(),
+        opponentId: userIdB,
+        opponentName: 'Usuario B',
+        opponentArchetype: 'ux',
+        rounds: [],
+        outcome: 'win',
+      }, cookieA)
+      assertEquals(duplicateBattle.status, 409)
+
+      const checkin = await postJson(`/users/${userA.id}/checkins`, {
+        talkId: 'test-talk',
+        title: 'Charla de prueba',
+        speaker: 'Tester',
+      }, cookieA)
+      assertEquals(checkin.status, 204)
+
+      const duplicateCheckin = await postJson(`/users/${userA.id}/checkins`, {
+        talkId: 'test-talk',
+        title: 'Charla de prueba',
+        speaker: 'Tester',
+      }, cookieA)
+      assertEquals(duplicateCheckin.status, 409)
+
+      const unlocked = await request(
+        `/users/${userA.id}/achievements/check`,
+        { method: 'POST' },
+        cookieA,
+      )
+      assertEquals(unlocked.status, 200)
+      const unlockedIds = (await json<{ id: string }[]>(unlocked)).map((item) => item.id)
+      assert(unlockedIds.includes('first-contact'))
+
+      const achievementReward = await postJson(`/users/${userA.id}/metrics/rewards`, {
+        action: 'achievement',
+      }, cookieA)
+      assertEquals(achievementReward.status, 200)
+
+      const missions = await request(
+        `/users/${userA.id}/missions/check`,
+        { method: 'POST' },
+        cookieA,
+      )
+      assertEquals(missions.status, 200)
+      const missionResult = await json<{
+        completed: { id: string }[]
+        metrics: { expertise: number; auraTech: number }
+        grantedObjectIds: string[]
+      }>(missions)
+      const completedIds = missionResult.completed.map((mission) => mission.id)
+      for (
+        const id of [
+          'mission-first-contact',
+          'mission-first-battle',
+          'mission-first-talk',
+          'mission-achiever-1',
+        ]
+      ) {
+        assert(completedIds.includes(id), `Debe completarse ${id}`)
+      }
+      assertEquals(missionResult.metrics.expertise, 3)
+      assertEquals(missionResult.metrics.auraTech, 19)
+
+      const ranking = await request(`/rankings?category=aura&userId=${userA.id}`)
+      assertEquals(ranking.status, 200)
+      const rankingBody = await json<{ currentUser: { score: number } | null }>(ranking)
+      assertEquals(rankingBody.currentUser?.score, 19)
+
+      const flags = await request('/feature-flags')
+      assertEquals(flags.status, 200)
+      assertEquals(await json<Record<string, boolean>>(flags), {
+        inventory: false,
+        missions: false,
+      })
+
+      const updatedFlags = await request('/feature-flags/inventory', {
+        method: 'PATCH',
+        body: JSON.stringify({ enabled: true }),
+      }, cookieA)
+      assertEquals(updatedFlags.status, 200)
+      assertEquals((await json<Record<string, boolean>>(updatedFlags)).inventory, true)
+
+      const definitions = await request('/achievements/definitions')
+      assertEquals(definitions.status, 200)
+      assert((await json<unknown[]>(definitions)).length >= 12)
+
+      const custom = await postJson('/achievements/definitions', {
+        name: 'Logro de prueba',
+        description: '',
+        icon: '🧪',
+        hidden: false,
+        isActive: true,
+        conditionType: 'contacts',
+        conditionTarget: 1,
+      }, cookieA)
+      assertEquals(custom.status, 201)
+      const customId = (await json<{ id: string }>(custom)).id
+
+      const deleted = await request(`/achievements/definitions/${customId}`, {
+        method: 'DELETE',
+      }, cookieA)
+      assertEquals(deleted.status, 204)
+
+      const createdQr = await postJson('/admin/qrs', {
+        type: 'talk',
+        label: 'Charla de prueba',
+        referenceId: 'test-talk',
+        speaker: 'Tester',
+      }, cookieA)
+      assertEquals(createdQr.status, 201)
+      const qr = await json<{ id: string; payload: { type: string } }>(createdQr)
+      assertEquals(qr.payload.type, 'talk')
+
+      const qrList = await request('/admin/qrs', {}, cookieA)
+      assertEquals(qrList.status, 200)
+      assert((await json<{ id: string }[]>(qrList)).some((item) => item.id === qr.id))
+
+      const deletedQr = await request(`/admin/qrs/${qr.id}`, { method: 'DELETE' }, cookieA)
+      assertEquals(deletedQr.status, 204)
+
+      const objects = await request('/objects')
+      assertEquals(objects.status, 200)
+      assert((await json<unknown[]>(objects)).length >= 16)
+
+      const talks = await request('/talks')
+      assertEquals(talks.status, 200)
+      assert((await json<unknown[]>(talks)).length >= 10)
+
+      const dashboard = await request('/dashboard/public')
+      assertEquals(dashboard.status, 200)
+      const dashboardBody = await json<{
+        stats: { totalUsers: number }
+        rankings: Record<string, unknown[]>
+      }>(dashboard)
+      assert(dashboardBody.stats.totalUsers >= 2)
+      assertEquals(Object.keys(dashboardBody.rankings).sort(), [
+        'aura',
+        'contacts',
+        'expertise',
+        'wins',
+      ])
+
+      const adminDashboard = await request('/dashboard/admin', {}, cookieA)
+      assertEquals(adminDashboard.status, 200)
+
+      const users = await request('/users', {}, cookieA)
+      assertEquals(users.status, 200)
+      assert((await json<{ id: string }[]>(users)).some((user) => user.id === userIdB))
+    } finally {
+      await sql`UPDATE feature_flags SET enabled = false WHERE key = 'inventory'`
+      await sql`
+        DELETE FROM users
+        WHERE email = ${emailA} OR email = ${emailB}
+      `
+    }
+  },
+})
