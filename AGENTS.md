@@ -18,7 +18,7 @@ PWA gamificada de networking para BilboStack 2027 (evento tech de un día, ~1000
 - **Documentación:** `documentacion/`
 - **Idioma:** UI y docs en español; identificadores de código en inglés.
 - **Estado:** Fases 0, 1, 2 y 3 completadas. El OG dinámico de la story 27 se movió a Fase 4 (requiere backend/prerender). CRUD de admin, incluido QRs por tipo, ya está implementado. Fase 4 pendiente. Ver `TODO.md`.
-- **Backend:** en `server/` (Deno + Hono + PostgreSQL en Neon): contrato REST casi completo (auth, usuarios, métricas, contactos, combates, logros, inventario, misiones, rankings, dashboards, feature flags y QRs de admin). El frontend sigue usando `localStorage` por defecto (`VITE_DATA_MODE=local`); pendiente validar los adaptadores `api`, firma de QR y OG dinámicos.
+- **Backend:** en `server/` (Deno + Hono + PostgreSQL en Neon): contrato REST casi completo (auth, usuarios, métricas, contactos, combates, logros, inventario, misiones, rankings, dashboards, feature flags y QRs de admin). El frontend sigue usando `localStorage` por defecto (`VITE_DATA_MODE=local`); los adaptadores `api` están validados contra el backend real (suite de integración `App/src/data/api/api-repositories.integration.test.ts`, opcional vía `INTEGRATION_API_URL`); quedan la firma de QR y los OG dinámicos.
 
 ## 2. Stack
 
@@ -107,7 +107,7 @@ Rutas: `/` (Home), `/login`, `/register`, `/dashboard` (pública), `/my-monster`
 ### Pendiente
 
 - **Fase 4:** OG dinámicos de tarjetas compartibles (movidos desde la story 27; requieren backend o prerender), prueba de carga, E2E visual, ensayo general y deploy. La PWA (manifest + SW + iconos) y la detección de navegadores in-app con banner ya están hechas.
-- Backend real: `server/` cubre el contrato salvo `/qr/resolve`; falta validar los adaptadores `api`, firmar los QR y los OG dinámicos.
+- Backend real: `server/` cubre el contrato salvo `/qr/resolve`; adaptadores `api` validados contra el backend real; quedan por firmar los QR y los OG dinámicos.
 - Documentación: `documentacion/05-stories/fase-2/` solo tiene `README.md`; faltan las stories 11-19 detalladas.
 
 ## 6. Regla central: frontend backend-agnóstico
@@ -177,10 +177,10 @@ Hecho:
 
 Pendiente:
 
-1. Implementar el backend real que cumpla el contrato REST.
-2. Validar los adaptadores `api` contra ese backend (hoy se prueban con `fetch` mockeado).
-3. Validar el contrato de CRUD (logros, objetos, QRs) contra el backend real.
-4. Definir la estrategia de sesión/token definitiva si el backend no usa cookie (`credentials: 'include'` es el supuesto actual).
+1. ~~Implementar el backend real que cumpla el contrato REST.~~ (hecho: `server/`)
+2. ~~Validar los adaptadores `api` y el contrato de CRUD (logros, objetos, QRs) contra ese backend.~~ (hecho: suite de integración `App/src/data/api/api-repositories.integration.test.ts` contra el server real)
+3. Firmar/versionar el payload QR y decidir si hace falta `POST /qr/resolve`.
+4. La sesión API usa cookie (`credentials: 'include'`), ya implementada en el server; sin decisión pendiente de token.
 
 ### Contrato REST sugerido (orientativo)
 

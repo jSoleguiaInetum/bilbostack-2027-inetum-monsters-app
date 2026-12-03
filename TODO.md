@@ -3,14 +3,16 @@
 Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualizar al cerrar cada tarea, story o commit.**
 
 - `[ ]` pendiente · `[x]` hecho · `[!]` bloqueado · `[?]` a decidir
-- Última verificación: E2E visual en 6 perfiles de dispositivo (90 tests verdes, sin desbordamiento horizontal ni errores de consola), prueba de carga del frontend (200 VUs, 0 errores, p95 199 ms); `lint`, `tsc -b` y 160 tests unitarios OK.
+- Última verificación: adaptadores `api` validados contra el backend real en Neon (13 tests de integración, 2 ejecuciones + re-ejecución estable); tests Deno del server 22/22; E2E visual 6 perfiles (90 tests), carga 200 VUs PASS; `lint`, `tsc -b` y 180 tests unitarios del frontend OK.
 - Detalle de dominio: `documentacion/CONTEXTO-PROYECTO.md`. Estado y reglas: `AGENTS.md`.
 
 ## Próximo foco (orden sugerido)
 
-1. Fase 4 — ejecutar el ensayo general con 10–20 personas reales (kit listo en `/rehearsal`) y luego deploy a producción + runbook del día del evento
-2. Backend real — Deno Deploy + Neon: esqueleto y auth hechos; siguiente, migraciones en Neon y endpoints de dominio
-3. Story 27 — OG dinámicos por tarjeta (movida a Fase 4; requiere backend/prerender)
+1. Firmar/versionar el payload QR (HMAC v2 con lectura retrocompatible de v1) y decidir si hace falta `POST /qr/resolve`
+2. Story 27 — OG dinámicos por tarjeta (`/share/:userId` + imagen): ya hay backend que los sirva
+3. Backend — rate limit de registro (R04) y limpieza periódica de sesiones expiradas
+4. **Deploy en Deno Deploy** (cuenta gratuita con GitHub; desbloquea el multiusuario real)
+5. Fase 4 — ensayo general con 10–20 personas reales (kit listo en `/rehearsal`, imprimir QRs desde `/admin`) y runbook del día del evento; el ensayo multiusuario (contactos entre dispositivos) requiere el deploy del punto 4
 
 ---
 
@@ -114,7 +116,7 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
   - [ ] Imprimir los QRs de charla, NPC, misión y objeto desde `/admin` (check-in de charla es el flujo con mas riesgo)
   - [ ] Ejecutar el ensayo con 10–20 personas en el venue, con WiFi institucional y 4G de backup
   - [ ] Recoger el feedback de cada asistente y triagear los fallos bloqueantes
-  - [!] Sin backend, el ensayo solo valida UX, flujos y hardware: rankings, dashboard y combates son locales. El multiusuario real (contactos entre dispositivos, posiciones compartidas) no se puede validar hasta que exista el backend
+  - [!] El ensayo con `VITE_DATA_MODE=local` solo valida UX, flujos y hardware; el multiusuario real (contactos entre dispositivos, rankings compartidos) requiere el deploy de Deno Deploy con `VITE_DATA_MODE=api`
 - [ ] Deploy a producción + runbook del día del evento
 - [ ] Content freeze y seed final (charlas, QRs, logros, misiones, objetos)
 
@@ -131,11 +133,22 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
 - [x] 22 tests Deno (unitarios + integración contra Neon) del flujo completo
 - [ ] `POST /qr/resolve` (no lo consume el frontend todavía; decidir si se necesita al firmar QR)
 - [ ] OAuth (`POST /auth/oauth/:provider`) — hoy devuelve 501
-- [ ] Validar `App/src/data/api/` contra el backend real (hoy solo `fetch` mockeado)
+- [x] **Validar `App/src/data/api/` contra el backend real**
+  - [x] Suite de integración `App/src/data/api/api-repositories.integration.test.ts`: 13 tests que ejercen los 14 repositorios (registro/login/cookie, endpoints públicos, métricas con bonus diverso, contactos, combates, check-ins, logros, misiones, rankings, dashboards, inventario, feature flags, CRUD de admin y normalización de errores 400/401/404/409/501)
+  - [x] Se activa con `INTEGRATION_API_URL` (sin la variable se omite y `npm test` sigue siendo hermético con `fetch` mockeado); ejecutar con el server vivo: `deno task start` + `INTEGRATION_API_URL=http://127.0.0.1:8000 npx vitest run src/data/api/api-repositories.integration.test.ts`
+  - [x] Re-ejecutable: emails fijos (`integ-admin@example.com` / `integ-user@example.com`) con login de respaldo si ya existen; los usuarios de prueba quedan en la BD de Neon (se reutilizan, no ensucian)
+  - [x] Paridad de semántica `local`/`api` verificada: sin desviaciones de contrato; el bonus `contact_diverse` se fusiona en una única entrada `contact_add` (+5 Aura) exactamente igual que `applyReward` local
 - [ ] Firmar/versionar el payload QR (HMAC v2 con lectura retrocompatible de v1)
 - [ ] OG dinámicos de tarjetas (`/share/:userId` + imagen)
 - [ ] Rate limit de registro (R04) y limpieza periódica de sesiones expiradas
-- [ ] Deploy en Deno Deploy + dominio propio (cookies same-site en iOS) y ensayo multiusuario
+- [ ] **Deploy en Deno Deploy** (cuenta gratuita con login de GitHub, sin tarjeta)
+  - [ ] Crear la cuenta/proyecto en <https://dash.deno.com/> y enlazar el repo (root `server`, entrypoint `server/main.ts`) o usar `deployctl` (README §5)
+  - [ ] Configurar variables de entorno: `DATABASE_URL`, `ALLOWED_ORIGINS` (origen exacto del frontend), `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=lax`
+  - [ ] Decidir dominio: ideal frontend y API en el mismo dominio registrable (`app.tudominio.com` + `api.tudominio.com`) para la cookie en iOS/Safari; si no, `COOKIE_SAME_SITE=none` asumiendo el riesgo
+  - [ ] Desplegar el frontend estático (Cloudflare Pages/Vercel/Netlify) con `VITE_DATA_MODE=api` y `VITE_API_BASE_URL` apuntando a la API
+  - [ ] Verificar `/health`, registro/login con cookie en HTTPS y correr la suite de integración con `INTEGRATION_API_URL` contra la URL pública
+  - [ ] Repetir la prueba de carga con `--url` (desbloquea los criterios R-02/R-03/R-05/R-07/R-08/O-04)
+- [ ] Ensayo multiusuario contra la API desplegada (contactos y rankings entre dispositivos reales)
 
 ## Deuda técnica y documentación
 

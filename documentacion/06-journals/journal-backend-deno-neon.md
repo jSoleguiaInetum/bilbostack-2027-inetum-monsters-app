@@ -254,8 +254,8 @@ deno task dev                 # http://localhost:8000
 
 ## 9. Pendiente (fase B3)
 
-1. Validar los 17 adaptadores de `App/src/data/api/` contra la API real con
-   `VITE_DATA_MODE=api`.
+1. ~~Validar los 17 adaptadores de `App/src/data/api/` contra la API real con
+   `VITE_DATA_MODE=api`.~~ (hecho el 3 de diciembre de 2026; ver §11)
 2. Firmar/versionar el payload QR (HMAC v2, lectura retrocompatible de v1).
 3. OG dinámicos de tarjetas compartibles.
 4. Rate limit de registro y limpieza de sesiones.
@@ -273,3 +273,71 @@ deno task dev                 # http://localhost:8000
 - `server/src/lib/achievements.ts` — condiciones y desbloqueo.
 - `server/src/lib/missions.ts` — progreso y recompensas.
 - `server/src/routes/flow.integration.test.ts` — flujo completo contra Neon.
+- `App/src/data/api/api-repositories.integration.test.ts` — adaptadores `api`
+  contra el server real (§11).
+
+---
+
+## 11. Validación de los adaptadores `api` contra la API real
+
+Fecha: 3 de diciembre de 2026. Cierra el punto B3-1 (validar los adaptadores de
+`App/src/data/api/`, hasta ahora solo probados con `fetch` mockeado).
+
+### Entorno
+
+- Deno 2.9.8 instalado en Windows vía el script oficial (`deno.exe` en
+  `~/.deno/bin`).
+- `server/.env` con la `DATABASE_URL` de Neon (región Frankfurt) y migraciones
+  001–003 aplicadas; `deno task check` y `deno task test:integration` en verde.
+
+### Suite de integración
+
+`App/src/data/api/api-repositories.integration.test.ts` — 13 tests que ejercen
+los 14 repositorios con sesión real de cookie:
+
+- **Cookie jar de `fetch`:** los adaptadores usan `credentials: 'include'`; en
+  Node las cookies no fluyen solas, así que el test envuelve `fetch` para
+  inyectar la cookie de sesión y capturar el `Set-Cookie` de cada respuesta. Dos
+  jars independientes (admin y participante) intercambiados antes de cada grupo
+  de llamadas.
+- **Activación opcional:** `describe.skipIf(!process.env.INTEGRATION_API_URL)`.
+  Sin la variable, `npm test` sigue siendo hermético (180 tests con `fetch`
+  mockeado); con ella, corre contra el server vivo:
+  `deno task start` + `INTEGRATION_API_URL=http://127.0.0.1:8000 npx vitest run
+  src/data/api/api-repositories.integration.test.ts`.
+- **Re-ejecutable:** emails fijos (`integ-admin@example.com` /
+  `integ-user@example.com`); si ya existen, el registro devuelve 409 y el test
+  hace login. El admin fijo queda como primer usuario de la BD (rol admin) y se
+  reutiliza en ejecuciones posteriores. Contactos, combates y check-ins usan
+  ramas según "ya existe" para tolerar repeticiones.
+- **Cobertura:** registro/login/cookie, endpoints públicos, métricas con bonus
+  por arquetipo distinto, contactos, combates (409 por par), check-ins, logros,
+  misiones, rankings, dashboards público y admin, inventario, feature flags,
+  CRUD de logros/objetos/QRs y normalización de errores 400/401/403/409/501.
+
+### Resultado
+
+- **13/13 en verde, dos ejecuciones más una re-ejecución** (segunda pasada
+  valida la rama de login y las ramas "ya existe"). Server Deno: 22/22.
+  Frontend hermético: 180 pasados / 13 saltados.
+- **Cero desviaciones de contrato.** La sospecha inicial de divergencia en
+  `contact_diverse` era un error de aserción del test: tanto el server como el
+  `applyReward` local fusionan el bonus en una única entrada `contact_add`
+  (+5 Aura Tech).
+- **Seeds verificados idénticos** (12 logros, 16 objetos, 7 misiones,
+  10 charlas en ambos lados).
+
+### Gotchas de la sesión
+
+- `Start-Process` con `deno task start` dejó procesos zombis y el health check
+  fallaba; la solución fue invocar directamente `deno.exe run ... main.ts` y
+  hacer el health check contra `127.0.0.1` (no `localhost`, que puede resolver
+  IPv6 en Windows).
+- El server y el generador de la prueba de carga comparten CPU: el arnés de
+  integración no interfere porque corre en paralelo al server sin generar
+  carga.
+
+### Siguiente
+
+Firma HMAC v2 del payload QR, OG dinámicos, rate limit de registro y deploy en
+Deno Deploy (tarea detallada en `TODO.md` → "Próximo foco").

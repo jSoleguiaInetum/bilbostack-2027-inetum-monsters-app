@@ -220,8 +220,10 @@ CORS: añade el origen exacto del frontend a `ALLOWED_ORIGINS` (sin barra final)
 
 ## 7. Siguiente fase (B3)
 
-1. Apuntar `App/src/data/api/` al servidor con `VITE_DATA_MODE=api` y validar los 17 adaptadores
-   contra la API real (hoy solo están probados con `fetch` mockeado).
+1. ~~Apuntar `App/src/data/api/` al servidor y validar los 14 repositorios contra la API real.~~
+   (hecho: suite de integración `App/src/data/api/api-repositories.integration.test.ts`; con el server
+   vivo, `INTEGRATION_API_URL=http://127.0.0.1:8000 npx vitest run
+   src/data/api/api-repositories.integration.test.ts` desde `App/`. Sin la variable, la suite se omite.)
 2. Firmar/versionar el payload QR (HMAC v2 con lectura retrocompatible de v1).
 3. OG dinámicos de tarjetas compartibles (`/share/:userId` + imagen).
 4. Rate limit de registro y limpieza periódica de sesiones.
