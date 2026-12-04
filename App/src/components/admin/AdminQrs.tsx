@@ -46,7 +46,7 @@ function AdminQrCard({ qr, onDelete }: { qr: AdminQr; onDelete: (qr: AdminQr) =>
 
   useEffect(() => {
     let active = true
-    QRCode.toDataURL(encodeQRPayload(qr.payload), {
+    QRCode.toDataURL(qr.content ?? encodeQRPayload(qr.payload), {
       width: 320,
       margin: 2,
       color: { dark: '#232D4B', light: '#FFFFFF' },

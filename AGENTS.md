@@ -18,7 +18,7 @@ PWA gamificada de networking para BilboStack 2027 (evento tech de un día, ~1000
 - **Documentación:** `documentacion/`
 - **Idioma:** UI y docs en español; identificadores de código en inglés.
 - **Estado:** Fases 0, 1, 2 y 3 completadas. El OG dinámico de la story 27 se movió a Fase 4 (requiere backend/prerender). CRUD de admin, incluido QRs por tipo, ya está implementado. Fase 4 pendiente. Ver `TODO.md`.
-- **Backend:** en `server/` (Deno + Hono + PostgreSQL en Neon): contrato REST casi completo (auth, usuarios, métricas, contactos, combates, logros, inventario, misiones, rankings, dashboards, feature flags y QRs de admin). El frontend sigue usando `localStorage` por defecto (`VITE_DATA_MODE=local`); los adaptadores `api` están validados contra el backend real (suite de integración `App/src/data/api/api-repositories.integration.test.ts`, opcional vía `INTEGRATION_API_URL`); quedan la firma de QR y los OG dinámicos.
+- **Backend:** en `server/` (Deno + Hono + PostgreSQL en Neon): contrato REST completo (auth, usuarios, métricas, contactos, combates, logros, inventario, misiones, rankings, dashboards, feature flags y QRs de admin). El frontend sigue usando `localStorage` por defecto (`VITE_DATA_MODE=local`); los adaptadores `api` están validados contra el backend real (suite de integración `App/src/data/api/api-repositories.integration.test.ts`, opcional vía `INTEGRATION_API_URL`); queda por hacer los OG dinámicos. Los QR de admin se firman con HMAC (v2, `QR_SECRET`) y el escáner los verifica vía `POST /qr/resolve`; los QR de persona siguen siendo v1.
 
 ## 2. Stack
 
@@ -107,7 +107,7 @@ Rutas: `/` (Home), `/login`, `/register`, `/dashboard` (pública), `/my-monster`
 ### Pendiente
 
 - **Fase 4:** OG dinámicos de tarjetas compartibles (movidos desde la story 27; requieren backend o prerender), prueba de carga, E2E visual, ensayo general y deploy. La PWA (manifest + SW + iconos) y la detección de navegadores in-app con banner ya están hechas.
-- Backend real: `server/` cubre el contrato salvo `/qr/resolve`; adaptadores `api` validados contra el backend real; quedan por firmar los QR y los OG dinámicos.
+- Backend real: `server/` cubre el contrato completo (incluido `POST /qr/resolve`); adaptadores `api` validados contra el backend real; queda por hacer los OG dinámicos.
 - Documentación: `documentacion/05-stories/fase-2/` solo tiene `README.md`; faltan las stories 11-19 detalladas.
 
 ## 6. Regla central: frontend backend-agnóstico
@@ -156,7 +156,7 @@ Crear interfaces (puertos) y dos implementaciones por dominio. La UI/providers s
 4. **Errores normalizados**: un tipo común (ej. `DataError` con `code` y `message`) para que la UI no dependa del formato del backend.
 5. **Selección por composición**, no por `if` dispersos: un `DataProvider`/composition root elige la implementación según `VITE_DATA_MODE`.
 6. **Sin conceptos de Supabase** en el dominio (nada de `auth.uid`, RLS, Realtime channels, Edge Functions). Si se necesita tiempo real, definir un puerto `RealtimePort` y una implementación concreta.
-7. **QR estable**: el payload actual es base64 de JSON UTF-8 con `type: 'person' | 'talk' | 'npc' | 'mission' | 'object' | 'event'`. La codificación es compatible con el base64 ASCII anterior. Si en modo API se firma o cambia el formato, versionar el contrato y mantener retrocompatibilidad de lectura.
+7. **QR estable**: el payload es base64 de JSON UTF-8 con `type: 'person' | 'talk' | 'npc' | 'mission' | 'object' | 'event'`. La codificación es compatible con el base64 ASCII anterior. Los QR de admin usan la versión v2 con sobre firmado (`{v: 2, iat, payload, sig}`, HMAC-SHA256 con `QR_SECRET`, verificación server-side en `POST /qr/resolve`); los QR de persona siguen siendo v1 sin firmar. Cualquier cambio futuro de formato debe versionarse y mantener retrocompatibilidad de lectura.
 
 ### Estado de la migración
 
@@ -179,7 +179,7 @@ Pendiente:
 
 1. ~~Implementar el backend real que cumpla el contrato REST.~~ (hecho: `server/`)
 2. ~~Validar los adaptadores `api` y el contrato de CRUD (logros, objetos, QRs) contra ese backend.~~ (hecho: suite de integración `App/src/data/api/api-repositories.integration.test.ts` contra el server real)
-3. Firmar/versionar el payload QR y decidir si hace falta `POST /qr/resolve`.
+3. ~~Firmar/versionar el payload QR y decidir si hace falta `POST /qr/resolve`.~~ (hecho: HMAC v2 con `QR_SECRET`, `POST /qr/resolve`; QRs de persona v1 validados contra la BD al resolver)
 4. La sesión API usa cookie (`credentials: 'include'`), ya implementada en el server; sin decisión pendiente de token.
 
 ### Contrato REST sugerido (orientativo)
@@ -303,7 +303,7 @@ unlayered         ← overrides globales
 - El README de `documentacion/` dice 154 SVGs; hay 152.
 - `documentacion/README.md` menciona 19 stories; faltan las detalladas de fase 2 (11–19) y varias de fase 3 (24–28).
 - El combate es 100% local y simulado; no hay sincronización entre dispositivos.
-- El QR actual no está firmado (solo base64 de JSON). No asumir seguridad anti-falsificación.
+- Los QR de admin están firmados (v2 HMAC con `QR_SECRET`, verificados en `POST /qr/resolve` en modo `api`); los QR de persona siguen sin firma (v1) y en modo `local` no se verifica nada: no asumir seguridad anti-falsificación fuera del modo `api`.
 - El service worker solo se registra en producción (`import.meta.env.PROD`): en dev cachearía assets de HMR. Al cambiar la estrategia del SW, subir `VERSION` en `public/sw.js` para forzar la actualización.
 - El inventario y las misiones están apagados por defecto (MVP inicial). Se habilitan desde `/admin` → Feature flags; en modo `local` persisten en `bilbostack_feature_flags`.
 - Las misiones se evalúan solo si el flag `missions` está activo; si se activa después de que haya actividad, el primer `refreshMetrics` completa las que ya cumplan objetivos.

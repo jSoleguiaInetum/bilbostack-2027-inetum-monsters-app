@@ -265,7 +265,6 @@ describe.skipIf(apiUrl === undefined)('api repositories contra servidor real', (
 
   it('ejerce el CRUD de admin', async () => {
     bindSession(jarAdmin)
-
     const users = await repositories.users.list()
     expect(users.map(user => user.id)).toEqual(
       expect.arrayContaining([admin.id, participant.id]),
@@ -288,7 +287,40 @@ describe.skipIf(apiUrl === undefined)('api repositories contra servidor real', (
       referenceId: 'npc-integration',
     })
     expect(qr.id).toMatch(/^qr-/)
+    expect(qr.content).toBeTruthy()
     expect((await repositories.qrs.list()).some(item => item.id === qr.id)).toBe(true)
+
+    const resolution = await repositories.qrs.resolve(qr.content as string)
+    expect(resolution.signed).toBe(true)
+    expect(resolution.payload).toEqual(qr.payload)
+
+    const tamperedEnvelope = JSON.parse(atob(qr.content as string)) as Record<string, unknown>
+    const tamperedPayload = tamperedEnvelope.payload as Record<string, unknown>
+    tamperedPayload.name = `NPC Falsificado ${suffix}`
+    const tampered = btoa(JSON.stringify(tamperedEnvelope))
+    await expect(repositories.qrs.resolve(tampered)).rejects.toMatchObject({ code: 'VALIDATION' })
+
+    const personContent = btoa(JSON.stringify({
+      type: 'person',
+      userId: participant.id,
+      name: 'Nombre viejo',
+      email: 'viejo@example.com',
+      archetype: 'qa',
+    }))
+    const personResolution = await repositories.qrs.resolve(personContent)
+    expect(personResolution.signed).toBe(false)
+    expect(personResolution.payload.type).toBe('person')
+    expect(personResolution.payload).toMatchObject({ userId: participant.id, name: 'Usuario Integración' })
+
+    const unknownPerson = btoa(JSON.stringify({
+      type: 'person',
+      userId: '00000000-0000-4000-8000-000000000000',
+      name: 'Fantasma',
+      email: 'fantasma@example.com',
+      archetype: 'qa',
+    }))
+    await expect(repositories.qrs.resolve(unknownPerson)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+
     await repositories.qrs.delete(qr.id)
     expect((await repositories.qrs.list()).some(item => item.id === qr.id)).toBe(false)
 
@@ -353,7 +385,7 @@ describe.skipIf(apiUrl === undefined)('api repositories contra servidor real', (
         isActive: true,
       })
     ).id
-  })
+  }, 20_000)
 
   it('añade objetos al inventario del usuario', async () => {
     bindSession(jarAdmin)

@@ -1,10 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { Html5Qrcode } from 'html5-qrcode'
-import { decodeQRPayload } from './qr-codec'
-import type { QRPayload } from './types'
+import { decodeQrContent } from './qr-codec'
 
 interface QRScannerProps {
-  onScan: (payload: QRPayload) => void
+  onScan: (content: string) => void
   onError?: (error: string) => void
   onReady?: () => void
 }
@@ -23,15 +22,14 @@ export function QRScanner({ onScan, onError, onReady }: QRScannerProps) {
         { fps: 10, qrbox: { width: 250, height: 250 } },
         (decodedText) => {
           if (scannedRef.current || cancelled) return
-          const payload = decodeQRPayload(decodedText)
-          if (payload) {
-            scannedRef.current = true
-            runningRef.current = false
-            scanner.stop().catch(() => {})
-            onScan(payload)
-          } else {
+          if (!decodeQrContent(decodedText)) {
             onError?.('QR no reconocido')
+            return
           }
+          scannedRef.current = true
+          runningRef.current = false
+          scanner.stop().catch(() => {})
+          onScan(decodedText)
         },
         () => { /* ignorar errores de no-detección frame a frame */ }
       )

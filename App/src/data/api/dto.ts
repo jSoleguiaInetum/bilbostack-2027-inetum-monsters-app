@@ -416,6 +416,7 @@ export interface AdminQrDto {
   type: string
   label: string
   payload: QRPayload
+  content?: string
   createdAt: string
 }
 
@@ -425,8 +426,14 @@ export function toAdminQr(dto: AdminQrDto): AdminQr {
     type: toAdminQrType(dto.type),
     label: dto.label,
     payload: dto.payload,
+    content: dto.content,
     createdAt: dto.createdAt,
   }
+}
+
+export interface QrResolutionDto {
+  payload: QRPayload
+  signed: boolean
 }
 
 export interface RankingEntryDto {

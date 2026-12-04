@@ -589,6 +589,7 @@ describe('api domain repositories', () => {
       type: 'event',
       label: 'Evento',
       payload: { type: 'event', eventId: 'event-1', name: 'Evento' },
+      content: 'contenido-firmado-v2',
       createdAt: '2026-01-01T00:00:00.000Z',
     }]))
     fetchMock.mockResolvedValueOnce(jsonResponse({
@@ -596,20 +597,46 @@ describe('api domain repositories', () => {
       type: 'talk',
       label: 'Charla',
       payload: { type: 'talk', talkId: 'talk-1', title: 'Charla', speaker: 'Ada' },
+      content: 'contenido-firmado-v2b',
       createdAt: '2026-01-02T00:00:00.000Z',
     }))
     fetchMock.mockResolvedValueOnce(jsonResponse({}, 204))
 
-    expect((await repositories.qrs.list())[0]).toMatchObject({ id: 'qr-1', type: 'event' })
+    expect((await repositories.qrs.list())[0]).toMatchObject({
+      id: 'qr-1',
+      type: 'event',
+      content: 'contenido-firmado-v2',
+    })
     expect(await repositories.qrs.create({
       type: 'talk',
       label: 'Charla',
       referenceId: 'talk-1',
       speaker: 'Ada',
-    })).toMatchObject({ id: 'qr-2', type: 'talk' })
+    })).toMatchObject({ id: 'qr-2', type: 'talk', content: 'contenido-firmado-v2b' })
     await repositories.qrs.delete('qr-2')
 
     expect(fetchMock.mock.calls[0][0]).toBe('https://api.test/admin/qrs')
     expect(fetchMock.mock.calls[2][0]).toBe('https://api.test/admin/qrs/qr-2')
+  })
+
+  it('resolves scanned QR content through /qr/resolve', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({
+      payload: { type: 'talk', talkId: 'talk-1', title: 'Charla', speaker: 'Ada' },
+      signed: true,
+    }))
+    fetchMock.mockResolvedValueOnce(jsonResponse({ message: 'Firma del QR no válida' }, 400))
+
+    expect(await repositories.qrs.resolve('contenido-firmado')).toEqual({
+      payload: { type: 'talk', talkId: 'talk-1', title: 'Charla', speaker: 'Ada' },
+      signed: true,
+    })
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('https://api.test/qr/resolve')
+    expect(init).toMatchObject({ method: 'POST' })
+    expect(JSON.parse(init.body as string)).toEqual({ content: 'contenido-firmado' })
+
+    await expect(repositories.qrs.resolve('falsificado'))
+      .rejects.toMatchObject({ code: 'VALIDATION' })
   })
 })

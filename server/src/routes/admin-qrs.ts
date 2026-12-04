@@ -1,8 +1,10 @@
 import { Hono } from 'hono'
 import { db } from '../db.ts'
+import { env } from '../env.ts'
 import { notFound } from '../errors.ts'
 import { requireAdmin } from '../lib/authz.ts'
 import { asRecord, optionalString, readJson, requireOneOf, requireString } from '../lib/http.ts'
+import { signQrEnvelope, storedQrPayload, toQrContent } from '../lib/qr-sign.ts'
 
 export const ADMIN_QR_TYPES = ['talk', 'npc', 'mission', 'object', 'event'] as const
 export type AdminQrType = (typeof ADMIN_QR_TYPES)[number]
@@ -46,11 +48,13 @@ function buildPayload(input: {
 }
 
 function toQrDto(row: QrRow): Record<string, unknown> {
+  const stored = row.payload as Record<string, unknown>
   return {
     id: row.id,
     type: row.type,
     label: row.label,
-    payload: row.payload,
+    payload: storedQrPayload(stored),
+    content: toQrContent(stored),
     createdAt: row.created_at instanceof Date
       ? row.created_at.toISOString()
       : new Date(row.created_at).toISOString(),
@@ -83,12 +87,13 @@ adminQrRoutes.post('/qrs', async (c) => {
   const speaker = optionalString(body.speaker, 'speaker', { max: 200 })
 
   const payload = buildPayload({ type, referenceId, label, description, speaker })
+  const envelope = await signQrEnvelope(payload, env.qrSecret)
   const id = `qr-${crypto.randomUUID()}`
 
   const sql = db()
   const rows = await sql`
     INSERT INTO admin_qrs (id, type, label, payload)
-    VALUES (${id}, ${type}, ${label}, ${JSON.stringify(payload)}::jsonb)
+    VALUES (${id}, ${type}, ${label}, ${JSON.stringify(envelope)}::jsonb)
     RETURNING id, type, label, payload, created_at
   ` as QrRow[]
 

@@ -15,6 +15,7 @@ import { featureFlagsRoutes } from './routes/feature-flags.ts'
 import { healthRoutes } from './routes/health.ts'
 import { metricsRoutes } from './routes/metrics.ts'
 import { objectRoutes } from './routes/objects.ts'
+import { qrRoutes } from './routes/qr.ts'
 import { rankingsRoutes } from './routes/rankings.ts'
 import { talksRoutes } from './routes/talks.ts'
 import { userAchievementsRoutes } from './routes/user-achievements.ts'
@@ -57,6 +58,7 @@ export function createApp(): Hono {
   app.route('/dashboard', dashboardRoutes)
   app.route('/feature-flags', featureFlagsRoutes)
   app.route('/admin', adminQrRoutes)
+  app.route('/qr', qrRoutes)
 
   app.notFound((c) => c.json({ message: 'Ruta no encontrada' }, 404))
 

@@ -2,6 +2,9 @@ import { assert, assertEquals } from '@std/assert'
 import { createApp } from '../app.ts'
 import { db } from '../db.ts'
 
+// El firmado de QRs exige QR_SECRET; los tests fijan uno si el .env no lo trae.
+if (!Deno.env.get('QR_SECRET')) Deno.env.set('QR_SECRET', 'test-secret-qr')
+
 const hasDatabase = Boolean(Deno.env.get('DATABASE_URL'))
 const app = createApp()
 
@@ -215,8 +218,56 @@ Deno.test({
         speaker: 'Tester',
       }, cookieA)
       assertEquals(createdQr.status, 201)
-      const qr = await json<{ id: string; payload: { type: string } }>(createdQr)
+      const qr = await json<{
+        id: string
+        payload: { type: string; talkId: string; title: string; speaker: string }
+        content: string
+      }>(createdQr)
       assertEquals(qr.payload.type, 'talk')
+      assertEquals(qr.payload.talkId, 'test-talk')
+      assert(qr.content.length > 0)
+
+      const resolved = await postJson('/qr/resolve', { content: qr.content }, cookieA)
+      assertEquals(resolved.status, 200)
+      const resolution = await json<{ payload: unknown; signed: boolean }>(resolved)
+      assertEquals(resolution.signed, true)
+      assertEquals(resolution.payload, qr.payload)
+
+      const envelope = JSON.parse(atob(qr.content)) as { payload: { title: string } }
+      envelope.payload.title = 'Charla falsificada'
+      const tampered = btoa(JSON.stringify(envelope))
+      const badResolve = await postJson('/qr/resolve', { content: tampered }, cookieA)
+      assertEquals(badResolve.status, 400)
+
+      const garbage = btoa('esto no es json')
+      assertEquals((await postJson('/qr/resolve', { content: garbage }, cookieA)).status, 400)
+
+      const personContent = btoa(JSON.stringify({
+        type: 'person',
+        userId: userA.id,
+        name: 'Nombre viejo',
+        email: 'viejo@example.com',
+        archetype: 'qa',
+      }))
+      const personResolved = await postJson('/qr/resolve', { content: personContent }, cookieA)
+      assertEquals(personResolved.status, 200)
+      const person = await json<{ payload: { name: string }; signed: boolean }>(personResolved)
+      assertEquals(person.signed, false)
+      assertEquals(person.payload.name, 'Usuario A')
+
+      const unknownPerson = btoa(JSON.stringify({
+        type: 'person',
+        userId: crypto.randomUUID(),
+        name: 'Fantasma',
+        email: 'fantasma@example.com',
+        archetype: 'qa',
+      }))
+      assertEquals(
+        (await postJson('/qr/resolve', { content: unknownPerson }, cookieA)).status,
+        404,
+      )
+
+      assertEquals((await postJson('/qr/resolve', { content: qr.content })).status, 401)
 
       const qrList = await request('/admin/qrs', {}, cookieA)
       assertEquals(qrList.status, 200)

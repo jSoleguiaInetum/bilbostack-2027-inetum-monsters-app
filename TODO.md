@@ -3,16 +3,15 @@
 Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualizar al cerrar cada tarea, story o commit.**
 
 - `[ ]` pendiente · `[x]` hecho · `[!]` bloqueado · `[?]` a decidir
-- Última verificación: adaptadores `api` validados contra el backend real en Neon (13 tests de integración, 2 ejecuciones + re-ejecución estable); tests Deno del server 22/22; E2E visual 6 perfiles (90 tests), carga 200 VUs PASS; `lint`, `tsc -b` y 180 tests unitarios del frontend OK.
+- Última verificación: **firma de QR v2 completa** (27 tests server contra Neon incl. `/qr/resolve`; 13 tests de integración del frontend contra el server real; 187 tests unitarios del frontend, `lint` y `tsc -b` OK). Antes: adaptadores `api` validados contra el backend real en Neon; E2E visual 6 perfiles (90 tests); carga 200 VUs PASS.
 - Detalle de dominio: `documentacion/CONTEXTO-PROYECTO.md`. Estado y reglas: `AGENTS.md`.
 
 ## Próximo foco (orden sugerido)
 
-1. Firmar/versionar el payload QR (HMAC v2 con lectura retrocompatible de v1) y decidir si hace falta `POST /qr/resolve`
-2. Story 27 — OG dinámicos por tarjeta (`/share/:userId` + imagen): ya hay backend que los sirva
-3. Backend — rate limit de registro (R04) y limpieza periódica de sesiones expiradas
-4. **Deploy en Deno Deploy** (cuenta gratuita con GitHub; desbloquea el multiusuario real)
-5. Fase 4 — ensayo general con 10–20 personas reales (kit listo en `/rehearsal`, imprimir QRs desde `/admin`) y runbook del día del evento; el ensayo multiusuario (contactos entre dispositivos) requiere el deploy del punto 4
+1. Story 27 — OG dinámicos por tarjeta (`/share/:userId` + imagen): ya hay backend que los sirva
+2. Backend — rate limit de registro (R04) y limpieza periódica de sesiones expiradas
+3. **Deploy en Deno Deploy** (cuenta gratuita con GitHub; desbloquea el multiusuario real)
+4. Fase 4 — ensayo general con 10–20 personas reales (kit listo en `/rehearsal`, imprimir QRs desde `/admin`) y runbook del día del evento; el ensayo multiusuario (contactos entre dispositivos) requiere el deploy del punto 3
 
 ---
 
@@ -131,14 +130,20 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
 - [x] Migraciones aplicadas en Neon (001–003) y smoke test real (registro, cookie, login, logout y duplicados)
 - [x] Endpoints del contrato (§6): usuarios y roles, métricas y recompensas, contactos, combates, check-ins, charlas, logros (definiciones + desbloqueo), inventario y objetos, misiones, rankings, dashboards, feature flags y CRUD de QRs de admin
 - [x] 22 tests Deno (unitarios + integración contra Neon) del flujo completo
-- [ ] `POST /qr/resolve` (no lo consume el frontend todavía; decidir si se necesita al firmar QR)
+- [x] `POST /qr/resolve` (lo consume el escáner en modo `api` para verificar la firma v2; los QR de persona v1 se validan contra la BD y devuelven datos frescos)
 - [ ] OAuth (`POST /auth/oauth/:provider`) — hoy devuelve 501
 - [x] **Validar `App/src/data/api/` contra el backend real**
   - [x] Suite de integración `App/src/data/api/api-repositories.integration.test.ts`: 13 tests que ejercen los 14 repositorios (registro/login/cookie, endpoints públicos, métricas con bonus diverso, contactos, combates, check-ins, logros, misiones, rankings, dashboards, inventario, feature flags, CRUD de admin y normalización de errores 400/401/404/409/501)
   - [x] Se activa con `INTEGRATION_API_URL` (sin la variable se omite y `npm test` sigue siendo hermético con `fetch` mockeado); ejecutar con el server vivo: `deno task start` + `INTEGRATION_API_URL=http://127.0.0.1:8000 npx vitest run src/data/api/api-repositories.integration.test.ts`
   - [x] Re-ejecutable: emails fijos (`integ-admin@example.com` / `integ-user@example.com`) con login de respaldo si ya existen; los usuarios de prueba quedan en la BD de Neon (se reutilizan, no ensucian)
   - [x] Paridad de semántica `local`/`api` verificada: sin desviaciones de contrato; el bonus `contact_diverse` se fusiona en una única entrada `contact_add` (+5 Aura) exactamente igual que `applyReward` local
-- [ ] Firmar/versionar el payload QR (HMAC v2 con lectura retrocompatible de v1)
+- [x] Firmar/versionar el payload QR (HMAC v2 con lectura retrocompatible de v1)
+  - [x] `server/src/lib/qr-sign.ts`: JSON canónico + HMAC-SHA256 con `QR_SECRET`; sobre v2 `{v, iat, payload, sig}`
+  - [x] `POST /admin/qrs` firma al crear y el DTO expone `content` (cadena exacta a renderizar) + `payload`; filas v1 previas siguen servibles
+  - [x] `POST /qr/resolve` (con sesión): verifica firma v2 y, para persona v1, comprueba que el usuario exista y devuelve sus datos frescos
+  - [x] Frontend: `decodeQrContent` (v1/v2) en `qr-codec`, puerto `QrRepository.resolve` con adaptadores `local` (confía) y `api` (verifica en server), `ScanPage` resuelve vía repositorio y rearma la cámara si falla, `AdminQrs` renderiza `content`
+  - [x] Decisión: los QR de persona siguen siendo v1 sin firmar (se generan en cliente); la validez la garantiza el server al resolver y al añadir el contacto
+  - [x] Tests: 5 unit del qr-sign, flujo de integración del server (resolve ok/falsificado/garbage/persona conocida/desconocida/sin sesión), codec frontend (v1/v2/UTF-8), adaptadores local y api con fetch mockeado, y suite de integración del frontend contra el server real (13/13)
 - [ ] OG dinámicos de tarjetas (`/share/:userId` + imagen)
 - [ ] Rate limit de registro (R04) y limpieza periódica de sesiones expiradas
 - [ ] **Deploy en Deno Deploy** (cuenta gratuita con login de GitHub, sin tarjeta)

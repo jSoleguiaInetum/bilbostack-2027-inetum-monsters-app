@@ -1,5 +1,7 @@
 import type { QrRepository } from '../ports/qr-repository'
-import { toAdminQr, type AdminQrDto } from './dto'
+import { DataError } from '../errors'
+import { toQrPayload } from '../../qr/qr-codec'
+import { toAdminQr, type AdminQrDto, type QrResolutionDto } from './dto'
 import type { HttpClient } from './http-client'
 
 export function createApiQrRepository(client: HttpClient): QrRepository {
@@ -20,5 +22,15 @@ export function createApiQrRepository(client: HttpClient): QrRepository {
     await client.request<void>(`/admin/qrs/${encodeURIComponent(id)}`, { method: 'DELETE' })
   }
 
-  return { list, create, delete: deleteQr }
+  async function resolve(content: string) {
+    const dto = await client.request<QrResolutionDto>('/qr/resolve', {
+      method: 'POST',
+      body: { content },
+    })
+    const payload = toQrPayload(dto?.payload)
+    if (!payload) throw new DataError('UNKNOWN', 'Respuesta de QR inválida')
+    return { payload, signed: dto.signed === true }
+  }
+
+  return { list, create, delete: deleteQr, resolve }
 }

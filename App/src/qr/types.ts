@@ -49,6 +49,11 @@ export type QRPayload =
   | ObjectPayload
   | EventPayload
 
+export interface QrResolution {
+  payload: QRPayload
+  signed: boolean
+}
+
 export type AdminQrType = 'talk' | 'npc' | 'mission' | 'object' | 'event'
 
 export interface AdminQr {
@@ -56,6 +61,7 @@ export interface AdminQr {
   type: AdminQrType
   label: string
   payload: QRPayload
+  content?: string
   createdAt: string
 }
 

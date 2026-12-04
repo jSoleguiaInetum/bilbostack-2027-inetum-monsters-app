@@ -16,6 +16,7 @@ import { localUserRepository } from './user-repository'
 import type { AchievementContext } from '../types'
 import type { BattleResult } from '../../lib/battle'
 import type { User } from '../../auth/types'
+import { encodeQRPayload } from '../../qr/qr-codec'
 import { STORAGE_KEYS, userKey, writeJson } from './storage'
 
 beforeEach(() => {
@@ -834,5 +835,36 @@ describe('admin qr repository', () => {
       label: '',
       referenceId: 'event-01',
     })).rejects.toMatchObject({ code: 'VALIDATION' })
+  })
+
+  it('resolves QR content of any version and rejects garbage', async () => {
+    const talk = await localQrRepository.create({
+      type: 'talk',
+      label: 'Charla de prueba',
+      referenceId: 'talk-01',
+      speaker: 'Ada Lovelace',
+    })
+
+    expect(await localQrRepository.resolve(encodeQRPayload(talk.payload)))
+      .toEqual({ payload: talk.payload, signed: false })
+
+    const envelope = {
+      v: 2,
+      iat: 1_733_000_000,
+      payload: { type: 'npc', npcId: 'npc-01', name: 'Guardián' },
+      sig: 'a'.repeat(64),
+    }
+    const bytes = new TextEncoder().encode(JSON.stringify(envelope))
+    let binary = ''
+    for (const byte of bytes) binary += String.fromCharCode(byte)
+    const signedContent = btoa(binary)
+
+    expect(await localQrRepository.resolve(signedContent)).toEqual({
+      payload: { type: 'npc', npcId: 'npc-01', name: 'Guardián' },
+      signed: true,
+    })
+
+    await expect(localQrRepository.resolve('basura'))
+      .rejects.toMatchObject({ code: 'VALIDATION' })
   })
 })

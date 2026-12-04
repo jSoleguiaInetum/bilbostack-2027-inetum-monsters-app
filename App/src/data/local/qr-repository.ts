@@ -1,4 +1,5 @@
-import type { AdminQr, AdminQrInput, QRPayload } from '../../qr/types'
+import type { AdminQr, AdminQrInput, QRPayload, QrResolution } from '../../qr/types'
+import { decodeQrContent } from '../../qr/qr-codec'
 import type { QrRepository } from '../ports/qr-repository'
 import { DataError } from '../errors'
 import { readJson, STORAGE_KEYS, writeJson } from './storage'
@@ -53,8 +54,19 @@ async function deleteQr(id: string): Promise<void> {
   writeJson(STORAGE_KEYS.qrs, qrs.filter(qr => qr.id !== id))
 }
 
+/**
+ * Modo local sin server: decodifica y confía (no hay secreto con el que
+ * verificar la firma). En modo `api` la verificación la hace el backend.
+ */
+async function resolve(content: string): Promise<QrResolution> {
+  const resolution = decodeQrContent(content)
+  if (!resolution) throw new DataError('VALIDATION', 'QR no reconocido')
+  return resolution
+}
+
 export const localQrRepository: QrRepository = {
   list,
   create,
   delete: deleteQr,
+  resolve,
 }

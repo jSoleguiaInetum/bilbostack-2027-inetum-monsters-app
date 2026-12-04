@@ -22,6 +22,10 @@ export const env = {
     return required('DATABASE_URL')
   },
 
+  get qrSecret(): string {
+    return required('QR_SECRET')
+  },
+
   get allowedOrigins(): string[] {
     return (Deno.env.get('ALLOWED_ORIGINS') ?? 'http://localhost:5173')
       .split(',')

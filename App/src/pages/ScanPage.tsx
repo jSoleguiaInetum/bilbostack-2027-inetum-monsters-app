@@ -1,21 +1,42 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
+import { useRepositories } from '../data/DataProvider'
+import { DataError } from '../data/errors'
 import { Spinner } from '../components/Spinner'
 import { QRScanner } from '../qr/QRScanner'
 import type { QRPayload } from '../qr/types'
 
 export function ScanPage() {
   const { user } = useAuth()
+  const { qrs: qrRepository } = useRepositories()
   const navigate = useNavigate()
   const [error, setError] = useState('')
   const [cameraError, setCameraError] = useState(false)
   const [cameraReady, setCameraReady] = useState(false)
+  const [verifying, setVerifying] = useState(false)
+  const [scanKey, setScanKey] = useState(0)
 
-  function handleScan(payload: QRPayload) {
+  const handleScan = useCallback(async (content: string) => {
+    setVerifying(true)
+    try {
+      const { payload } = await qrRepository.resolve(content)
+      routePayload(payload)
+    } catch (caught) {
+      const message = caught instanceof DataError ? caught.message : 'No se pudo verificar el QR'
+      setError(message)
+      setScanKey(key => key + 1)
+    } finally {
+      setVerifying(false)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qrRepository])
+
+  function routePayload(payload: QRPayload) {
     if (payload.type === 'person') {
       if (payload.userId === user?.id) {
         setError('No puedes escanearte a ti mismo')
+        setScanKey(key => key + 1)
         return
       }
       navigate(`/user/${payload.userId}`, { state: { payload } })
@@ -56,6 +77,11 @@ export function ScanPage() {
               Permite el acceso a la cámara en la configuración de tu navegador y recarga la página.
             </p>
           </div>
+        ) : verifying ? (
+          <div className="flex flex-col items-center gap-3 py-8">
+            <Spinner size={48} />
+            <p className="text-gray-500 text-sm">Verificando QR...</p>
+          </div>
         ) : (
           <div className="w-full max-w-sm">
             {!cameraReady && (
@@ -65,7 +91,8 @@ export function ScanPage() {
               </div>
             )}
             <QRScanner
-              onScan={handleScan}
+              key={scanKey}
+              onScan={content => void handleScan(content)}
               onError={handleError}
               onReady={() => setCameraReady(true)}
             />
@@ -75,7 +102,7 @@ export function ScanPage() {
         {error && (
           <p className="text-secondary text-sm text-center">{error}</p>
         )}
-        {!error && !cameraError && cameraReady && (
+        {!error && !cameraError && cameraReady && !verifying && (
           <p className="text-gray-500 text-sm animate-pulse">Buscando QR...</p>
         )}
       </main>

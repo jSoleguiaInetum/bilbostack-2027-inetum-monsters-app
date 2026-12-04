@@ -83,8 +83,9 @@ Públicos: `/`, `/health`, `/talks`, `/rankings`, `/dashboard/public`, `/objects
 | GET               | `/dashboard/admin`                   | admin        | Stats y medias de Expertise/Aura               |
 | GET               | `/feature-flags`                     | —            | Flags globales                                 |
 | PATCH             | `/feature-flags/:key`                | admin        | Activar/desactivar `inventory` o `missions`    |
-| GET/POST          | `/admin/qrs`                         | admin        | Listar o crear QR de admin                     |
+| GET/POST          | `/admin/qrs`                         | admin        | Listar o crear QR de admin (v2 firmado)        |
 | DELETE            | `/admin/qrs/:id`                     | admin        | Eliminar QR                                    |
+| POST              | `/qr/resolve`                        | cookie       | Verifica firma v2 y valida personas v1         |
 
 Los errores siguen el formato `{ "message": "...", "code": "..." }` y los códigos HTTP que espera
 `App/src/data/api/http-client.ts` (400/401/404/409/501).
@@ -133,8 +134,9 @@ server/
     │   ├── inventory.ts       objetos, inventario y CRUD
     │   ├── metrics.ts         tabla de recompensas y persistencia
     │   ├── missions.ts        progreso, recompensas y objetos
-    │   ├── password.ts        PBKDF2 + comparación en tiempo constante
-    │   ├── rankings.ts        candidatos y ranking por categoría
+     │   ├── password.ts        PBKDF2 + comparación en tiempo constante
+     │   ├── qr-sign.ts         canonical JSON + firma/verificación HMAC de QR
+     │   ├── rankings.ts        candidatos y ranking por categoría
     │   ├── session.ts         cookie, token y consulta de sesión
     │   └── validation.ts      validación de registro y login
     └── routes/
@@ -150,6 +152,7 @@ server/
         ├── health.ts
         ├── metrics.ts
         ├── objects.ts
+        ├── qr.ts
         ├── rankings.ts
         ├── talks.ts
         ├── user-achievements.ts
@@ -181,7 +184,7 @@ Opción A (recomendada, con GitHub):
 2. En <https://dash.deno.com/> crea un proyecto y enlaza el repo.
 3. Configura **root directory** `server`, **entrypoint** `server/main.ts`.
 4. Añade las variables de entorno del `.env` (`DATABASE_URL`, `ALLOWED_ORIGINS`,
-   `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=lax`).
+   `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=lax`, `QR_SECRET`).
 5. Deploy. Te dará una URL `https://<proyecto>.deno.dev`.
 
 Opción B (CLI):
@@ -212,8 +215,12 @@ CORS: añade el origen exacto del frontend a `ALLOWED_ORIGINS` (sin barra final)
 - **Sesiones expiradas:** no se limpian automáticamente todavía. Añadir un
   `DELETE FROM sessions WHERE expires_at < now()` periódico (B4).
 - **Rate limit de registro:** pendiente (riesgo R04: ~800 registros en 30 min).
-- **`/qr/resolve`:** no está implementado porque el frontend resuelve los QR en cliente; si se firma
-  el payload en servidor hará falta.
+- **Firma de QR (v2):** los QR de admin se firman con HMAC-SHA256 (`QR_SECRET`) al crearse en
+  `POST /admin/qrs`; el DTO incluye `content` (la cadena exacta a renderizar) y `payload` (los
+  campos visibles). `POST /qr/resolve` verifica la firma del contenido escaneado y, para QR de
+  persona v1, comprueba que el usuario exista y devuelve sus datos frescos. Los QR de persona se
+  siguen generando sin firma en el cliente: la validez la garantiza el server al resolver y al
+  añadir el contacto. Sin `QR_SECRET` el server arranca, pero crear/resolver QR firmados falla.
 - **Migraciones:** el runner divide por `;`; no uses `;` dentro de literales.
 - **Tests de integración:** usan `DATABASE_URL` y crean/borran usuarios de prueba con email
   aleatorio. No los apuntes a la base de datos del evento sin querer.
@@ -224,7 +231,9 @@ CORS: añade el origen exacto del frontend a `ALLOWED_ORIGINS` (sin barra final)
    (hecho: suite de integración `App/src/data/api/api-repositories.integration.test.ts`; con el server
    vivo, `INTEGRATION_API_URL=http://127.0.0.1:8000 npx vitest run
    src/data/api/api-repositories.integration.test.ts` desde `App/`. Sin la variable, la suite se omite.)
-2. Firmar/versionar el payload QR (HMAC v2 con lectura retrocompatible de v1).
+2. ~~Firmar/versionar el payload QR (HMAC v2 con lectura retrocompatible de v1).~~
+   (hecho: `lib/qr-sign.ts` + `POST /qr/resolve`; los QR de persona siguen siendo v1 y el server
+   valida su existencia al resolver)
 3. OG dinámicos de tarjetas compartibles (`/share/:userId` + imagen).
 4. Rate limit de registro y limpieza periódica de sesiones.
 5. Deploy en Deno Deploy + dominio, y repetir la prueba de carga con `--url`.

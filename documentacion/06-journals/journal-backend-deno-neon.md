@@ -256,7 +256,8 @@ deno task dev                 # http://localhost:8000
 
 1. ~~Validar los 17 adaptadores de `App/src/data/api/` contra la API real con
    `VITE_DATA_MODE=api`.~~ (hecho el 3 de diciembre de 2026; ver §11)
-2. Firmar/versionar el payload QR (HMAC v2, lectura retrocompatible de v1).
+2. ~~Firmar/versionar el payload QR (HMAC v2, lectura retrocompatible de v1).~~
+   (hecho el 4 de diciembre de 2026; ver §12)
 3. OG dinámicos de tarjetas compartibles.
 4. Rate limit de registro y limpieza de sesiones.
 5. Deploy en Deno Deploy + dominio y repetir la prueba de carga con `--url`.
@@ -341,3 +342,74 @@ los 14 repositorios con sesión real de cookie:
 
 Firma HMAC v2 del payload QR, OG dinámicos, rate limit de registro y deploy en
 Deno Deploy (tarea detallada en `TODO.md` → "Próximo foco").
+
+---
+
+## 12. Firma del payload QR (v2 HMAC)
+
+Fecha: 4 de diciembre de 2026. Cierra el punto B3-2 y el ítem 1 del "Próximo
+foco" de `TODO.md`. Motivación: el riesgo R14 (trampas) — hasta ahora el QR era
+base64 de JSON sin firma y cualquiera podía fabricar uno válido con un editor
+de texto (autofabricarse contactos, combates u objetos).
+
+### Formato v2 y decisiones
+
+- **Sobre firmado:** `{v: 2, iat, payload, sig}` en base64 de JSON UTF-8, con
+  `sig = HMAC-SHA256(QR_SECRET, canonicalJson({v, iat, payload}))`. El JSON
+  canónico ordena las claves recursivamente para que la firma sea estable
+  aunque el JSON atraviese `jsonb` (que no preserva el orden de claves).
+- **Solo se firman los QR de admin** (charla, NPC, misión, objeto, evento), que
+  se generan en `POST /admin/qrs` con el secreto en el server. **Los QR de
+  persona siguen siendo v1 sin firmar:** se generan en el navegador y firmarlos
+  exigiría publicar el secreto. La validez de una persona la garantiza el
+  server al resolver el QR (comprueba que el usuario existe y devuelve sus
+  datos frescos, ignorando el name/archetype codificados) y al añadir el
+  contacto.
+- **`POST /qr/resolve` (con sesión)** es el punto de verificación del escáner:
+  v2 con firma inválida → 400; base64/JSON inválido → 400; persona v1 inexistente
+  → 404. El DTO de admin gana `content` (la cadena exacta a renderizar, con
+  firma) además de `payload` (campos visibles para la tabla de `/admin`).
+- **Retrocompatibilidad total de lectura:** el decoder acepta v1 y v2; las
+  filas v1 creadas en Neon antes del firmado siguen servibles (el server
+  reconstruye su `content` sin firma).
+- **Sin `QR_SECRET` el server arranca** (env perezoso), pero crear/resolver QR
+  firmados falla con error claro. Los tests fijan un secreto de prueba si el
+  `.env` no lo trae.
+
+### Frontend (backend-agnóstico, sin ramas de modo en la UI)
+
+- `App/src/qr/qr-codec.ts`: `decodeQrContent` devuelve `{payload, signed}` en
+  cualquier versión (la verificación de firma solo es posible server-side, así
+  que aquí solo se detecta la versión). Exportado `toQrPayload` para validar
+  la forma de un payload decodificado.
+- Puerto `QrRepository.resolve(content)` con dos adaptadores: `local` decodifica
+  y confía (no hay secreto en el cliente); `api` llama a `POST /qr/resolve` y
+  mapea el DTO.
+- `ScanPage` resuelve siempre vía repositorio (spinner "Verificando QR...") y
+  rearma la cámara (`key` del scanner) si la verificación falla, mostrando el
+  mensaje del server ("Firma del QR no válida", ...).
+- `AdminQrs` renderiza `qr.content ?? encodeQRPayload(qr.payload)` (en modo
+  `local` no hay firma y el QR es el v1 de siempre).
+
+### Verificación
+
+- Server: `deno check` + 27 tests contra Neon (25 unit + 2 de integración), con
+  el flujo completo de resolve (QR firmado ok, payload falsificado → 400,
+  garbage → 400, persona v1 conocida → datos frescos, persona inexistente → 404,
+  sin sesión → 401).
+- Frontend: 187 tests unitarios (codec v1/v2/UTF-8, adaptadores `local`/`api`
+  con `fetch` mockeado), `lint` y `tsc -b` en verde; suite de integración 13/13
+  contra el server vivo con `INTEGRATION_API_URL`.
+
+### Gotchas de la sesión
+
+- **`btoa(JSON.stringify(...))` no es base64 de UTF-8.** `btoa` opera en
+  Latin-1: etiquetas con acentos ("Guardián") quedaban en mojibake al
+  decodificar. Toda la codificación pasa por `TextEncoder` → bytes → `btoa`
+  (igual que el `qr-codec` del frontend, que siempre lo hizo bien).
+- **El roundtrip por `atob` para almacenar el sobre rompía UTF-8** por el mismo
+  motivo; `signQrEnvelope` devuelve el objeto y se serializa una sola vez.
+- **El test "ejerce el CRUD de admin" desbordaba el timeout de 5 s** tras
+  añadirle ~8 roundtrips a Neon (~250-400 ms cada uno); subido a 20 s (su
+  fallo en cascada dejaba `keptObjectId` sin asignar y rompía el test de
+  inventario).
