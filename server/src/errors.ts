@@ -26,6 +26,10 @@ export function conflict(message: string): AppError {
   return new AppError(409, message, 'CONFLICT')
 }
 
+export function tooManyRequests(message: string): AppError {
+  return new AppError(429, message, 'RATE_LIMIT')
+}
+
 export function notImplemented(message: string): AppError {
   return new AppError(501, message, 'NOT_IMPLEMENTED')
 }

@@ -142,7 +142,8 @@ server/
      │   ├── password.ts        PBKDF2 + comparación en tiempo constante
      │   ├── qr-sign.ts         canonical JSON + firma/verificación HMAC de QR
      │   ├── rankings.ts        candidatos y ranking por categoría
-    │   ├── session.ts         cookie, token y consulta de sesión
+     │   ├── rate-limit.ts      ventana deslizante por IP para auth
+     │   ├── session.ts         cookie, token y consulta de sesión
     │   └── validation.ts      validación de registro y login
     └── routes/
         ├── achievement-definitions.ts
@@ -218,9 +219,14 @@ CORS: añade el origen exacto del frontend a `ALLOWED_ORIGINS` (sin barra final)
 - **Neon free tier:** 0,5 GB de almacenamiento y auto-suspensión tras inactividad. La primera
   consulta tras un rato dormido puede tardar ~0,5 s. Durante el evento el tráfico la mantiene
   despierta; para el ensayo, haz una petición previa.
-- **Sesiones expiradas:** no se limpian automáticamente todavía. Añadir un
-  `DELETE FROM sessions WHERE expires_at < now()` periódico (B4).
-- **Rate limit de registro:** pendiente (riesgo R04: ~800 registros en 30 min).
+- **Rate limit de auth (R04):** registro y login limitados por IP con ventana deslizante en
+  memoria (`REGISTER_RATE_MAX`/`REGISTER_RATE_WINDOW_SECONDS` y `LOGIN_RATE_MAX`/`LOGIN_RATE_WINDOW_SECONDS`).
+  Responde `429` con `Retry-After` y código `RATE_LIMIT`. El umbral de registro es generoso porque
+  el NAT del venue comparte IP entre asistentes legítimos: frena scripts, no personas. En Deno
+  Deploy el estado es por isolate (límite efectivo por isolate); la IP llega en `x-forwarded-for`.
+- **Sesiones expiradas:** sin cron; cada `SESSION_CLEANUP_MINUTES` (default 60) un login exitoso
+  dispara `DELETE FROM sessions WHERE expires_at < now()` (índice `idx_sessions_expires`).
+  Best-effort: un fallo de la limpieza no tumba el login.
 - **Firma de QR (v2):** los QR de admin se firman con HMAC-SHA256 (`QR_SECRET`) al crearse en
   `POST /admin/qrs`; el DTO incluye `content` (la cadena exacta a renderizar) y `payload` (los
   campos visibles). `POST /qr/resolve` verifica la firma del contenido escaneado y, para QR de
@@ -250,5 +256,7 @@ CORS: añade el origen exacto del frontend a `ALLOWED_ORIGINS` (sin barra final)
 3. ~~OG dinámicos de tarjetas compartibles (`/share/:userId` + imagen).~~
    (hecho el 4 de diciembre de 2026: `GET /share/:userId` + `/share/:userId/image`; falta
    verificar la lectura de fuente/assets en Deno Deploy cuando se despliegue)
-4. Rate limit de registro y limpieza periódica de sesiones.
+4. ~~Rate limit de registro y limpieza periódica de sesiones.~~
+   (hecho el 4 de diciembre de 2026: limiters por IP en registro/login con 429
+   + `Retry-After`, y limpieza oportunista de sesiones desde el login)
 5. Deploy en Deno Deploy + dominio, y repetir la prueba de carga con `--url`.

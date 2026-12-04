@@ -14,6 +14,7 @@ const STATUS_CODES: Record<number, DataErrorCode> = {
   404: 'NOT_FOUND',
   409: 'CONFLICT',
   422: 'VALIDATION',
+  429: 'RATE_LIMIT',
   501: 'NOT_IMPLEMENTED',
 }
 

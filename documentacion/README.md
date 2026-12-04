@@ -47,8 +47,8 @@
 - Sesión por cookie `HttpOnly` (solo se guarda el hash del token), PBKDF2 para
   contraseñas y autorización propia/admin
 - Migraciones idempotentes + seeds (16 objetos, 12 logros, 7 misiones, 10 charlas)
-- 33 tests Deno (unitarios + integración real con Neon)
-- Pendiente: OAuth, rate limit de registro y deploy en Deno Deploy
+- 38 tests Deno (unitarios + integración real con Neon)
+- Pendiente: OAuth y deploy en Deno Deploy
 
 ### Lo que falta
 

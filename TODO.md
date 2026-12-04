@@ -3,14 +3,13 @@
 Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualizar al cerrar cada tarea, story o commit.**
 
 - `[ ]` pendiente · `[x]` hecho · `[!]` bloqueado · `[?]` a decidir
-- Última verificación: **firma de QR v2 y OG dinámicos completos** (33 tests server contra Neon incl. `/qr/resolve` y `/share`; 13 tests de integración del frontend contra el server real; 187 tests unitarios del frontend, `lint` y `tsc -b` OK). Antes: adaptadores `api` validados contra el backend real en Neon; E2E visual 6 perfiles (90 tests); carga 200 VUs PASS.
+- Última verificación: **firma de QR v2, OG dinámicos y rate limit de auth completos** (38 tests server contra Neon incl. `/qr/resolve`, `/share` y limites 429; 13 tests de integración del frontend contra el server real; 188 tests unitarios del frontend, `lint` y `tsc -b` OK). Antes: adaptadores `api` validados contra el backend real en Neon; E2E visual 6 perfiles (90 tests); carga 200 VUs PASS.
 - Detalle de dominio: `documentacion/CONTEXTO-PROYECTO.md`. Estado y reglas: `AGENTS.md`.
 
 ## Próximo foco (orden sugerido)
 
-1. Backend — rate limit de registro (R04) y limpieza periódica de sesiones expiradas
-2. **Deploy en Deno Deploy** (cuenta gratuita con GitHub; desbloquea el multiusuario real). Al desplegar: `MONSTER_ASSETS_URL` (assets de los OG) y verificar la lectura de la fuente en Deploy
-3. Fase 4 — ensayo general con 10–20 personas reales (kit listo en `/rehearsal`, imprimir QRs desde `/admin`) y runbook del día del evento; el ensayo multiusuario (contactos entre dispositivos) requiere el deploy del punto 2
+1. **Deploy en Deno Deploy** (cuenta gratuita con GitHub; desbloquea el multiusuario real). Al desplegar: `QR_SECRET`, `MONSTER_ASSETS_URL` (assets de los OG), `PUBLIC_APP_URL` y verificar la lectura de la fuente en Deploy
+2. Fase 4 — ensayo general con 10–20 personas reales (kit listo en `/rehearsal`, imprimir QRs desde `/admin`) y runbook del día del evento; el ensayo multiusuario (contactos entre dispositivos) requiere el deploy del punto 1
 
 ---
 
@@ -89,6 +88,13 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
   - [x] Banner en `Layout` con intent de Chrome en Android y copia de enlace en iOS; descartable
   - [x] Tests del detector
 - [ ] Story 27 (remanente) — ~~OG dinámicos por tarjeta/URL pública~~ (hecho: `GET /share/:userId` + `/share/:userId/image` en el server; falta verificar fuente/assets en Deno Deploy al desplegar)
+- [ ] **Rediseño de la imagen de la tarjeta compartida** (aplica al PNG generado en cliente y, donde proceda, al OG dinámico del server)
+  - [ ] Rediseñar a formato vertical
+  - [ ] Eliminar "Total" y "Logros"
+  - [ ] Si el monstruo no es ninguna evolución, no mostrar nada (no aparece "Base")
+  - [ ] Expertise y Aura Tech deben ir acompañados de su icono (⚡ / ✨)
+  - [ ] En el pie, cambiar "INETUM" por "powered by INETUM"
+  - [ ] Añadir las 3 mejores posiciones en rankings
 - [x] **Prueba de carga del frontend estático (~200 concurrentes)**
   - [x] Arnés sin dependencias `App/loadtest/loadtest.mjs` (sesiones de navegador concurrentes contra el build) + scripts `loadtest:stress` / `loadtest:realistic`
   - [x] Escenario realista (200 VUs, think time 3 s): 29.204 peticiones, 0 errores, p95 199,49 ms, 885 req/s, 10,6 MB/s — **PASS**
@@ -145,7 +151,11 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
   - [x] Decisión: los QR de persona siguen siendo v1 sin firmar (se generan en cliente); la validez la garantiza el server al resolver y al añadir el contacto
   - [x] Tests: 5 unit del qr-sign, flujo de integración del server (resolve ok/falsificado/garbage/persona conocida/desconocida/sin sesión), codec frontend (v1/v2/UTF-8), adaptadores local y api con fetch mockeado, y suite de integración del frontend contra el server real (13/13)
 - [x] OG dinámicos de tarjetas (`GET /share/:userId` + `/share/:userId/image`; [!] verificar fuente/assets en Deno Deploy)
-- [ ] Rate limit de registro (R04) y limpieza periódica de sesiones expiradas
+- [x] Rate limit de registro (R04) y limpieza periódica de sesiones expiradas
+  - [x] `lib/rate-limit.ts`: ventana deslizante por IP en memoria; registro (60/min por defecto, umbral generoso porque el NAT del venue comparte IP) y login (20/min)
+  - [x] 429 con `Retry-After` y código `RATE_LIMIT`, mapeado a `DataError` en el frontend
+  - [x] Limpieza oportunista: cada `SESSION_CLEANUP_MINUTES` (60) un login exitoso dispara `DELETE FROM sessions WHERE expires_at < now()` (best-effort, índice ya existente)
+  - [x] Tests: 4 unit del limiter + integración (429 registro/login con IP aislada por `x-forwarded-for`, cleanup borra la expirada y respeta la vigente)
 - [ ] **Deploy en Deno Deploy** (cuenta gratuita con login de GitHub, sin tarjeta)
   - [ ] Crear la cuenta/proyecto en <https://dash.deno.com/> y enlazar el repo (root `server`, entrypoint `server/main.ts`) o usar `deployctl` (README §5)
   - [ ] Configurar variables de entorno: `DATABASE_URL`, `ALLOWED_ORIGINS` (origen exacto del frontend), `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=lax`

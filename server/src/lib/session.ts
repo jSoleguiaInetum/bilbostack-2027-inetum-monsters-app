@@ -69,3 +69,30 @@ export async function requireUser(c: Context): Promise<UserRow> {
   if (!user) throw unauthorized()
   return user
 }
+
+let lastCleanupAt = 0
+
+/** Borra las sesiones expiradas (índice `idx_sessions_expires`). */
+export async function deleteExpiredSessions(): Promise<number> {
+  const sql = db()
+  const rows = await sql`
+    DELETE FROM sessions WHERE expires_at < now() RETURNING token_hash
+  ` as { token_hash: string }[]
+  return rows.length
+}
+
+/**
+ * Limpieza oportunista: cada `SESSION_CLEANUP_MINUTES` (default 60), un login
+ * exitoso dispara el DELETE. Sin cron: el propio tráfico mantiene la tabla
+ * acotada; en Deno Deploy el estado es por isolate y se resetea al reciclar.
+ */
+export async function cleanupExpiredSessionsIfDue(): Promise<void> {
+  const now = Date.now()
+  if (now - lastCleanupAt < env.sessionCleanupIntervalMs) return
+  lastCleanupAt = now
+  try {
+    await deleteExpiredSessions()
+  } catch {
+    // La limpieza es best-effort: no debe tumbar un login.
+  }
+}

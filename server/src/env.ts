@@ -6,6 +6,11 @@ function required(name: string): string {
   return value
 }
 
+function positiveInt(value: string | undefined, fallback: number): number {
+  const parsed = Number(value)
+  return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : fallback
+}
+
 function sameSite(): 'Lax' | 'None' | 'Strict' {
   const value = (Deno.env.get('COOKIE_SAME_SITE') ?? 'lax').toLowerCase()
   if (value === 'none') return 'None'
@@ -61,5 +66,29 @@ export const env = {
     const days = Number(Deno.env.get('SESSION_TTL_DAYS') ?? '7')
     const safeDays = Number.isFinite(days) && days > 0 ? days : 7
     return Math.floor(safeDays * 86_400)
+  },
+
+  /**
+   * Rate limit de registro por IP (R04: frena scripts masivos; el NAT del
+   * venue puede compartir IP, así que el umbral es generoso con humanos).
+   */
+  get registrationRate(): { max: number; windowMs: number } {
+    return {
+      max: positiveInt(Deno.env.get('REGISTER_RATE_MAX'), 60),
+      windowMs: positiveInt(Deno.env.get('REGISTER_RATE_WINDOW_SECONDS'), 60) * 1_000,
+    }
+  },
+
+  /** Rate limit de login por IP (fuerza bruta). */
+  get loginRate(): { max: number; windowMs: number } {
+    return {
+      max: positiveInt(Deno.env.get('LOGIN_RATE_MAX'), 20),
+      windowMs: positiveInt(Deno.env.get('LOGIN_RATE_WINDOW_SECONDS'), 60) * 1_000,
+    }
+  },
+
+  /** Cada cuánto limpiar las sesiones expiradas (disparado por el tráfico de login). */
+  get sessionCleanupIntervalMs(): number {
+    return positiveInt(Deno.env.get('SESSION_CLEANUP_MINUTES'), 60) * 60_000
   },
 }

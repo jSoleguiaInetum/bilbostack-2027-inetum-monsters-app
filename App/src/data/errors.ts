@@ -3,6 +3,7 @@ export type DataErrorCode =
   | 'CONFLICT'
   | 'VALIDATION'
   | 'UNAUTHORIZED'
+  | 'RATE_LIMIT'
   | 'NOT_IMPLEMENTED'
   | 'NETWORK'
   | 'UNKNOWN'

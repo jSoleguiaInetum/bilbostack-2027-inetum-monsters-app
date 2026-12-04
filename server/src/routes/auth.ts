@@ -1,10 +1,17 @@
 import { Hono } from 'hono'
 import type { Context } from 'hono'
 import { db } from '../db.ts'
-import { conflict, notImplemented, unauthorized } from '../errors.ts'
+import { env } from '../env.ts'
+import { conflict, notImplemented, tooManyRequests, unauthorized } from '../errors.ts'
 import { toUserDto } from '../lib/dto.ts'
 import { hashPassword, verifyPassword } from '../lib/password.ts'
-import { createSession, destroySession, getSessionUser } from '../lib/session.ts'
+import { clientIp, createRateLimiter, type RateLimitConfig } from '../lib/rate-limit.ts'
+import {
+  cleanupExpiredSessionsIfDue,
+  createSession,
+  destroySession,
+  getSessionUser,
+} from '../lib/session.ts'
 import { validateLogin, validateRegister } from '../lib/validation.ts'
 import type { UserRow, UserWithPasswordRow } from '../types.ts'
 
@@ -26,7 +33,26 @@ function isUniqueViolation(error: unknown): boolean {
 
 export const authRoutes = new Hono()
 
+const registerLimiter = createRateLimiter()
+const loginLimiter = createRateLimiter()
+
+function enforceRate(
+  c: Context,
+  limiter: { check: (key: string, config: RateLimitConfig) => { allowed: boolean; retryAfterSeconds: number } },
+  config: RateLimitConfig,
+  action: string,
+): void {
+  const { allowed, retryAfterSeconds } = limiter.check(clientIp(c.req.raw.headers), config)
+  if (!allowed) {
+    c.header('Retry-After', String(retryAfterSeconds))
+    throw tooManyRequests(
+      `Demasiados ${action} desde esta conexión. Espera ${retryAfterSeconds} s e inténtalo de nuevo.`,
+    )
+  }
+}
+
 authRoutes.post('/register', async (c) => {
+  enforceRate(c, registerLimiter, env.registrationRate, 'registros')
   const input = validateRegister(await readJson(c))
   const sql = db()
   const passwordHash = await hashPassword(input.password)
@@ -57,6 +83,7 @@ authRoutes.post('/register', async (c) => {
 })
 
 authRoutes.post('/login', async (c) => {
+  enforceRate(c, loginLimiter, env.loginRate, 'intentos de login')
   const input = validateLogin(await readJson(c))
   const sql = db()
 
@@ -72,6 +99,7 @@ authRoutes.post('/login', async (c) => {
   }
 
   await createSession(c, row.id)
+  await cleanupExpiredSessionsIfDue()
   return c.json(toUserDto(row))
 })
 

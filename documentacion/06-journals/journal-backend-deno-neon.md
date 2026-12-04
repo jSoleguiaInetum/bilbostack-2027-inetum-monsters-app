@@ -260,7 +260,8 @@ deno task dev                 # http://localhost:8000
    (hecho el 4 de diciembre de 2026; ver §12)
 3. ~~OG dinámicos de tarjetas compartibles.~~
    (hecho el 4 de diciembre de 2026; ver §13)
-4. Rate limit de registro y limpieza de sesiones.
+4. ~~Rate limit de registro y limpieza de sesiones.~~
+   (hecho el 4 de diciembre de 2026; ver §14)
 5. Deploy en Deno Deploy + dominio y repetir la prueba de carga con `--url`.
 6. OAuth (Google/LinkedIn) si se decide mantenerlo.
 
@@ -479,3 +480,53 @@ crawler.
 Verificar en Deno Deploy: la resolución del wasm del paquete npm, la lectura de
 la fuente desde disco y `MONSTER_ASSETS_URL` apuntando al frontend real. Si el
 fs de Deploy no sirve, embeber la fuente en base64 (cambio de una línea).
+
+---
+
+## 14. Rate limit de auth y limpieza de sesiones
+
+Fecha: 4 de diciembre de 2026. Cierra el punto B3-4 (riesgo R04 + deuda
+operativa de sesiones).
+
+### Decisiones
+
+- **Ventana deslizante por IP en memoria** (`lib/rate-limit.ts`), sin
+  dependencias ni tabla en BD. Registro: `REGISTER_RATE_MAX`/`WINDOW` (default
+  60/min). Login: `LOGIN_RATE_MAX` (default 20/min). El umbral de registro es
+  deliberadamente generoso: el WiFi institucional del venue comparte IP
+  pública entre cientos de asistentes legítimos; el objetivo de R04 es frenar
+  scripts (cientos/seg), no personas.
+- **429 con `Retry-After` y código `RATE_LIMIT`** (nuevo `tooManyRequests` en
+  errores). El frontend mapea 429 → `DataError('RATE_LIMIT')` y las páginas de
+  login/registro muestran el mensaje del server tal cual.
+- **IP del cliente**: primer hop de `x-forwarded-for` (lo inyecta el edge de
+  Deno Deploy), fallback `cf-connecting-ip`, else `unknown` (dev local).
+- **Sesiones expiradas sin cron**: cada `SESSION_CLEANUP_MINUTES` (default 60),
+  un login exitoso dispara el `DELETE` (índice `idx_sessions_expires` ya
+  existía en la migración 001). Best-effort: un fallo no tumba el login. En
+  Deploy, el estado "última limpieza" es por isolate y se resetea al reciclar:
+  aceptable.
+- **Límite por isolate en Deploy**: documentado como limitación; suficiente
+  para el modelo de amenaza.
+
+### Gotchas de la sesión
+
+- **Interpolación `${...}` dentro del texto de un template `sql`** convierte el
+  valor en parámetro de Postgres aunque esté dentro de un literal SQL
+  ('expired-hash-$1'): Neon responde "could not determine data type". Sacar los
+  literales a variables antes de interpolar.
+- **Los tests de integración comparten proceso y limitadores**: para ejercer
+  el 429 sin contaminar a otros tests, se usa una "IP" única por ejecución vía
+  `x-forwarded-for` (el limitador la usa verbatim como clave) y los umbrales
+  se ajustan con `Deno.env.set` dentro del test, restaurando en `finally`.
+  El resto de suites registra ~8 usuarios desde `unknown`, muy por debajo del
+  default de 60.
+
+### Verificación
+
+- Server: 4 unit del limiter + 38/38 de integración contra Neon (429 en
+  registro y login con `Retry-After` y código, aislamiento por IP, login
+  limpia la sesión expirada y respeta la vigente).
+- Frontend: 188 tests, `lint` y `tsc -b` en verde; suite de integración 13/13
+  contra el server vivo con los limiters activos (los defaults no interfieren
+  con el flujo de la suite).

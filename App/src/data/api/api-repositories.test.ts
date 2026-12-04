@@ -492,9 +492,26 @@ describe('api domain repositories', () => {
   })
 
   it('maps network failures to a normalized DataError', async () => {
-    fetchMock.mockRejectedValueOnce(new Error('offline'))
+    fetchMock.mockRejectedValueOnce(new TypeError('boom'))
 
     await expect(repositories.talks.list()).rejects.toMatchObject({ code: 'NETWORK' })
+  })
+
+  it('maps 429 to RATE_LIMIT', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({
+      message: 'Demasiados registros desde esta conexión. Espera 57 s e inténtalo de nuevo.',
+      code: 'RATE_LIMIT',
+    }, 429))
+
+    await expect(repositories.auth.signUpWithEmail(
+      'test@example.com',
+      'secret',
+      'Test',
+      'developer',
+    )).rejects.toMatchObject({
+      code: 'RATE_LIMIT',
+      message: expect.stringContaining('Demasiados registros'),
+    })
   })
 
   it('lists all achievements including inactive ones for the admin panel', async () => {
