@@ -26,6 +26,20 @@ export const env = {
     return required('QR_SECRET')
   },
 
+  /** URL pública del frontend (para redirigir a los humanos desde /share). */
+  get publicAppUrl(): string {
+    return (Deno.env.get('PUBLIC_APP_URL') ?? 'http://localhost:5173').replace(/\/+$/, '')
+  },
+
+  /**
+   * Base de los assets del monstruo para los OG. Si no se define, se leen del
+   * repo (`App/public`), que solo está disponible en desarrollo local.
+   */
+  get monsterAssetsUrl(): string | null {
+    const value = Deno.env.get('MONSTER_ASSETS_URL')
+    return value ? value.replace(/\/+$/, '') : null
+  },
+
   get allowedOrigins(): string[] {
     return (Deno.env.get('ALLOWED_ORIGINS') ?? 'http://localhost:5173')
       .split(',')

@@ -18,7 +18,7 @@ PWA gamificada de networking para BilboStack 2027 (evento tech de un día, ~1000
 - **Documentación:** `documentacion/`
 - **Idioma:** UI y docs en español; identificadores de código en inglés.
 - **Estado:** Fases 0, 1, 2 y 3 completadas. El OG dinámico de la story 27 se movió a Fase 4 (requiere backend/prerender). CRUD de admin, incluido QRs por tipo, ya está implementado. Fase 4 pendiente. Ver `TODO.md`.
-- **Backend:** en `server/` (Deno + Hono + PostgreSQL en Neon): contrato REST completo (auth, usuarios, métricas, contactos, combates, logros, inventario, misiones, rankings, dashboards, feature flags y QRs de admin). El frontend sigue usando `localStorage` por defecto (`VITE_DATA_MODE=local`); los adaptadores `api` están validados contra el backend real (suite de integración `App/src/data/api/api-repositories.integration.test.ts`, opcional vía `INTEGRATION_API_URL`); queda por hacer los OG dinámicos. Los QR de admin se firman con HMAC (v2, `QR_SECRET`) y el escáner los verifica vía `POST /qr/resolve`; los QR de persona siguen siendo v1.
+- **Backend:** en `server/` (Deno + Hono + PostgreSQL en Neon): contrato REST completo (auth, usuarios, métricas, contactos, combates, logros, inventario, misiones, rankings, dashboards, feature flags, QRs de admin y OG dinámicos de tarjetas). El frontend sigue usando `localStorage` por defecto (`VITE_DATA_MODE=local`); los adaptadores `api` están validados contra el backend real (suite de integración `App/src/data/api/api-repositories.integration.test.ts`, opcional vía `INTEGRATION_API_URL`). Los QR de admin se firman con HMAC (v2, `QR_SECRET`) y el escáner los verifica vía `POST /qr/resolve`; los QR de persona siguen siendo v1. Los OG dinámicos se sirven en `GET /share/:userId` (+ `/image`); falta verificar fuente/assets en Deno Deploy al desplegar.
 
 ## 2. Stack
 
@@ -100,14 +100,14 @@ Rutas: `/` (Home), `/login`, `/register`, `/dashboard` (pública), `/my-monster`
 - Inventario: 16 objetos seed (`src/lib/objects.ts`), `InventoryRepository` con adaptadores `local`/`api`, página `/inventory` y seed de demo en `/dev-seed`. Detrás del flag `inventory`, apagado por defecto.
 - Feature flags globales: `src/lib/feature-flags.ts`, `FeatureFlagsRepository`, `FeatureFlagsProvider`/`useFeatureFlags`, guard `FeatureFlagRoute` y gestión en `/admin`. Persisten en `bilbostack_feature_flags` (local) o `/feature-flags` (api). `inventory` y `missions` arrancan apagados.
 - Misiones base: 7 misiones seed (`src/lib/missions.ts`), `MissionsRepository` con `list`/`checkAndComplete`, adaptadores `local`/`api`, evaluación automática en `MetricsProvider`, recompensas de métricas y objetos, toast y página `/missions`. Detrás del flag `missions`.
-- Tarjetas compartibles: PNG generado en cliente con canvas (monstruo, métricas, evolución, logros y branding), descarga, LinkedIn, X y copia de texto desde Mi Criatura y cada logro desbloqueado. OG estáticos en `index.html` + `og-image.png`; los OG dinámicos por tarjeta requieren backend o prerender.
+- Tarjetas compartibles: PNG generado en cliente con canvas (monstruo, métricas, evolución, logros y branding), descarga, LinkedIn, X y copia de texto desde Mi Criatura y cada logro desbloqueado. OG estáticos en `index.html` + `og-image.png`; OG dinámicos por usuario servidos por el backend en `GET /share/:userId` (+ PNG 1200×630 en `/image`), compartidos en modo `api` como `${API}/share/:userId`.
 - Home real `/`: monstruo, arquetipo, métricas, próxima evolución, 3 logros recientes y accesos de 1 tap a Mi Criatura, Mi QR (`/qr`), Escanear, Contactos, Logros, Rankings, Inventario y Misiones (estos dos según flag).
 - Code splitting con `React.lazy`.
 
 ### Pendiente
 
-- **Fase 4:** OG dinámicos de tarjetas compartibles (movidos desde la story 27; requieren backend o prerender), prueba de carga, E2E visual, ensayo general y deploy. La PWA (manifest + SW + iconos) y la detección de navegadores in-app con banner ya están hechas.
-- Backend real: `server/` cubre el contrato completo (incluido `POST /qr/resolve`); adaptadores `api` validados contra el backend real; queda por hacer los OG dinámicos.
+- **Fase 4:** prueba de carga contra staging/producción, ensayo general y deploy. La PWA (manifest + SW + iconos), la detección de navegadores in-app, el E2E visual, la prueba de carga local, la firma de QR y los OG dinámicos ya están hechos. Pendiente de verificación al desplegar: lectura de fuente/assets de los OG en Deno Deploy.
+- Backend real: `server/` cubre el contrato completo (incluidos `POST /qr/resolve` y los OG dinámicos de `/share/:userId`); adaptadores `api` validados contra el backend real.
 - Documentación: `documentacion/05-stories/fase-2/` solo tiene `README.md`; faltan las stories 11-19 detalladas.
 
 ## 6. Regla central: frontend backend-agnóstico
@@ -229,6 +229,8 @@ GET    /admin/qrs
 POST   /admin/qrs
 DELETE /admin/qrs/:id
 POST   /qr/resolve
+GET    /share/:userId
+GET    /share/:userId/image
 ```
 
 En modo `api`, `POST /users/:id/achievements/check` solo desbloquea logros y devuelve `objectId` si el logro tiene objeto; el cliente aplica la recompensa con `POST /users/:id/metrics/rewards` (`action: 'achievement'`) y entrega el objeto con `POST /users/:id/inventory` (`source: 'achievement'`).

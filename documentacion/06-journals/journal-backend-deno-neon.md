@@ -258,7 +258,8 @@ deno task dev                 # http://localhost:8000
    `VITE_DATA_MODE=api`.~~ (hecho el 3 de diciembre de 2026; ver §11)
 2. ~~Firmar/versionar el payload QR (HMAC v2, lectura retrocompatible de v1).~~
    (hecho el 4 de diciembre de 2026; ver §12)
-3. OG dinámicos de tarjetas compartibles.
+3. ~~OG dinámicos de tarjetas compartibles.~~
+   (hecho el 4 de diciembre de 2026; ver §13)
 4. Rate limit de registro y limpieza de sesiones.
 5. Deploy en Deno Deploy + dominio y repetir la prueba de carga con `--url`.
 6. OAuth (Google/LinkedIn) si se decide mantenerlo.
@@ -413,3 +414,68 @@ de texto (autofabricarse contactos, combates u objetos).
   añadirle ~8 roundtrips a Neon (~250-400 ms cada uno); subido a 20 s (su
   fallo en cascada dejaba `keptObjectId` sin asignar y rompía el test de
   inventario).
+
+---
+
+## 13. OG dinámicos por tarjeta (`/share/:userId`)
+
+Fecha: 4 de diciembre de 2026. Cierra el remanente de la story 27 y el punto
+B3-3. Objetivo: que compartir el enlace de un asistente en LinkedIn/X muestre
+su tarjeta (monstruo, métricas, rareza) como vista previa, sin JS en el
+crawler.
+
+### Decisiones
+
+- **URL compartible = `${API}/share/:userId`**: HTML mínimo con `og:*`,
+  `twitter:card` y `meta http-equiv=refresh` hacia `${PUBLIC_APP_URL}/user/:id`
+  (los crawlers leen los metadatos; los humanos aterrizan en el perfil de la
+  app). En modo `local` el frontend sigue compartiendo `/dashboard` (no hay
+  server que sirva OG).
+- **PNG 1200×630 renderizado al vuelo** con `@resvg/resvg-wasm` (sin satori:
+  layout fijo, no hace falta flexbox). El SVG compone las **7 capas del
+  monstruo como `<image>` con data URIs base64** (resvg las rasteriza), los
+  textos en Press Start 2P (TTF OFL incluido en `server/assets/fonts/`), la
+  paleta del `@theme` y las métricas reales de la BD.
+- **Generación determinista duplicada** en `server/src/lib/monster.ts` (mismos
+  segmentos del hash, mismas rarezas, mismos umbrales 0/20/60/120): mismo
+  email → mismo monstruo que el frontend. Documentado en el archivo: cualquier
+  cambio del generador del frontend debe reflejarse aquí.
+- **Assets**: en dev se leen de `../App/public` (repo local); en producción,
+  `MONSTER_ASSETS_URL` apunta al frontend desplegado con caché en memoria por
+  asset.
+- **Caché**: `Cache-Control: public, max-age=300` en la imagen; render
+  bajo demanda (~200 ms), sin caché de PNG (1000 usuarios, no vale la pena).
+
+### Gotchas de la sesión
+
+- **`initWasm()` sin argumentos falla en Deno** ("Invalid URL: index_bg.wasm"):
+  el paquete no deduce la base. Hay que pasarle la URL explícita, resuelta con
+  `import.meta.resolve('@resvg/resvg-wasm')` cambiando `index.mjs` por
+  `index_bg.wasm`.
+- **`font.fontFiles` (paths) no carga fuentes en el build wasm** (renderiza sin
+  texto, silenciosamente). El `.d.ts` público está desactualizado: el paquete
+  2.6.2 sí acepta **`font.fontBuffers`** con los bytes TTF, y eso funciona.
+  Verificado por diferenciación de renders (con/sin texto) porque el PNG no se
+  puede inspeccionar visualmente desde el agente.
+- **`new URL(relativePath, base)` con path absoluto (`/monster-assets/...`)
+  descarta el directorio base**: hay que quitar la barra inicial y que el base
+  termine en `/`.
+- **Hono exige `Uint8Array<ArrayBuffer>`** como BodyInit: `resvg.render().asPng()`
+  devuelve `Uint8Array<ArrayBufferLike>`; se copia a un buffer propio.
+
+### Verificación
+
+- PoC empírico de resvg (init + fuentes + capas) antes de escribir la ruta.
+- Server: 30 unit (5 nuevos de `monster.ts`) + integración 33/33 contra Neon
+  (HTML con OG, PNG con magic bytes y cabeceras, 404 de uuid desconocido y de
+  basura).
+- End-to-end manual: server vivo, registro, `GET /share/:id` con OG correctos
+  y PNG de 43 KB / 1200×630.
+- Frontend: 187 tests, `lint` y `tsc -b` en verde (el modo `local` no cambia de
+  comportamiento, así que `ShareCardModal.test.tsx` pasa sin cambios).
+
+### Pendiente (al desplegar)
+
+Verificar en Deno Deploy: la resolución del wasm del paquete npm, la lectura de
+la fuente desde disco y `MONSTER_ASSETS_URL` apuntando al frontend real. Si el
+fs de Deploy no sirve, embeber la fuente en base64 (cambio de una línea).

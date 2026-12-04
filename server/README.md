@@ -86,6 +86,8 @@ Públicos: `/`, `/health`, `/talks`, `/rankings`, `/dashboard/public`, `/objects
 | GET/POST          | `/admin/qrs`                         | admin        | Listar o crear QR de admin (v2 firmado)        |
 | DELETE            | `/admin/qrs/:id`                     | admin        | Eliminar QR                                    |
 | POST              | `/qr/resolve`                        | cookie       | Verifica firma v2 y valida personas v1         |
+| GET               | `/share/:userId`                     | —            | HTML con OG dinámico + redirect al perfil     |
+| GET               | `/share/:userId/image`               | —            | PNG 1200×630 de la tarjeta (og:image)         |
 
 Los errores siguen el formato `{ "message": "...", "code": "..." }` y los códigos HTTP que espera
 `App/src/data/api/http-client.ts` (400/401/404/409/501).
@@ -113,6 +115,7 @@ Debe devolver `201`, el usuario en JSON y una cabecera `Set-Cookie: bs_session=.
 ```
 server/
 ├── deno.json                  tareas, imports y opciones de TS
+├── assets/fonts/              Press Start 2P (TTF, OFL) para los OG
 ├── main.ts                    entrypoint (Deno.serve)
 ├── migrations/
 │   ├── 001_initial_schema.sql esquema completo del dominio
@@ -132,8 +135,10 @@ server/
     │   ├── dto.ts             fila → DTO de usuario
     │   ├── http.ts            parseo y validación de payloads
     │   ├── inventory.ts       objetos, inventario y CRUD
-    │   ├── metrics.ts         tabla de recompensas y persistencia
-    │   ├── missions.ts        progreso, recompensas y objetos
+     │   ├── metrics.ts         tabla de recompensas y persistencia
+     │   ├── missions.ts        progreso, recompensas y objetos
+     │   ├── monster.ts         generación determinista de la criatura (OG)
+     │   ├── og-image.ts        SVG 1200×630 + rasterización resvg-wasm
      │   ├── password.ts        PBKDF2 + comparación en tiempo constante
      │   ├── qr-sign.ts         canonical JSON + firma/verificación HMAC de QR
      │   ├── rankings.ts        candidatos y ranking por categoría
@@ -154,6 +159,7 @@ server/
         ├── objects.ts
         ├── qr.ts
         ├── rankings.ts
+        ├── share.ts
         ├── talks.ts
         ├── user-achievements.ts
         ├── user-inventory.ts
@@ -221,6 +227,13 @@ CORS: añade el origen exacto del frontend a `ALLOWED_ORIGINS` (sin barra final)
   persona v1, comprueba que el usuario exista y devuelve sus datos frescos. Los QR de persona se
   siguen generando sin firma en el cliente: la validez la garantiza el server al resolver y al
   añadir el contacto. Sin `QR_SECRET` el server arranca, pero crear/resolver QR firmados falla.
+- **OG dinámicos (`/share`):** el server compone el monstruo de cada usuario (misma generación
+  determinista que el frontend, duplicada en `src/lib/monster.ts`), rasteriza con
+  `@resvg/resvg-wasm` y sirve el PNG con `Cache-Control: max-age=300`. La fuente
+  Press Start 2P se incluye en `server/assets/fonts/`. Los assets del monstruo se leen del repo
+  (`App/public`) en desarrollo; en producción hay que definir `MONSTER_ASSETS_URL` con la URL del
+  frontend desplegado. `PUBLIC_APP_URL` controla el redirect de humanos a `/user/:id`. En Deno
+  Deploy, verificar que la lectura de la fuente desde disco funciona (si no, embeber en base64).
 - **Migraciones:** el runner divide por `;`; no uses `;` dentro de literales.
 - **Tests de integración:** usan `DATABASE_URL` y crean/borran usuarios de prueba con email
   aleatorio. No los apuntes a la base de datos del evento sin querer.
@@ -232,8 +245,10 @@ CORS: añade el origen exacto del frontend a `ALLOWED_ORIGINS` (sin barra final)
    vivo, `INTEGRATION_API_URL=http://127.0.0.1:8000 npx vitest run
    src/data/api/api-repositories.integration.test.ts` desde `App/`. Sin la variable, la suite se omite.)
 2. ~~Firmar/versionar el payload QR (HMAC v2 con lectura retrocompatible de v1).~~
-   (hecho: `lib/qr-sign.ts` + `POST /qr/resolve`; los QR de persona siguen siendo v1 y el server
-   valida su existencia al resolver)
-3. OG dinámicos de tarjetas compartibles (`/share/:userId` + imagen).
+   (hecho el 4 de diciembre de 2026: `lib/qr-sign.ts` + `POST /qr/resolve`; los QR de persona
+   siguen siendo v1 y el server valida su existencia al resolver)
+3. ~~OG dinámicos de tarjetas compartibles (`/share/:userId` + imagen).~~
+   (hecho el 4 de diciembre de 2026: `GET /share/:userId` + `/share/:userId/image`; falta
+   verificar la lectura de fuente/assets en Deno Deploy cuando se despliegue)
 4. Rate limit de registro y limpieza periódica de sesiones.
 5. Deploy en Deno Deploy + dominio, y repetir la prueba de carga con `--url`.

@@ -40,14 +40,15 @@
 ### Backend (codigo en `server/`)
 
 - API REST con **Deno 2 + Hono 4 + PostgreSQL en Neon** (free tier, coste 0 €)
-- Contrato de `AGENTS.md` §6 casi completo: auth con cookie, usuarios, métricas,
+- Contrato de `AGENTS.md` §6 completo: auth con cookie, usuarios, métricas,
   contactos, combates, logros, inventario, misiones, rankings, dashboards,
-  feature flags y CRUD de QRs de admin
+  feature flags, CRUD de QRs de admin, `POST /qr/resolve` (firma v2 HMAC) y
+  OG dinámicos (`GET /share/:userId` + `/image`)
 - Sesión por cookie `HttpOnly` (solo se guarda el hash del token), PBKDF2 para
   contraseñas y autorización propia/admin
 - Migraciones idempotentes + seeds (16 objetos, 12 logros, 7 misiones, 10 charlas)
-- 22 tests Deno (unitarios + integración real con Neon)
-- Pendiente: `/qr/resolve`, firma de QR, OAuth, OG dinámicos, rate limit y deploy
+- 33 tests Deno (unitarios + integración real con Neon)
+- Pendiente: OAuth, rate limit de registro y deploy en Deno Deploy
 
 ### Lo que falta
 

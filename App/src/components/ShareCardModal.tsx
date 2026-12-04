@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRepositories } from '../data/DataProvider'
+import { API_BASE_URL, DATA_MODE } from '../data/config'
 import { generateMonster } from '../monster/generator'
 import {
   buildShareCardModel,
@@ -94,7 +95,11 @@ export function ShareCardModal({
 
   if (!open) return null
 
-  const shareUrl = buildShareUrl(window.location.origin)
+  // En modo `api` se comparte la URL pública del server (OG dinámico por
+  // usuario); en modo `local` no hay server y se comparte el dashboard.
+  const shareUrl = DATA_MODE === 'api' && API_BASE_URL
+    ? `${API_BASE_URL.replace(/\/+$/, '')}/share/${user.id}`
+    : buildShareUrl(window.location.origin)
   const links = model ? buildShareLinks(shareUrl, model.shareText) : null
 
   async function handleDownload() {

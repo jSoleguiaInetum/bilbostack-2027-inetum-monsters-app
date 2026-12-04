@@ -3,15 +3,14 @@
 Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualizar al cerrar cada tarea, story o commit.**
 
 - `[ ]` pendiente · `[x]` hecho · `[!]` bloqueado · `[?]` a decidir
-- Última verificación: **firma de QR v2 completa** (27 tests server contra Neon incl. `/qr/resolve`; 13 tests de integración del frontend contra el server real; 187 tests unitarios del frontend, `lint` y `tsc -b` OK). Antes: adaptadores `api` validados contra el backend real en Neon; E2E visual 6 perfiles (90 tests); carga 200 VUs PASS.
+- Última verificación: **firma de QR v2 y OG dinámicos completos** (33 tests server contra Neon incl. `/qr/resolve` y `/share`; 13 tests de integración del frontend contra el server real; 187 tests unitarios del frontend, `lint` y `tsc -b` OK). Antes: adaptadores `api` validados contra el backend real en Neon; E2E visual 6 perfiles (90 tests); carga 200 VUs PASS.
 - Detalle de dominio: `documentacion/CONTEXTO-PROYECTO.md`. Estado y reglas: `AGENTS.md`.
 
 ## Próximo foco (orden sugerido)
 
-1. Story 27 — OG dinámicos por tarjeta (`/share/:userId` + imagen): ya hay backend que los sirva
-2. Backend — rate limit de registro (R04) y limpieza periódica de sesiones expiradas
-3. **Deploy en Deno Deploy** (cuenta gratuita con GitHub; desbloquea el multiusuario real)
-4. Fase 4 — ensayo general con 10–20 personas reales (kit listo en `/rehearsal`, imprimir QRs desde `/admin`) y runbook del día del evento; el ensayo multiusuario (contactos entre dispositivos) requiere el deploy del punto 3
+1. Backend — rate limit de registro (R04) y limpieza periódica de sesiones expiradas
+2. **Deploy en Deno Deploy** (cuenta gratuita con GitHub; desbloquea el multiusuario real). Al desplegar: `MONSTER_ASSETS_URL` (assets de los OG) y verificar la lectura de la fuente en Deploy
+3. Fase 4 — ensayo general con 10–20 personas reales (kit listo en `/rehearsal`, imprimir QRs desde `/admin`) y runbook del día del evento; el ensayo multiusuario (contactos entre dispositivos) requiere el deploy del punto 2
 
 ---
 
@@ -69,7 +68,8 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
   - [x] Generación de tarjeta PNG en cliente (monstruo o logro) con métricas, evolución, logros y branding
   - [x] Descarga PNG y compartir por LinkedIn, X/Twitter y copia de texto desde Mi Criatura y logros desbloqueados
   - [x] Metadatos Open Graph estáticos de la app (`index.html` + `og-image.png`)
-  - [~] OG dinámicos por tarjeta/URL pública: movidos a Fase 4 (requieren backend o prerender)
+  - [x] OG dinámicos por usuario: `GET /share/:userId` (HTML con OG + redirect a `/user/:id`) y `GET /share/:userId/image` (PNG 1200×630 con el monstruo compuesto por el server, métricas y rareza). En modo `api`, LinkedIn/X comparten `${API}/share/:userId`; en modo `local` se comparte el dashboard
+  - [!] Verificar en Deno Deploy: lectura de la fuente TTF y `MONSTER_ASSETS_URL` para los assets (si el fs de Deploy no sirve, embeber la fuente en base64)
 - [x] **CRUD en `/admin`**: logros, objetos y QRs
   - [x] Logros: crear, editar, activar/desactivar, eliminar, condición declarativa y objeto de recompensa
   - [x] Objetos: crear, editar, activar/desactivar, eliminar y asignar icono/beneficio/rareza
@@ -88,7 +88,7 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
   - [x] Detector puro por user agent (`src/lib/inapp.ts`): Instagram, Facebook, LinkedIn, X/Twitter, TikTok, Snapchat, WhatsApp, Slack, Telegram
   - [x] Banner en `Layout` con intent de Chrome en Android y copia de enlace en iOS; descartable
   - [x] Tests del detector
-- [ ] Story 27 (remanente) — OG dinámicos por tarjeta/URL pública (requiere backend o prerender; en modo `local` no hay datos cross-device)
+- [ ] Story 27 (remanente) — ~~OG dinámicos por tarjeta/URL pública~~ (hecho: `GET /share/:userId` + `/share/:userId/image` en el server; falta verificar fuente/assets en Deno Deploy al desplegar)
 - [x] **Prueba de carga del frontend estático (~200 concurrentes)**
   - [x] Arnés sin dependencias `App/loadtest/loadtest.mjs` (sesiones de navegador concurrentes contra el build) + scripts `loadtest:stress` / `loadtest:realistic`
   - [x] Escenario realista (200 VUs, think time 3 s): 29.204 peticiones, 0 errores, p95 199,49 ms, 885 req/s, 10,6 MB/s — **PASS**
@@ -144,7 +144,7 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
   - [x] Frontend: `decodeQrContent` (v1/v2) en `qr-codec`, puerto `QrRepository.resolve` con adaptadores `local` (confía) y `api` (verifica en server), `ScanPage` resuelve vía repositorio y rearma la cámara si falla, `AdminQrs` renderiza `content`
   - [x] Decisión: los QR de persona siguen siendo v1 sin firmar (se generan en cliente); la validez la garantiza el server al resolver y al añadir el contacto
   - [x] Tests: 5 unit del qr-sign, flujo de integración del server (resolve ok/falsificado/garbage/persona conocida/desconocida/sin sesión), codec frontend (v1/v2/UTF-8), adaptadores local y api con fetch mockeado, y suite de integración del frontend contra el server real (13/13)
-- [ ] OG dinámicos de tarjetas (`/share/:userId` + imagen)
+- [x] OG dinámicos de tarjetas (`GET /share/:userId` + `/share/:userId/image`; [!] verificar fuente/assets en Deno Deploy)
 - [ ] Rate limit de registro (R04) y limpieza periódica de sesiones expiradas
 - [ ] **Deploy en Deno Deploy** (cuenta gratuita con login de GitHub, sin tarjeta)
   - [ ] Crear la cuenta/proyecto en <https://dash.deno.com/> y enlazar el repo (root `server`, entrypoint `server/main.ts`) o usar `deployctl` (README §5)
