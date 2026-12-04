@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { PublicDashboardPage } from './PublicDashboardPage'
+import { PublicDashboardPage, PUBLIC_DASHBOARD_REFRESH_MS } from './PublicDashboardPage'
 import type { PublicDashboard } from '../lib/dashboard'
 
 const mocks = vi.hoisted(() => {
@@ -77,7 +77,7 @@ describe('PublicDashboardPage', () => {
     })
   })
 
-  it('refreshes the dashboard every 30 seconds', async () => {
+  it('refreshes the dashboard every minute', async () => {
     vi.useFakeTimers()
     mocks.getOverview.mockResolvedValue(dashboard())
 
@@ -89,7 +89,7 @@ describe('PublicDashboardPage', () => {
     expect(mocks.getOverview).toHaveBeenCalledTimes(1)
 
     await act(async () => {
-      vi.advanceTimersByTime(30_000)
+      vi.advanceTimersByTime(PUBLIC_DASHBOARD_REFRESH_MS)
       await Promise.resolve()
     })
 

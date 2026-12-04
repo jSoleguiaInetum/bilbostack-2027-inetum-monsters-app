@@ -48,12 +48,13 @@
   contraseñas y autorización propia/admin
 - Migraciones idempotentes + seeds (16 objetos, 12 logros, 7 misiones, 10 charlas)
 - 38 tests Deno (unitarios + integración real con Neon)
-- Pendiente: OAuth y deploy en Deno Deploy
+- Pendiente: OAuth y deploy en Cloudflare Workers (`wrangler deploy`)
 
 ### Lo que falta
 
-- **Validar el backend** con el frontend en modo `api` (adaptadores ya escritos),
-  firmar los QR y desplegar en Deno Deploy — la API ya existe en `server/`
+- **Validar el backend** con el frontend en modo `api` (hecho: adaptadores y suite de integración),
+  ~~firmar los QR~~ (hecho) y desplegar en Cloudflare Workers — la API ya existe en `server/`,
+  migrada desde Deno Deploy (que se apaga en abril 2027)
 - **Contenido del dashboard privado** (CRUD usuarios, logros, QRs, estadisticas)
 - **Tarjetas compartibles** para redes sociales
 - **PWA** con service worker y manifest

@@ -1,10 +1,10 @@
 import { initWasm, Resvg } from '@resvg/resvg-wasm'
 import { env } from '../env.ts'
+import { OG_FONT_B64 } from './og-font-b64.ts'
 import type { MonsterAssetPaths, MonsterRarity } from './monster.ts'
 
 const encoder = new TextEncoder()
 
-const FONT_URL = new URL('../../assets/fonts/PressStart2P-Regular.ttf', import.meta.url)
 const LOCAL_ASSETS_ROOT = new URL('../../../App/public/', import.meta.url)
 
 export const OG_WIDTH = 1200
@@ -18,7 +18,6 @@ const COLOR_TECH = '#8BB9FE'
 const COLOR_MUTED = '#9ca3af'
 
 const assetCache = new Map<string, Promise<string>>()
-let fontCache: Promise<Uint8Array> | null = null
 let wasmReady: Promise<void> | null = null
 
 function escapeXml(value: string): string {
@@ -49,6 +48,7 @@ function loadAssetText(relativePath: string): Promise<string> {
       if (!response.ok) throw new Error(`No se pudo cargar el asset ${relativePath}`)
       return await response.text()
     }
+    // Sin MONSTER_ASSETS_URL solo queda el repo local (desarrollo con Deno).
     return await Deno.readTextFile(
       new URL(relativePath.replace(/^\//, ''), LOCAL_ASSETS_ROOT),
     )
@@ -66,20 +66,27 @@ function toDataUri(svg: string): string {
   return `data:image/svg+xml;base64,${btoa(binary)}`
 }
 
-function loadFont(): Promise<Uint8Array> {
-  if (!fontCache) {
-    fontCache = Deno.readFile(FONT_URL)
-  }
-  return fontCache
+function loadFont(): Uint8Array {
+  const binary = atob(OG_FONT_B64)
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0))
 }
 
 async function ensureWasm(): Promise<void> {
   if (!wasmReady) {
     wasmReady = (async () => {
-      // En Deno, el paquete no deduce la base del wasm: se le pasa explícita.
-      const moduleUrl = import.meta.resolve('@resvg/resvg-wasm')
-      const wasmUrl = moduleUrl.replace(/index\.mjs(\?|$)/, 'index_bg.wasm$1')
-      await initWasm(wasmUrl)
+      try {
+        // Deno: el paquete no deduce la base del wasm; se le pasa la URL
+        // explícita del caché local del paquete.
+        const moduleUrl = import.meta.resolve('@resvg/resvg-wasm')
+        const wasmUrl = moduleUrl.replace(/index\.mjs(\?|$)/, 'index_bg.wasm$1')
+        await initWasm(wasmUrl)
+      } catch {
+        // Workers: prohibido compilar wasm en runtime. El bundler inyecta el
+        // módulo precompilado (server/assets/wasm/resvg.wasm.bin) vía el
+        // puente y solo hay que instanciarlo.
+        const { resvgWasmModule } = await import('./resvg-wasm-module.ts')
+        await initWasm(resvgWasmModule)
+      }
     })()
   }
   return wasmReady
@@ -137,10 +144,9 @@ export async function buildOgSvg(input: OgCardInput): Promise<string> {
 /** Rasteriza el SVG de la tarjeta a PNG con la fuente Press Start 2P embebida. */
 export async function renderOgPng(svg: string): Promise<Uint8Array<ArrayBuffer>> {
   await ensureWasm()
-  const font = await loadFont()
   const resvg = new Resvg(svg, {
     font: {
-      fontBuffers: [font],
+      fontBuffers: [loadFont()],
       loadSystemFonts: false,
       defaultFontFamily: FONT_FAMILY,
     },

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { RankingsPage } from './RankingsPage'
+import { RankingsPage, RANKINGS_REFRESH_MS } from './RankingsPage'
 import type { Ranking } from '../lib/rankings'
 
 const mocks = vi.hoisted(() => {
@@ -92,7 +92,7 @@ describe('RankingsPage', () => {
     })
   })
 
-  it('refreshes the ranking every 30 seconds', async () => {
+  it('refreshes the ranking every minute', async () => {
     vi.useFakeTimers()
     mocks.getByCategory.mockResolvedValue(ranking())
 
@@ -104,7 +104,7 @@ describe('RankingsPage', () => {
     expect(mocks.getByCategory).toHaveBeenCalledTimes(1)
 
     await act(async () => {
-      vi.advanceTimersByTime(30_000)
+      vi.advanceTimersByTime(RANKINGS_REFRESH_MS)
       await Promise.resolve()
     })
 

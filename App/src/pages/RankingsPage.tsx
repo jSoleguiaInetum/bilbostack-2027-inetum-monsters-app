@@ -5,7 +5,7 @@ import { Spinner } from '../components/Spinner'
 import { ARCHETYPES } from '../lib/constants'
 import type { Ranking, RankingCategory, RankingEntry } from '../lib/rankings'
 
-export const RANKINGS_REFRESH_MS = 30_000
+export const RANKINGS_REFRESH_MS = 60_000
 const RANKINGS_LIMIT = 20
 
 const TABS: Array<{ category: RankingCategory; label: string; icon: string }> = [
@@ -100,13 +100,22 @@ export function RankingsPage() {
     }
 
     void load(true)
-    const interval = window.setInterval(() => {
+    // Ahorro de requests (free tier de Workers): solo se refresca con la
+    // pestaña visible, y al volver a ella se recarga al momento.
+    const tick = () => {
+      if (document.visibilityState !== 'visible') return
       void load(false)
-    }, RANKINGS_REFRESH_MS)
+    }
+    const interval = window.setInterval(tick, RANKINGS_REFRESH_MS)
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void load(false)
+    }
+    document.addEventListener('visibilitychange', onVisibility)
 
     return () => {
       active = false
       window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [user, category, rankings, reloadKey])
 
@@ -120,7 +129,7 @@ export function RankingsPage() {
       <header className="flex items-center justify-between border-b border-primary px-6 py-4">
         <div>
           <h1 className="text-lg font-bold text-white">Rankings</h1>
-          <p className="mt-1 text-[8px] text-gray-500">Top 20 · se actualiza cada 30 s</p>
+          <p className="mt-1 text-[8px] text-gray-500">Top 20 · se actualiza cada minuto</p>
         </div>
         {ranking && <span className="text-[9px] text-gray-500">{ranking.entries.length} jugadores</span>}
       </header>

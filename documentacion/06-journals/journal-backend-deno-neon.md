@@ -1,11 +1,12 @@
-# BilboStack 2027 — Backend: Deno Deploy + Neon
+# BilboStack 2027 — Backend: Deno (dev) + Cloudflare Workers (prod) + Neon
 
 Diario de la implementación del backend real. Rama: `backend-w-deno-deploy-neon`.
-Fecha: 30 de noviembre de 2026.
+Fecha de inicio: 30 de noviembre de 2026.
 
 Este documento complementa a `server/README.md` (operativa y comandos) y a
 `AGENTS.md` §6 (contrato REST). Aquí se registran las decisiones, la arquitectura
-y el estado del trabajo.
+y el estado del trabajo. El plan de hosting original (Deno Deploy) se cambió a
+Cloudflare Workers el 4 de diciembre de 2026 al anunciarse su cierre (ver §15).
 
 ---
 
@@ -262,7 +263,9 @@ deno task dev                 # http://localhost:8000
    (hecho el 4 de diciembre de 2026; ver §13)
 4. ~~Rate limit de registro y limpieza de sesiones.~~
    (hecho el 4 de diciembre de 2026; ver §14)
-5. Deploy en Deno Deploy + dominio y repetir la prueba de carga con `--url`.
+5. ~~Deploy en Deno Deploy + dominio y repetir la prueba de carga con `--url`.~~
+   (cambiado a **Cloudflare Workers** el 4 de diciembre de 2026; migración hecha
+   y validada en local, ver §15; falta el `wrangler deploy` con cuenta real)
 6. OAuth (Google/LinkedIn) si se decide mantenerlo.
 
 ---
@@ -415,6 +418,90 @@ de texto (autofabricarse contactos, combates u objetos).
   añadirle ~8 roundtrips a Neon (~250-400 ms cada uno); subido a 20 s (su
   fallo en cascada dejaba `keptObjectId` sin asignar y rompía el test de
   inventario).
+
+---
+
+## 15. Migración de Deno Deploy a Cloudflare Workers
+
+Fecha: 4 de diciembre de 2026. Deno anunció (9 oct 2026) que se une a
+Cloudflare y que **Deno Deploy se apaga en abril de 2027**, antes del evento;
+además el runtime Deno pierde desarrollo activo pasado 2027. Se decide migrar
+la API a **Cloudflare Workers** (ruta oficial de migración de Deno, Hono nació
+ahí, free tier 100k req/día) con **un solo Worker sirviendo API y SPA**: todo
+en el mismo `*.workers.dev` → cookie `SameSite=Lax` same-site en iOS/Safari
+sin comprar dominio, y assets estáticos dentro del mismo presupuesto de
+peticiones.
+
+### Qué cambió
+
+- `worker.ts` (entrypoint de Workers): envía los prefijos de la API a la app
+  Hono y todo lo demás al binding `ASSETS` con fallback a `index.html` (SPA).
+- `src/lib/platform-env.ts`: env portable — bindings del Worker registrados
+  por request vs `Deno.env` en dev/tests. `env.ts` lee a través de ahí;
+  `cookieSecure` por defecto `true` en Workers (HTTPS).
+- Fuente del OG **embebida en base64** (`og-font-b64.ts`, generada del TTF
+  OFL): Workers no tiene sistema de archivos.
+- Wasm de resvg **precompilado en build-time** (`assets/wasm/resvg.wasm.bin` +
+  regla `CompiledWasm` de `wrangler.jsonc`): Workers no permite compilar wasm
+  en runtime.
+- `server/package.json`: deps npm (hono, neon, resvg-wasm) **solo para el
+  bundling de wrangler**; Deno sigue usando `deno.json` para dev/tests.
+- Mitigación del free tier: rankings y dashboard público pasan de 30 s a
+  **60 s y solo refrescan con la pestaña visible** (más refresco inmediato al
+  volver a ella); `/admin` se queda a 30 s (pocos usuarios).
+
+### Conflictos y decisiones
+
+- **`/rankings` es a la vez página del frontend y endpoint de la API.** Se
+  resuelve por content negotiation: navegación de navegador
+  (`Accept: text/html`) → SPA; cualquier otro cliente → JSON. `/dashboard`,
+  `/qr` y `/admin` son páginas del frontend pero solo sus *subrutas* son API
+  (`/dashboard/public`, `/qr/resolve`, `/admin/qrs`), así que no colisionan.
+- **El free tier (100k req/día) cubre assets + API.** La carga local previa
+  (200 VUs realistas: 885 req/s pico) es una cota que hay que re-validar con
+  `loadtest --url` tras el deploy; el plan de 5 $/mes elimina el techo si el
+  día del evento se queda corto.
+- **CORS irrelevante en producción** (mismo origen), se mantiene para dev
+  con Vite y para la suite de integración.
+
+### Gotchas de la sesión
+
+- **Workers prohibe compilar wasm en runtime** ("Wasm code generation
+  disallowed by embedder"): `initWasm(url)` con fetch/CDN es imposible. La
+  única vía es importar el wasm precompilado en build-time.
+- **Vender el wasm como `.wasm.bin` + regla `CompiledWasm`**: con extensión
+  `.wasm` a secas, Deno lo resuelve como módulo ES al caminar el import
+  (`deno check` falla en `Import "wbg" not a dependency`). Con `.wasm.bin` +
+  declaración ambiental global (`types/wasm-modules.d.ts`, script global sin
+  imports/exports), Deno tipa el import sin resolver el binario, y esbuild lo
+  compila. El `exclude` de `deno.json` NO corta el grafo de `deno check`.
+- **Añadir `package.json` al server cambia la resolución de Deno**: con
+  `worker.ts` en el grafo, Deno prioriza node_modules sobre el import map y
+  exige `npm install`; la versión npm de resvg declara `initWasm(input)`
+  obligatorio (la del caché Deno lo tenía opcional).
+- **Múltiples `wrangler dev` zombis pugnando por el puerto**: matar
+  genéricamente procesos `node` mató también al wrapper del harness de la
+  sesión ("ChildProcess.kill"); hay que filtrar por línea de comando
+  (`Win32_Process.CommandLine -match 'wrangler|workerd'`).
+- `npx wrangler` lanzado vía `cmd /c` desde `Start-Process` no resuelve el
+  binario local y queda colgado en el prompt de instalación: invocar
+  `node node_modules/wrangler/bin/wrangler.js` directamente.
+
+### Verificación
+
+- Camino Deno intacto: `deno check` (main + worker + migrate), 34 unit y
+  38/38 de integración contra Neon.
+- `wrangler dev` local, end-to-end: `/health`, SPA (`/`, `/login`,
+  assets/SVG), `/rankings` JSON vs SPA por `Accept`, registro con cookie y
+  sesión mantenida, y **`/share/:id/image` devolviendo PNG 1200×630** (wasm
+  precompilado + fuente base64 + assets self-served) en ~0,75 s.
+- Frontend: `lint`, `tsc -b` y 188 tests en verde (polling 60 s cubierto por
+  los tests de Rankings/Dashboard actualizados).
+
+### Pendiente
+
+El `wrangler deploy` real (requiere `npx wrangler login` de una cuenta) y la
+re-validación de carga con `--url` contra la URL pública.
 
 ---
 

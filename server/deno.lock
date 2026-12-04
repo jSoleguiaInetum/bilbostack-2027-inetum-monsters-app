@@ -35,6 +35,14 @@
       "jsr:@std/assert@1",
       "npm:@neondatabase/serverless@^1.2.2",
       "npm:@resvg/resvg-wasm@^2.6.2"
-    ]
+    ],
+    "packageJson": {
+      "dependencies": [
+        "npm:@neondatabase/serverless@^1.2.2",
+        "npm:@resvg/resvg-wasm@^2.6.2",
+        "npm:hono@^4.13.23",
+        "npm:wrangler@^4.171.0"
+      ]
+    }
   }
 }

@@ -18,7 +18,7 @@ PWA gamificada de networking para BilboStack 2027 (evento tech de un día, ~1000
 - **Documentación:** `documentacion/`
 - **Idioma:** UI y docs en español; identificadores de código en inglés.
 - **Estado:** Fases 0, 1, 2 y 3 completadas. El OG dinámico de la story 27 se movió a Fase 4 (requiere backend/prerender). CRUD de admin, incluido QRs por tipo, ya está implementado. Fase 4 pendiente. Ver `TODO.md`.
-- **Backend:** en `server/` (Deno + Hono + PostgreSQL en Neon): contrato REST completo (auth, usuarios, métricas, contactos, combates, logros, inventario, misiones, rankings, dashboards, feature flags, QRs de admin y OG dinámicos de tarjetas), rate limit por IP de registro/login (429 `RATE_LIMIT`) y limpieza oportunista de sesiones expiradas. El frontend sigue usando `localStorage` por defecto (`VITE_DATA_MODE=local`); los adaptadores `api` están validados contra el backend real (suite de integración `App/src/data/api/api-repositories.integration.test.ts`, opcional vía `INTEGRATION_API_URL`). Los QR de admin se firman con HMAC (v2, `QR_SECRET`) y el escáner los verifica vía `POST /qr/resolve`; los QR de persona siguen siendo v1. Los OG dinámicos se sirven en `GET /share/:userId` (+ `/image`); falta verificar fuente/assets en Deno Deploy al desplegar.
+- **Backend:** en `server/` (Deno en desarrollo, **Cloudflare Workers en producción** + PostgreSQL en Neon): contrato REST completo (auth, usuarios, métricas, contactos, combates, logros, inventario, misiones, rankings, dashboards, feature flags, QRs de admin y OG dinámicos de tarjetas), rate limit por IP de registro/login (429 `RATE_LIMIT`) y limpieza oportunista de sesiones expiradas. **Deno Deploy descartado** (se apaga en abril 2027): un solo Worker sirve API y SPA en el mismo dominio (`worker.ts` + `wrangler.jsonc`), migración validada en local con `wrangler dev`. El frontend sigue usando `localStorage` por defecto (`VITE_DATA_MODE=local`); los adaptadores `api` están validados contra el backend real (suite de integración `App/src/data/api/api-repositories.integration.test.ts`, opcional vía `INTEGRATION_API_URL`). Los QR de admin se firman con HMAC (v2, `QR_SECRET`) y el escáner los verifica vía `POST /qr/resolve`; los QR de persona siguen siendo v1.
 
 ## 2. Stack
 
@@ -106,7 +106,7 @@ Rutas: `/` (Home), `/login`, `/register`, `/dashboard` (pública), `/my-monster`
 
 ### Pendiente
 
-- **Fase 4:** prueba de carga contra staging/producción, ensayo general y deploy. La PWA (manifest + SW + iconos), la detección de navegadores in-app, el E2E visual, la prueba de carga local, la firma de QR y los OG dinámicos ya están hechos. Pendiente de verificación al desplegar: lectura de fuente/assets de los OG en Deno Deploy.
+- **Fase 4:** prueba de carga contra staging/producción, ensayo general y deploy. La PWA (manifest + SW + iconos), la detección de navegadores in-app, el E2E visual, la prueba de carga local, la firma de QR, los OG dinámicos y la **migración a Cloudflare Workers** ya están hechos (Deno Deploy se apaga en abril 2027). Falta el `wrangler deploy` (requiere cuenta) y repetir la carga con `--url`.
 - Backend real: `server/` cubre el contrato completo (incluidos `POST /qr/resolve` y los OG dinámicos de `/share/:userId`); adaptadores `api` validados contra el backend real.
 - Documentación: `documentacion/05-stories/fase-2/` solo tiene `README.md`; faltan las stories 11-19 detalladas.
 

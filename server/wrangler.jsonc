@@ -1,0 +1,18 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "bilbostack-2027",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "rules": [
+    {
+      "type": "CompiledWasm",
+      "globs": ["**/*.wasm.bin"]
+    }
+  ],
+  "assets": {
+    "directory": "../App/dist",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  }
+}

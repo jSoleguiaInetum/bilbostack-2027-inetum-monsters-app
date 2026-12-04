@@ -6,7 +6,7 @@ import { EVOLUTION_THRESHOLDS } from '../lib/evolution'
 import type { PublicDashboard, RecentEvolution } from '../lib/dashboard'
 import type { RankingCategory, RankingEntry } from '../lib/rankings'
 
-export const PUBLIC_DASHBOARD_REFRESH_MS = 30_000
+export const PUBLIC_DASHBOARD_REFRESH_MS = 60_000
 export const DASHBOARD_RANKINGS_LIMIT = 5
 export const DASHBOARD_EVOLUTIONS_LIMIT = 8
 
@@ -155,13 +155,22 @@ export function PublicDashboardPage() {
     }
 
     void load(true)
-    const interval = window.setInterval(() => {
+    // Ahorro de requests (free tier de Workers): solo se refresca con la
+    // pestaña visible, y al volver a ella se recarga al momento.
+    const tick = () => {
+      if (document.visibilityState !== 'visible') return
       void load(false)
-    }, PUBLIC_DASHBOARD_REFRESH_MS)
+    }
+    const interval = window.setInterval(tick, PUBLIC_DASHBOARD_REFRESH_MS)
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void load(false)
+    }
+    document.addEventListener('visibilitychange', onVisibility)
 
     return () => {
       active = false
       window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [dashboardRepository, reloadKey])
 
@@ -194,7 +203,7 @@ export function PublicDashboardPage() {
         </div>
         <span className="inline-flex w-fit items-center gap-2 rounded-full border border-secondary px-3 py-1 text-[9px] font-bold text-secondary">
           <span className="h-2 w-2 animate-pulse rounded-full bg-secondary" />
-          EN VIVO · 30 s
+          EN VIVO · 1 min
         </span>
       </header>
 

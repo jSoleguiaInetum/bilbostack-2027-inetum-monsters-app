@@ -3,12 +3,12 @@
 Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualizar al cerrar cada tarea, story o commit.**
 
 - `[ ]` pendiente · `[x]` hecho · `[!]` bloqueado · `[?]` a decidir
-- Última verificación: **firma de QR v2, OG dinámicos y rate limit de auth completos** (38 tests server contra Neon incl. `/qr/resolve`, `/share` y limites 429; 13 tests de integración del frontend contra el server real; 188 tests unitarios del frontend, `lint` y `tsc -b` OK). Antes: adaptadores `api` validados contra el backend real en Neon; E2E visual 6 perfiles (90 tests); carga 200 VUs PASS.
+- Última verificación: **firma de QR v2, OG dinámicos, rate limit de auth y migración a Cloudflare Workers completos** (38 tests server contra Neon; `wrangler dev` validado end-to-end: SPA, registro con cookie, `/share` PNG; 188 tests unitarios del frontend, `lint` y `tsc -b` OK). Antes: adaptadores `api` validados contra el backend real en Neon; E2E visual 6 perfiles (90 tests); carga 200 VUs PASS.
 - Detalle de dominio: `documentacion/CONTEXTO-PROYECTO.md`. Estado y reglas: `AGENTS.md`.
 
 ## Próximo foco (orden sugerido)
 
-1. **Deploy en Deno Deploy** (cuenta gratuita con GitHub; desbloquea el multiusuario real). Al desplegar: `QR_SECRET`, `MONSTER_ASSETS_URL` (assets de los OG), `PUBLIC_APP_URL` y verificar la lectura de la fuente en Deploy
+1. **Deploy en Cloudflare Workers** (`npx wrangler login` + `wrangler deploy`; migración completada y validada en local con `wrangler dev`). Al desplegar: `DATABASE_URL` (secreto), `QR_SECRET`, `PUBLIC_APP_URL` y `MONSTER_ASSETS_URL` = URL del propio Worker; build del frontend con `VITE_DATA_MODE=api` apuntando a esa URL. Desbloquea el multiusuario real
 2. Fase 4 — ensayo general con 10–20 personas reales (kit listo en `/rehearsal`, imprimir QRs desde `/admin`) y runbook del día del evento; el ensayo multiusuario (contactos entre dispositivos) requiere el deploy del punto 1
 
 ---
@@ -68,7 +68,7 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
   - [x] Descarga PNG y compartir por LinkedIn, X/Twitter y copia de texto desde Mi Criatura y logros desbloqueados
   - [x] Metadatos Open Graph estáticos de la app (`index.html` + `og-image.png`)
   - [x] OG dinámicos por usuario: `GET /share/:userId` (HTML con OG + redirect a `/user/:id`) y `GET /share/:userId/image` (PNG 1200×630 con el monstruo compuesto por el server, métricas y rareza). En modo `api`, LinkedIn/X comparten `${API}/share/:userId`; en modo `local` se comparte el dashboard
-  - [!] Verificar en Deno Deploy: lectura de la fuente TTF y `MONSTER_ASSETS_URL` para los assets (si el fs de Deploy no sirve, embeber la fuente en base64)
+  - [x] Fuente embebida en base64 (`og-font-b64.ts`) y wasm precompilado (`assets/wasm/resvg.wasm.bin`): los OG funcionan igual en Deno y en Workers
 - [x] **CRUD en `/admin`**: logros, objetos y QRs
   - [x] Logros: crear, editar, activar/desactivar, eliminar, condición declarativa y objeto de recompensa
   - [x] Objetos: crear, editar, activar/desactivar, eliminar y asignar icono/beneficio/rareza
@@ -87,7 +87,7 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
   - [x] Detector puro por user agent (`src/lib/inapp.ts`): Instagram, Facebook, LinkedIn, X/Twitter, TikTok, Snapchat, WhatsApp, Slack, Telegram
   - [x] Banner en `Layout` con intent de Chrome en Android y copia de enlace en iOS; descartable
   - [x] Tests del detector
-- [ ] Story 27 (remanente) — ~~OG dinámicos por tarjeta/URL pública~~ (hecho: `GET /share/:userId` + `/share/:userId/image` en el server; falta verificar fuente/assets en Deno Deploy al desplegar)
+- [x] Story 27 (remanente) — ~~OG dinámicos por tarjeta/URL pública~~ (hecho: `GET /share/:userId` + `/share/:userId/image` en el server, validados también en Workers local)
 - [ ] **Rediseño de la imagen de la tarjeta compartida** (aplica al PNG generado en cliente y, donde proceda, al OG dinámico del server)
   - [ ] Rediseñar a formato vertical
   - [ ] Eliminar "Total" y "Logros"
@@ -121,13 +121,15 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
   - [ ] Imprimir los QRs de charla, NPC, misión y objeto desde `/admin` (check-in de charla es el flujo con mas riesgo)
   - [ ] Ejecutar el ensayo con 10–20 personas en el venue, con WiFi institucional y 4G de backup
   - [ ] Recoger el feedback de cada asistente y triagear los fallos bloqueantes
-  - [!] El ensayo con `VITE_DATA_MODE=local` solo valida UX, flujos y hardware; el multiusuario real (contactos entre dispositivos, rankings compartidos) requiere el deploy de Deno Deploy con `VITE_DATA_MODE=api`
+  - [!] El ensayo con `VITE_DATA_MODE=local` solo valida UX, flujos y hardware; el multiusuario real (contactos entre dispositivos, rankings compartidos) requiere el deploy de Cloudflare Workers con `VITE_DATA_MODE=api`
 - [ ] Deploy a producción + runbook del día del evento
 - [ ] Content freeze y seed final (charlas, QRs, logros, misiones, objetos)
 
-## Backend real — Deno Deploy + Neon (rama `backend-w-deno-deploy-neon`)
+## Backend real — Cloudflare Workers + Neon (rama `backend-w-deno-deploy-neon`)
 
-- [x] Decisión de stack: Hono + Deno Deploy + PostgreSQL en Neon free tier (plan B documentado en R19; coste 0 €)
+- [x] Decisión de stack: Hono + Deno (dev) + **Cloudflare Workers (producción)** + PostgreSQL en Neon free tier (coste 0 €). **Deno Deploy descartado el 4/12/2026**: Deno se unió a Cloudflare (oct 2026) y Deno Deploy se apaga en abril de 2027, antes del evento; Workers es la ruta oficial de migración
+- [x] Migración a Workers completada y validada en local (`wrangler dev`): `worker.ts` sirve la API + la SPA (mismo dominio → cookie Lax en iOS sin dominio propio), `platform-env.ts` abstrae los bindings, fuente del OG embebida en base64, wasm de resvg precompilado (`assets/wasm/resvg.wasm.bin` + regla `CompiledWasm`), `/rankings` resuelve el conflicto API/página por `Accept`
+- [x] Mitigación del free tier (100k req/día): rankings y dashboard público pasan a refresco de 60 s solo con pestaña visible; Admin se queda a 30 s
 - [x] Sesión por cookie `HttpOnly` (`bs_session`) con token opaco y solo el SHA-256 en la tabla `sessions` (TTL 7 días)
 - [x] Esqueleto `server/`: app Hono, CORS con credenciales, errores normalizados y `/health`
 - [x] Esquema SQL completo del dominio (A.3) + runner de migraciones `deno task db:migrate`
@@ -150,19 +152,19 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
   - [x] Frontend: `decodeQrContent` (v1/v2) en `qr-codec`, puerto `QrRepository.resolve` con adaptadores `local` (confía) y `api` (verifica en server), `ScanPage` resuelve vía repositorio y rearma la cámara si falla, `AdminQrs` renderiza `content`
   - [x] Decisión: los QR de persona siguen siendo v1 sin firmar (se generan en cliente); la validez la garantiza el server al resolver y al añadir el contacto
   - [x] Tests: 5 unit del qr-sign, flujo de integración del server (resolve ok/falsificado/garbage/persona conocida/desconocida/sin sesión), codec frontend (v1/v2/UTF-8), adaptadores local y api con fetch mockeado, y suite de integración del frontend contra el server real (13/13)
-- [x] OG dinámicos de tarjetas (`GET /share/:userId` + `/share/:userId/image`; [!] verificar fuente/assets en Deno Deploy)
+- [x] OG dinámicos de tarjetas (`GET /share/:userId` + `/share/:userId/image`; fuente embebida y wasm precompilado, validados en Workers local)
 - [x] Rate limit de registro (R04) y limpieza periódica de sesiones expiradas
   - [x] `lib/rate-limit.ts`: ventana deslizante por IP en memoria; registro (60/min por defecto, umbral generoso porque el NAT del venue comparte IP) y login (20/min)
   - [x] 429 con `Retry-After` y código `RATE_LIMIT`, mapeado a `DataError` en el frontend
   - [x] Limpieza oportunista: cada `SESSION_CLEANUP_MINUTES` (60) un login exitoso dispara `DELETE FROM sessions WHERE expires_at < now()` (best-effort, índice ya existente)
   - [x] Tests: 4 unit del limiter + integración (429 registro/login con IP aislada por `x-forwarded-for`, cleanup borra la expirada y respeta la vigente)
-- [ ] **Deploy en Deno Deploy** (cuenta gratuita con login de GitHub, sin tarjeta)
-  - [ ] Crear la cuenta/proyecto en <https://dash.deno.com/> y enlazar el repo (root `server`, entrypoint `server/main.ts`) o usar `deployctl` (README §5)
-  - [ ] Configurar variables de entorno: `DATABASE_URL`, `ALLOWED_ORIGINS` (origen exacto del frontend), `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=lax`
-  - [ ] Decidir dominio: ideal frontend y API en el mismo dominio registrable (`app.tudominio.com` + `api.tudominio.com`) para la cookie en iOS/Safari; si no, `COOKIE_SAME_SITE=none` asumiendo el riesgo
-  - [ ] Desplegar el frontend estático (Cloudflare Pages/Vercel/Netlify) con `VITE_DATA_MODE=api` y `VITE_API_BASE_URL` apuntando a la API
+- [ ] **Deploy en Cloudflare Workers** (cuenta gratuita, sin tarjeta)
+  - [x] ~~Migración a Workers~~ (hecho: `worker.ts` + `wrangler.jsonc` + `platform-env.ts`; validado en local con `wrangler dev`: SPA, registro con cookie, `/share` PNG; los pasos en `server/README.md` §5)
+  - [ ] `npx wrangler login` (interactivo, requiere el usuario) y `npx wrangler deploy` desde `server/`
+  - [ ] Configurar el Worker: `DATABASE_URL` (secreto), `QR_SECRET` (secreto), `ALLOWED_ORIGINS`, `PUBLIC_APP_URL` y `MONSTER_ASSETS_URL` = URL del propio Worker
+  - [ ] Build del frontend con `VITE_DATA_MODE=api` y `VITE_API_BASE_URL` = URL del Worker, y redeploy (los assets van dentro del mismo Worker)
   - [ ] Verificar `/health`, registro/login con cookie en HTTPS y correr la suite de integración con `INTEGRATION_API_URL` contra la URL pública
-  - [ ] Repetir la prueba de carga con `--url` (desbloquea los criterios R-02/R-03/R-05/R-07/R-08/O-04)
+  - [ ] Repetir la prueba de carga con `--url` (desbloquea los criterios R-02/R-03/R-05/R-07/R-08/O-04); free tier: 100k req/día, mitigado con refresco 60 s solo con pestaña visible
 - [ ] Ensayo multiusuario contra la API desplegada (contactos y rankings entre dispositivos reales)
 
 ## Deuda técnica y documentación

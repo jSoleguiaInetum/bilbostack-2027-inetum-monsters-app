@@ -1,2 +1,6 @@
 # Backend (Deno): secretos locales
 server/.env
+server/.dev.vars
+server/node_modules/
+server/.wrangler/
+wrangler-dev*.log

@@ -8,7 +8,7 @@ frontend funcione con `VITE_DATA_MODE=api`.
 - **Base de datos:** PostgreSQL en [Neon](https://neon.com/) free tier (región Frankfurt por GDPR).
 - **Sesión:** cookie `HttpOnly` opaca; en la tabla `sessions` solo se guarda el `SHA-256` del token.
 - **Contraseñas:** PBKDF2-SHA256 (210 000 iteraciones, sal por usuario) con Web Crypto.
-- **Coste:** 0 €/mes (Deno Deploy Free + Neon Free).
+- **Coste:** 0 €/mes (Cloudflare Workers Free + Neon Free; el mes del evento, 5 €/mes elimina el tope de peticiones si hiciera falta).
 
 > Rama: `backend-w-deno-deploy-neon`.
 
@@ -114,9 +114,14 @@ Debe devolver `201`, el usuario en JSON y una cabecera `Set-Cookie: bs_session=.
 
 ```
 server/
-├── deno.json                  tareas, imports y opciones de TS
-├── assets/fonts/              Press Start 2P (TTF, OFL) para los OG
-├── main.ts                    entrypoint (Deno.serve)
+├── deno.json                  tareas, imports y opciones de TS (Deno)
+├── deno.lock
+├── package.json               deps npm SOLO para el bundling de wrangler
+├── wrangler.jsonc             config de Cloudflare Workers (assets SPA + API)
+├── assets/fonts/              Press Start 2P (TTF, OFL) fuente de og-font-b64
+├── assets/wasm/resvg.wasm.bin wasm precompilado para Workers (regla CompiledWasm)
+├── main.ts                    entrypoint Deno (dev local: deno task dev/start)
+├── worker.ts                  entrypoint Cloudflare Workers (API + SPA)
 ├── migrations/
 │   ├── 001_initial_schema.sql esquema completo del dominio
 │   ├── 002_seed_feature_flags.sql
@@ -140,6 +145,7 @@ server/
      │   ├── monster.ts         generación determinista de la criatura (OG)
      │   ├── og-image.ts        SVG 1200×630 + rasterización resvg-wasm
      │   ├── password.ts        PBKDF2 + comparación en tiempo constante
+     │   ├── platform-env.ts    env portable: bindings de Workers o Deno.env
      │   ├── qr-sign.ts         canonical JSON + firma/verificación HMAC de QR
      │   ├── rankings.ts        candidatos y ranking por categoría
      │   ├── rate-limit.ts      ventana deslizante por IP para auth
@@ -183,36 +189,82 @@ deno task db:migrate        # aplica migraciones pendientes
 
 > Nota: Deno 2.9.x usa `--env-file=.env`; `--env-file-if-exists` aún no existe en esa versión.
 
-## 5. Deploy en Deno Deploy (gratis)
+## 5. Deploy en Cloudflare Workers (gratis)
 
-Opción A (recomendada, con GitHub):
+> Historia: el plan original era Deno Deploy, pero Deno se unió a Cloudflare
+> (oct 2026) y **Deno Deploy se apaga en abril de 2027**, justo antes del
+> evento. Migramos a Cloudflare Workers: es la ruta oficial de migración de
+> Deno, Hono nació ahí y el runtime Deno sigue siendo válido para desarrollo.
 
-1. Sube la rama al remoto.
-2. En <https://dash.deno.com/> crea un proyecto y enlaza el repo.
-3. Configura **root directory** `server`, **entrypoint** `server/main.ts`.
-4. Añade las variables de entorno del `.env` (`DATABASE_URL`, `ALLOWED_ORIGINS`,
-   `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=lax`, `QR_SECRET`).
-5. Deploy. Te dará una URL `https://<proyecto>.deno.dev`.
+**Un solo Worker sirve la API y el frontend (assets estáticos)**, así que todo
+vive en el mismo dominio `*.workers.dev` → la cookie de sesión es _same-site_
+(`SameSite=Lax`) y funciona en iOS/Safari **sin comprar dominio**.
 
-Opción B (CLI):
+Arquitectura del Worker (`worker.ts` + `wrangler.jsonc`):
+
+- Prefijos de la API (`/auth`, `/users`, `/qr`, `/share`, `/admin`, `/talks`,
+  `/rankings`, `/dashboard`, `/feature-flags`, `/objects`, `/achievements`,
+  `/health`) van a la app Hono; todo lo demás al binding `ASSETS` (SPA con
+  fallback a `index.html`).
+- `/rankings` es también una página del frontend: la navegación del navegador
+  (`Accept: text/html`) recibe la SPA; el resto, el JSON de la API.
+- El wasm de resvg (OG) va **precompilado en build-time**
+  (`assets/wasm/resvg.wasm.bin` + regla `CompiledWasm`): Workers no permite
+  compilar wasm en runtime.
+- La fuente Press Start 2P va embebida en base64 (`src/lib/og-font-b64.ts`):
+  no hay sistema de archivos en Workers.
+- Las variables de entorno llegan como bindings del Worker y se registran en
+  `src/lib/platform-env.ts`; en Deno se sigue usando `Deno.env`.
+
+### Pasos
 
 ```powershell
-deno install -gArf jsr:@deno/deployctl
-deployctl deploy --project=bilbostack-2027 --entrypoint=main.ts --env-file=.env
+cd server
+npm install                  # deps solo para el bundling de wrangler
+npx wrangler login           # una sola vez (cuenta gratuita, sin tarjeta)
+
+# Build del frontend en modo api apuntando a la URL pública del Worker:
+cd ../App
+$env:VITE_DATA_MODE='api'
+$env:VITE_API_BASE_URL='https://bilbostack-2027.<tu-subdominio>.workers.dev'
+npm run build
+
+# Variables del Worker (secreto aparte):
+cd ../server
+npx wrangler secret put DATABASE_URL
+# y el resto como "Variables" del Worker en el dashboard o wrangler:
+#   ALLOWED_ORIGINS=https://bilbostack-2027.<sub>.workers.dev
+#   QR_SECRET=<secreto>
+#   PUBLIC_APP_URL=https://bilbostack-2027.<sub>.workers.dev
+#   MONSTER_ASSETS_URL=https://bilbostack-2027.<sub>.workers.dev
+#   COOKIE_SECURE=true (default en Workers), COOKIE_SAME_SITE=lax (default)
+
+npx wrangler deploy
 ```
 
-### Cookies y dominios (importante para iOS/Safari)
+### Desarrollo local del Worker
 
-En producción lo ideal es que frontend y API compartan **dominio registrable**:
+```powershell
+# .dev.vars (gitignored) con las mismas variables que .env
+npx wrangler dev --port 8787
+# frontend apuntando a http://127.0.0.1:8787 (build) o vite dev + CORS
+```
 
-- Frontend: `https://bilbostack.tudominio.com` (Cloudflare Pages, Vercel…).
-- API: `https://api.tudominio.com` (dominio personalizado de Deno Deploy).
+### Presupuesto de peticiones (free tier)
 
-Así la cookie es _same-site_ (aunque sea cross-origin) y funciona con `SameSite=Lax` en Safari, que
-bloquea cookies de terceros. Si frontend y API acaban en dominios distintos (`*.pages.dev` +
-`*.deno.dev`), habría que usar `COOKIE_SAME_SITE=none` y asumir el riesgo de bloqueo en iOS.
+Free: **100 000 requests/día** contando API y assets estáticos. Mitigaciones
+ya implementadas: rankings y dashboard público refrescan cada 60 s y solo con
+la pestaña visible; assets con caché de navegador. Validar con el arnés de
+carga (`npm run loadtest -- --url https://...`). Si el día del evento se queda
+corto, el plan de $5/mes elimina el límite.
 
-CORS: añade el origen exacto del frontend a `ALLOWED_ORIGINS` (sin barra final).
+### Cookies y dominios
+
+Al compartir dominio registrable (mismo `*.workers.dev`), `SameSite=Lax`
+funciona en Safari sin dominio propio. Si más adelante se usa un dominio
+registrable (`app.tudominio.com` + `api.tudominio.com`), sigue siendo
+same-site. CORS: añade el origen exacto a `ALLOWED_ORIGINS` (sin barra final)
+— no hace falta para el propio Worker, pero sí para desarrollo con `vite`.
 
 ## 6. Notas operativas
 
@@ -222,8 +274,8 @@ CORS: añade el origen exacto del frontend a `ALLOWED_ORIGINS` (sin barra final)
 - **Rate limit de auth (R04):** registro y login limitados por IP con ventana deslizante en
   memoria (`REGISTER_RATE_MAX`/`REGISTER_RATE_WINDOW_SECONDS` y `LOGIN_RATE_MAX`/`LOGIN_RATE_WINDOW_SECONDS`).
   Responde `429` con `Retry-After` y código `RATE_LIMIT`. El umbral de registro es generoso porque
-  el NAT del venue comparte IP entre asistentes legítimos: frena scripts, no personas. En Deno
-  Deploy el estado es por isolate (límite efectivo por isolate); la IP llega en `x-forwarded-for`.
+  el NAT del venue comparte IP entre asistentes legítimos: frena scripts, no personas. En Workers
+  el estado es por isolate (límite efectivo por isolate); la IP llega en `x-forwarded-for`.
 - **Sesiones expiradas:** sin cron; cada `SESSION_CLEANUP_MINUTES` (default 60) un login exitoso
   dispara `DELETE FROM sessions WHERE expires_at < now()` (índice `idx_sessions_expires`).
   Best-effort: un fallo de la limpieza no tumba el login.
@@ -236,13 +288,17 @@ CORS: añade el origen exacto del frontend a `ALLOWED_ORIGINS` (sin barra final)
 - **OG dinámicos (`/share`):** el server compone el monstruo de cada usuario (misma generación
   determinista que el frontend, duplicada en `src/lib/monster.ts`), rasteriza con
   `@resvg/resvg-wasm` y sirve el PNG con `Cache-Control: max-age=300`. La fuente
-  Press Start 2P se incluye en `server/assets/fonts/`. Los assets del monstruo se leen del repo
-  (`App/public`) en desarrollo; en producción hay que definir `MONSTER_ASSETS_URL` con la URL del
-  frontend desplegado. `PUBLIC_APP_URL` controla el redirect de humanos a `/user/:id`. En Deno
-  Deploy, verificar que la lectura de la fuente desde disco funciona (si no, embeber en base64).
+  Press Start 2P va embebida en base64 (`src/lib/og-font-b64.ts`, funciona sin fs en Workers).
+  Los assets del monstruo se leen del repo (`App/public`) en desarrollo con Deno; en producción
+  (`MONSTER_ASSETS_URL`) se hacen fetch desde el propio Worker (mismo dominio). `PUBLIC_APP_URL`
+  controla el redirect de humanos a `/user/:id`. El wasm de resvg va precompilado en
+  `assets/wasm/resvg.wasm.bin` (regla `CompiledWasm` de wrangler): los Workers no permiten
+  compilar wasm en runtime.
 - **Migraciones:** el runner divide por `;`; no uses `;` dentro de literales.
 - **Tests de integración:** usan `DATABASE_URL` y crean/borran usuarios de prueba con email
   aleatorio. No los apuntes a la base de datos del evento sin querer.
+- **`npm install` en `server/`:** las deps de `package.json` (hono, neon, resvg-wasm) solo son
+  para el bundling de wrangler; el desarrollo y los tests siguen en Deno (`deno task *`).
 
 ## 7. Siguiente fase (B3)
 
@@ -254,9 +310,10 @@ CORS: añade el origen exacto del frontend a `ALLOWED_ORIGINS` (sin barra final)
    (hecho el 4 de diciembre de 2026: `lib/qr-sign.ts` + `POST /qr/resolve`; los QR de persona
    siguen siendo v1 y el server valida su existencia al resolver)
 3. ~~OG dinámicos de tarjetas compartibles (`/share/:userId` + imagen).~~
-   (hecho el 4 de diciembre de 2026: `GET /share/:userId` + `/share/:userId/image`; falta
-   verificar la lectura de fuente/assets en Deno Deploy cuando se despliegue)
+   (hecho el 4 de diciembre de 2026: `GET /share/:userId` + `/share/:userId/image`; fuente en
+   base64 y wasm precompilado, validados en local con `wrangler dev`)
 4. ~~Rate limit de registro y limpieza periódica de sesiones.~~
    (hecho el 4 de diciembre de 2026: limiters por IP en registro/login con 429
    + `Retry-After`, y limpieza oportunista de sesiones desde el login)
-5. Deploy en Deno Deploy + dominio, y repetir la prueba de carga con `--url`.
+5. Deploy en Cloudflare Workers (`wrangler deploy`) + repetir la prueba de carga con `--url`.
+   (migración a Workers completada y validada en local el 4 de diciembre de 2026; ver §5)

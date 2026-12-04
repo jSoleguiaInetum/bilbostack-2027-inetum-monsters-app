@@ -1,0 +1,13 @@
+{
+  "name": "bilbostack-2027-server",
+  "private": true,
+  "description": "Dependencias npm solo para el bundling de Cloudflare Workers (wrangler); el desarrollo y los tests usan Deno con deno.json.",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@resvg/resvg-wasm": "^2.6.2",
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.0"
+  }
+}
