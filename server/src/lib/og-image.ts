@@ -1,5 +1,6 @@
 import { initWasm, Resvg } from '@resvg/resvg-wasm'
 import { env } from '../env.ts'
+import { getPlatformAssets } from './platform-env.ts'
 import { OG_FONT_B64 } from './og-font-b64.ts'
 import type { MonsterAssetPaths, MonsterRarity } from './monster.ts'
 
@@ -33,22 +34,39 @@ function truncate(value: string, max: number): string {
 }
 
 /**
- * Carga un asset SVG del monstruo. En producción (o si `MONSTER_ASSETS_URL`
- * está definida) se hace fetch contra el frontend desplegado; en desarrollo se
- * lee del repo (`App/public`), que siempre está presente en local.
+ * Carga un asset SVG del monstruo. En Workers se sirve del propio binding
+ * ASSETS (un Worker no puede hacer fetch a su propia URL pública: error 1042
+ * de zona compartida en *.workers.dev). Si hay `MONSTER_ASSETS_URL` se hace
+ * fetch contra un frontend externo; en desarrollo con Deno se lee del repo
+ * (`App/public`).
  */
 function loadAssetText(relativePath: string): Promise<string> {
   const cached = assetCache.get(relativePath)
   if (cached) return cached
 
   const load = (async () => {
+    const assets = getPlatformAssets()
+    if (assets) {
+      const response = await assets.fetch(new URL(relativePath, 'https://assets.internal/'))
+      if (!response.ok) {
+        throw new Error(`No se pudo cargar el asset ${relativePath}: HTTP ${response.status}`)
+      }
+      return await response.text()
+    }
+
     const base = env.monsterAssetsUrl
     if (base) {
       const response = await fetch(`${base.replace(/\/+$/, '')}${relativePath}`)
-      if (!response.ok) throw new Error(`No se pudo cargar el asset ${relativePath}`)
+      if (!response.ok) {
+        const detail = await response.text().catch(() => '')
+        throw new Error(
+          `No se pudo cargar el asset ${relativePath}: HTTP ${response.status} :: ${detail.slice(0, 120)}`,
+        )
+      }
       return await response.text()
     }
-    // Sin MONSTER_ASSETS_URL solo queda el repo local (desarrollo con Deno).
+
+    // Sin binding ni MONSTER_ASSETS_URL solo queda el repo local (Deno).
     return await Deno.readTextFile(
       new URL(relativePath.replace(/^\//, ''), LOCAL_ASSETS_ROOT),
     )

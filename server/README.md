@@ -250,13 +250,24 @@ npx wrangler dev --port 8787
 # frontend apuntando a http://127.0.0.1:8787 (build) o vite dev + CORS
 ```
 
-### Presupuesto de peticiones (free tier)
+**Estado (9 de diciembre de 2026): desplegado y verificado en producción.**
 
-Free: **100 000 requests/día** contando API y assets estáticos. Mitigaciones
-ya implementadas: rankings y dashboard público refrescan cada 60 s y solo con
-la pestaña visible; assets con caché de navegador. Validar con el arnés de
-carga (`npm run loadtest -- --url https://...`). Si el día del evento se queda
-corto, el plan de $5/mes elimina el límite.
+- URL: `https://bilbostack-2027.bilbostack-2027-server.workers.dev`
+- Secrets: `DATABASE_URL`, `QR_SECRET` (`wrangler secret put`); vars en `wrangler.jsonc`.
+- Verificado: suite de integración 13/13 contra la URL, OG real (PNG ~88 KB),
+  carga 200 VUs con 0 errores, R-02 lecturas p95 ~150 ms y R-03 escrituras
+  p95 ~483 ms. Informes en `App/loadtest/results/prod-workers-*.json`.
+- **Tope PBKDF2 de Workers: 100 000 iteraciones** (WebCrypto en el edge); el
+  server usa 100k y el formato embebe las iteraciones, así que un hash
+  creado en Deno con más iteraciones solo es verificable en Deno.
+- **Error 1042**: un Worker no puede hacer fetch a su propia URL pública en
+  `*.workers.dev`; los assets del OG se sirven del binding `ASSETS`
+  directamente (`platform-env.ts`), sin salto HTTP.
+- **Siempre `wrangler` desde `server/`**: un `wrangler.jsonc` en la raíz
+  despliega por error otro worker (ya ocurrió y se borró). Comprueba el
+  nombre en la salida del deploy.
+- Limpieza de usuarios de test de la BD: `deno task purge-test-users --yes`
+  (borra los `@example.com`), útil antes del evento.
 
 ### Cookies y dominios
 

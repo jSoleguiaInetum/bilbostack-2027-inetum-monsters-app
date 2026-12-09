@@ -2,10 +2,11 @@
   "tasks": {
     "dev": "deno run --allow-net --allow-env --allow-read --env-file=.env --watch main.ts",
     "start": "deno run --allow-net --allow-env --allow-read --env-file=.env main.ts",
-    "check": "deno check main.ts worker.ts scripts/migrate.ts",
+    "check": "deno check main.ts worker.ts scripts/migrate.ts scripts/purge-test-users.ts",
     "test": "deno test --allow-env --allow-net --allow-read src/",
     "test:integration": "deno test --allow-env --allow-net --allow-read --env-file=.env src/",
-    "db:migrate": "deno run --allow-net --allow-env --allow-read --env-file=.env scripts/migrate.ts"
+    "db:migrate": "deno run --allow-net --allow-env --allow-read --env-file=.env scripts/migrate.ts",
+    "purge-test-users": "deno run --allow-net --allow-env --allow-read --env-file=.env scripts/purge-test-users.ts"
   },
   "imports": {
     "hono": "jsr:@hono/hono@^4.13.23",

@@ -1,5 +1,5 @@
 import { createApp } from './src/app.ts'
-import { setPlatformEnv } from './src/lib/platform-env.ts'
+import { setPlatformAssets, setPlatformEnv } from './src/lib/platform-env.ts'
 
 /**
  * Entrypoint de Cloudflare Workers: un solo Worker sirve la API (Hono) y el
@@ -52,6 +52,7 @@ function isApiRequest(pathname: string, request: Request): boolean {
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     setPlatformEnv(env)
+    setPlatformAssets(env.ASSETS)
 
     const { pathname } = new URL(request.url)
     if (isApiRequest(pathname, request)) {

@@ -505,6 +505,71 @@ re-validación de carga con `--url` contra la URL pública.
 
 ---
 
+## 16. Deploy real en Cloudflare Workers
+
+Fecha: 9 de diciembre de 2026. Con `wrangler login` hecho por el usuario, la
+API y la SPA quedaron desplegadas en
+
+**`https://bilbostack-2027.bilbostack-2027-server.workers.dev`**
+
+(un solo Worker: `DATABASE_URL` y `QR_SECRET` como secrets; `PUBLIC_APP_URL`,
+`MONSTER_ASSETS_URL`, `ALLOWED_ORIGINS`, cookies y rate limits como vars en
+`wrangler.jsonc`; build de Vite con `VITE_DATA_MODE=api` apuntando a la URL).
+
+### Gotchas de la sesión (los tres rompieron producción hasta encontrarlos)
+
+- **PBKDF2: Workers limita WebCrypto a 100 000 iteraciones** ("Pbkdf2 failed:
+  iteration counts above 100000 are not supported"). Teníamos 210 000 (norma
+  OWASP para Node/Deno): el registro daba 500 en el edge aunque en
+  `wrangler dev` local pasaba (workerd local no aplica el mismo tope).
+  Fix: `ITERATIONS = 100_000` en `password.ts` (el formato ya embebe las
+  iteraciones, así que los hashes 210k siguen verificables en Deno; en
+  Workers `verifyPassword` los rechaza con catch en vez de tumbar el login).
+  Los usuarios de test creados antes del fix se purgaron con el script nuevo
+  `scripts/purge-test-users.ts`.
+- **Error 1042 al self-fetch**: un Worker no puede hacer fetch a su propia URL
+  pública en `*.workers.dev` (zona compartida de Cloudflare) — los assets del
+  OG devolvían 404 con body "error code: 1042". Funcionó en local porque no
+  hay edge en medio. Fix: servir los assets del OG desde el **binding `ASSETS`
+  directamente** (`setPlatformAssets` en platform-env), sin salto HTTP; el
+  OG pasó de 500 a PNG 1200×630 en ~1,5 s.
+- **Un `wrangler.jsonc` accidental en la raíz del repo** (artefacto del login o
+  de un init, con `name` = nombre del repo y `assets: "App"`, sin `main`)
+  desplegó dos veces un worker duplicado que servía la carpeta fuente como
+  estática. Borrado (verificando con `Test-Path`, porque un `Remove-Item`
+  fallido no detiene el script) y worker duplicado eliminado con
+  `wrangler delete`. Lección: ejecutar `wrangler` SIEMPRE desde `server/` y
+  comprobar el nombre en la salida del deploy.
+
+### Verificación en producción
+
+- SPA (`/`, `/user/x`), assets SVG, `/rankings` JSON vs HTML por `Accept`,
+  registro → cookie `Secure`+`Lax` → sesión mantenida → login reabierto: todo
+  200 en HTTPS.
+- **Suite de integración 13/13 contra la URL pública** (dos ejecuciones: antes
+  y después de la purga de usuarios de test).
+- **OG real**: `/share/:id/image` → PNG 88 KB en ~1-1,7 s, estable en 3
+  intentos consecutivos.
+- **Carga contra producción** (`loadtest --url`):
+  - 50 VUs realistas 60 s: 15.680 peticiones, 0 errores, p95 209 ms — PASS.
+  - 200 VUs realistas 30 s: 21.892 peticiones, 0 errores, 664 req/s, p95
+    545 ms (descarga de assets desde el equipo, saturada por el ancho de
+    banda; sin criterio de fallo real).
+- **Criterios medidos directamente sobre la API** (keep-alive):
+  - R-02 lecturas (`/talks`, `/rankings`, `/dashboard/public`): p50 ~75 ms,
+    p95 ~150 ms → **✓ < 200 ms**.
+  - R-03 escrituras (`POST /auth/login`: PBKDF2 + SELECT + INSERT sesión):
+    p50 304 ms, p95 483 ms → **✓ < 500 ms**.
+  - R-05 (100 combates simultáneos): pendiente de un test específico.
+
+### Presupuesto del free tier
+
+Las pruebas de hoy consumieron ~40-50k de las 100k peticiones/día. Los
+informes quedan en `App/loadtest/results/prod-workers-*.json`. El día del
+evento: si el techo se queda corto, el plan de 5 €/mes lo elimina.
+
+---
+
 ## 13. OG dinámicos por tarjeta (`/share/:userId`)
 
 Fecha: 4 de diciembre de 2026. Cierra el remanente de la story 27 y el punto

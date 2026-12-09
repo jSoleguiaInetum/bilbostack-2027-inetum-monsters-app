@@ -1,0 +1,37 @@
+{
+  "target": "https://bilbostack-2027.bilbostack-2027-server.workers.dev",
+  "startedAt": "2026-12-09T12:00:33.968Z",
+  "durationSeconds": 30,
+  "users": 200,
+  "thinkTimeMs": 3000,
+  "assets": {
+    "total": 197,
+    "critical": 19
+  },
+  "thresholds": {
+    "p95Ms": 500,
+    "maxErrorRate": 0.01
+  },
+  "summary": {
+    "requests": 21892,
+    "errors": 0,
+    "errorRate": 0,
+    "bytes": 268234848,
+    "throughputRps": 664.0177136097545,
+    "throughputMBps": 7.75906716317554,
+    "latencyMs": {
+      "avg": 153.21366074821867,
+      "min": 25.3942,
+      "p50": 107.4311,
+      "p90": 272.8671,
+      "p95": 544.6829,
+      "p99": 973.9592,
+      "max": 5085.5883
+    },
+    "statuses": {
+      "200": 21870,
+      "307": 22
+    }
+  },
+  "passed": false
+}

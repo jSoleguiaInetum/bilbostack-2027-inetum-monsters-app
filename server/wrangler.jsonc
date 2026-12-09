@@ -4,6 +4,13 @@
   "main": "worker.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "PUBLIC_APP_URL": "https://bilbostack-2027.bilbostack-2027-server.workers.dev",
+    "MONSTER_ASSETS_URL": "https://bilbostack-2027.bilbostack-2027-server.workers.dev",
+    "ALLOWED_ORIGINS": "https://bilbostack-2027.bilbostack-2027-server.workers.dev",
+    "COOKIE_SECURE": "true",
+    "COOKIE_SAME_SITE": "lax"
+  },
   "rules": [
     {
       "type": "CompiledWasm",

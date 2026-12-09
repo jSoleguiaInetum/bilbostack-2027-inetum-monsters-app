@@ -3,13 +3,15 @@
 Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualizar al cerrar cada tarea, story o commit.**
 
 - `[ ]` pendiente · `[x]` hecho · `[!]` bloqueado · `[?]` a decidir
-- Última verificación: **firma de QR v2, OG dinámicos, rate limit de auth y migración a Cloudflare Workers completos** (38 tests server contra Neon; `wrangler dev` validado end-to-end: SPA, registro con cookie, `/share` PNG; 188 tests unitarios del frontend, `lint` y `tsc -b` OK). Antes: adaptadores `api` validados contra el backend real en Neon; E2E visual 6 perfiles (90 tests); carga 200 VUs PASS.
+- Última verificación: **DEPLOY EN PRODUCCIÓN (9/12/2026)**: `https://bilbostack-2027.bilbostack-2027-server.workers.dev` (API + SPA en un Worker). Suite de integración 13/13 contra la URL pública; OG real (PNG 88 KB ~1,5 s); carga 200 VUs 0 errores; **R-02 lecturas p95 ~150 ms ✓ y R-03 escrituras p95 483 ms ✓** medidos en el edge; 35+38 tests server, 188 frontend, `lint` y `tsc -b` OK. Antes: firma QR v2, OG dinámicos, rate limit y migración Workers validados en local.
+
 - Detalle de dominio: `documentacion/CONTEXTO-PROYECTO.md`. Estado y reglas: `AGENTS.md`.
 
 ## Próximo foco (orden sugerido)
 
-1. **Deploy en Cloudflare Workers** (`npx wrangler login` + `wrangler deploy`; migración completada y validada en local con `wrangler dev`). Al desplegar: `DATABASE_URL` (secreto), `QR_SECRET`, `PUBLIC_APP_URL` y `MONSTER_ASSETS_URL` = URL del propio Worker; build del frontend con `VITE_DATA_MODE=api` apuntando a esa URL. Desbloquea el multiusuario real
-2. Fase 4 — ensayo general con 10–20 personas reales (kit listo en `/rehearsal`, imprimir QRs desde `/admin`) y runbook del día del evento; el ensayo multiusuario (contactos entre dispositivos) requiere el deploy del punto 1
+1. **Ensayo general multiusuario contra la URL pública** (contactos y rankings entre dispositivos reales): imprimir los QRs de charla/NPC/misión/objeto desde `/admin` y correr `/rehearsal` con 10–20 personas
+2. Runbook del día del evento + content freeze (seed final de charlas, QRs, logros, misiones y objetos) y decisión OAuth
+3. Opcional: test específico de R-05 (100 combates simultáneos contra `POST /users/:id/battles`)
 
 ---
 
@@ -158,14 +160,15 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
   - [x] 429 con `Retry-After` y código `RATE_LIMIT`, mapeado a `DataError` en el frontend
   - [x] Limpieza oportunista: cada `SESSION_CLEANUP_MINUTES` (60) un login exitoso dispara `DELETE FROM sessions WHERE expires_at < now()` (best-effort, índice ya existente)
   - [x] Tests: 4 unit del limiter + integración (429 registro/login con IP aislada por `x-forwarded-for`, cleanup borra la expirada y respeta la vigente)
-- [ ] **Deploy en Cloudflare Workers** (cuenta gratuita, sin tarjeta)
-  - [x] ~~Migración a Workers~~ (hecho: `worker.ts` + `wrangler.jsonc` + `platform-env.ts`; validado en local con `wrangler dev`: SPA, registro con cookie, `/share` PNG; los pasos en `server/README.md` §5)
-  - [ ] `npx wrangler login` (interactivo, requiere el usuario) y `npx wrangler deploy` desde `server/`
-  - [ ] Configurar el Worker: `DATABASE_URL` (secreto), `QR_SECRET` (secreto), `ALLOWED_ORIGINS`, `PUBLIC_APP_URL` y `MONSTER_ASSETS_URL` = URL del propio Worker
-  - [ ] Build del frontend con `VITE_DATA_MODE=api` y `VITE_API_BASE_URL` = URL del Worker, y redeploy (los assets van dentro del mismo Worker)
-  - [ ] Verificar `/health`, registro/login con cookie en HTTPS y correr la suite de integración con `INTEGRATION_API_URL` contra la URL pública
-  - [ ] Repetir la prueba de carga con `--url` (desbloquea los criterios R-02/R-03/R-05/R-07/R-08/O-04); free tier: 100k req/día, mitigado con refresco 60 s solo con pestaña visible
-- [ ] Ensayo multiusuario contra la API desplegada (contactos y rankings entre dispositivos reales)
+- [x] **Deploy en Cloudflare Workers** (hecho el 9 de diciembre de 2026; cuenta gratuita)
+  - [x] `npx wrangler login` + `wrangler deploy` desde `server/` → `https://bilbostack-2027.bilbostack-2027-server.workers.dev`
+  - [x] Worker configurado: `DATABASE_URL` y `QR_SECRET` (secrets), `ALLOWED_ORIGINS`, `PUBLIC_APP_URL` y `MONSTER_ASSETS_URL` (vars en `wrangler.jsonc`)
+  - [x] Build del frontend con `VITE_DATA_MODE=api` = URL del Worker; los assets van dentro del mismo Worker
+  - [x] Verificado en HTTPS: `/health`, registro/login con cookie, sesión mantenida, OG real y suite de integración 13/13 contra la URL pública
+  - [x] Carga con `--url`: 50 VUs PASS (p95 209 ms) y 200 VUs 0 errores (p95 545 ms, assets saturando el ancho de banda local); **R-02 lecturas p95 ~150 ms ✓, R-03 escrituras p95 483 ms ✓** medidos directamente contra la API
+  - [x] Gotchas resueltos en el deploy (journal §16): PBKDF2 al tope de 100k de Workers, error 1042 al self-fetch (assets del OG vía binding `ASSETS`), y un `wrangler.jsonc` accidental en la raíz que creó un worker duplicado
+  - [ ] R-05 (100 combates simultáneos) sigue sin test específico contra `POST /users/:id/battles`
+- [ ] Ensayo multiusuario contra la API desplegada (`https://bilbostack-2027.bilbostack-2027-server.workers.dev`; contactos y rankings entre dispositivos reales)
 
 ## Deuda técnica y documentación
 

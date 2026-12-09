@@ -1,6 +1,9 @@
 const ALGORITHM = 'PBKDF2'
 const DIGEST = 'SHA-256'
-const ITERATIONS = 210_000
+// Tope de Cloudflare Workers: WebCrypto falla con más de 100 000 iteraciones.
+// Es el estándar histórico de PBKDF2-SHA256 y sigue siendo razonable para
+// contraseñas de un evento de un día.
+const ITERATIONS = 100_000
 const KEY_BYTES = 32
 const SALT_BYTES = 16
 const SCHEME = 'pbkdf2-sha256'
@@ -58,6 +61,14 @@ export async function verifyPassword(password: string, stored: string): Promise<
   const iterations = Number(iterationsRaw)
   if (!Number.isInteger(iterations) || iterations <= 0) return false
 
-  const actual = await derive(password, fromBase64(saltRaw), iterations)
+  // Un hash generado en Deno con más iteraciones (p. ej. los 210 000 de antes
+  // del tope de Workers) no es derivable en Workers: se rechaza el login en
+  // vez de tumbarlo con una excepción no controlada.
+  let actual: Uint8Array
+  try {
+    actual = await derive(password, fromBase64(saltRaw), iterations)
+  } catch {
+    return false
+  }
   return timingSafeEqual(actual, fromBase64(hashRaw))
 }
