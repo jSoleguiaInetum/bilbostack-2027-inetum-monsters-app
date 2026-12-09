@@ -102,8 +102,9 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
   - [x] Escenario realista (200 VUs, think time 3 s): 29.204 peticiones, 0 errores, p95 199,49 ms, 885 req/s, 10,6 MB/s — **PASS**
   - [x] Escenario de estrés (200 VUs, sin think time): 53.106 peticiones, 0 errores, p95 268 ms, 1.765 req/s, 21,1 MB/s (servidor y generador comparten CPU; cota inferior)
   - [x] Informes en `App/loadtest/results/local-200vu-realistic.json` y `local-200vu-stress.json`
-  - [!] Criterios de API R-02, R-03, R-05, R-07, R-08 y O-04 bloqueados: requieren backend real. El arnés acepta `--url` para apuntarlo a staging/producción cuando exista
-  - [ ] Repetir contra staging/producción (CDN real) tras el deploy
+  - [x] Criterios medidos contra producción (9/12/2026): **R-02 ✓** lecturas API p95 ~150 ms (<200 ms) y **R-03 ✓** escrituras p95 483 ms (<500 ms)
+  - [ ] R-05 (100 combates simultáneos), R-07 (dashboard con 200 conexiones, test dirigido), R-08 (volumen de datos) y O-04 (informe con todos los umbrales): pendientes de tests específicos
+  - [x] Repetir contra producción tras el deploy: 50 VUs PASS (p95 209 ms) y 200 VUs 0 errores (p95 545 ms, assets sobre ancho de banda local); informes en `App/loadtest/results/prod-workers-*.json`
 - [ ] R-01 (FCP <2 s en 4G) verificable con Lighthouse/WebPageTest. Bundle inicial actual: 320 kB JS (101 kB gzip) + 98 kB CSS (15 kB gzip); `ScanPage` 372 kB se carga lazy
 - [x] **E2E visual en matriz de dispositivos (iPhone SE, iPhone 14+, Galaxy A, iPad)**
   - [x] Runner Playwright (`App/playwright.config.ts`, specs en `App/e2e/`) con 6 perfiles: 4 emulados en Chromium (iPhone SE, iPhone 14, Galaxy A, iPad) + 2 con WebKit usando los perfiles iOS reales (iPhone SE, iPhone 14)
@@ -123,8 +124,8 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
   - [ ] Imprimir los QRs de charla, NPC, misión y objeto desde `/admin` (check-in de charla es el flujo con mas riesgo)
   - [ ] Ejecutar el ensayo con 10–20 personas en el venue, con WiFi institucional y 4G de backup
   - [ ] Recoger el feedback de cada asistente y triagear los fallos bloqueantes
-  - [!] El ensayo con `VITE_DATA_MODE=local` solo valida UX, flujos y hardware; el multiusuario real (contactos entre dispositivos, rankings compartidos) requiere el deploy de Cloudflare Workers con `VITE_DATA_MODE=api`
-- [ ] Deploy a producción ~~+ runbook del día del evento~~
+  - Nota: el ensayo con `VITE_DATA_MODE=local` solo valida UX, flujos y hardware; el multiusuario real ya se puede ensayar contra la URL desplegada (`VITE_DATA_MODE=api`, runbook §2)
+- [x] ~~Deploy a producción + runbook del día del evento~~
   - [x] Deploy a producción: hecho y verificado el 9/12/2026 (commit `eb194dd`; ver journal §16)
   - [x] Runbook del día del evento: `documentacion/04-plan-y-riesgos/runbook-dia-del-evento.md` (T-7/T-1/Día D, señales a vigilar, incidencias conocidas y rollback)
 - [ ] Content freeze y seed final (charlas, QRs, logros, misiones, objetos)
