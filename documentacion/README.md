@@ -81,6 +81,7 @@
 - [Plan de ejecucion](04-plan-y-riesgos/plan-ejecucion.md) — 4 fases, 17 semanas, equipo de 4-5 personas, camino critico, hitos go/no-go
 - [Riesgos y mitigaciones](04-plan-y-riesgos/riesgos-mitigaciones.md) — 20 riesgos especificos con mitigaciones detalladas y mapa de calor
 - [Calidad y operaciones](04-plan-y-riesgos/calidad-operaciones.md) — QA, CI/CD, observabilidad, seguridad, runbooks del dia del evento
+- [Runbook día del evento](04-plan-y-riesgos/runbook-dia-del-evento.md) — operativa de campo T-7/T-1/Día D: checklist, señales a vigilar, incidencias y rollback
 
 ### 📝 Stories de Desarrollo
 - [Fase 1 stories](05-stories/fase-1/) — 10 stories ejecutadas (setup → types → generator → card → auth → pages → QR → scanner → post-scan → polish)

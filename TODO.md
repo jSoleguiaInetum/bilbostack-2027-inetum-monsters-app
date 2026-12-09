@@ -9,8 +9,8 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
 
 ## Próximo foco (orden sugerido)
 
-1. **Ensayo general multiusuario contra la URL pública** (contactos y rankings entre dispositivos reales): imprimir los QRs de charla/NPC/misión/objeto desde `/admin` y correr `/rehearsal` con 10–20 personas
-2. Runbook del día del evento + content freeze (seed final de charlas, QRs, logros, misiones y objetos) y decisión OAuth
+1. **Ensayo general multiusuario contra la URL pública** (contactos y rankings entre dispositivos reales): purga de BD → registro del organizador (admin) → imprimir QRs desde `/admin` → ensayo con 10–20 personas siguiendo el **runbook** (`documentacion/04-plan-y-riesgos/runbook-dia-del-evento.md`)
+2. Content freeze y decisión OAuth (runbook §6)
 3. Opcional: test específico de R-05 (100 combates simultáneos contra `POST /users/:id/battles`)
 
 ---
@@ -124,7 +124,9 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
   - [ ] Ejecutar el ensayo con 10–20 personas en el venue, con WiFi institucional y 4G de backup
   - [ ] Recoger el feedback de cada asistente y triagear los fallos bloqueantes
   - [!] El ensayo con `VITE_DATA_MODE=local` solo valida UX, flujos y hardware; el multiusuario real (contactos entre dispositivos, rankings compartidos) requiere el deploy de Cloudflare Workers con `VITE_DATA_MODE=api`
-- [ ] Deploy a producción + runbook del día del evento
+- [ ] Deploy a producción ~~+ runbook del día del evento~~
+  - [x] Deploy a producción: hecho y verificado el 9/12/2026 (commit `eb194dd`; ver journal §16)
+  - [x] Runbook del día del evento: `documentacion/04-plan-y-riesgos/runbook-dia-del-evento.md` (T-7/T-1/Día D, señales a vigilar, incidencias conocidas y rollback)
 - [ ] Content freeze y seed final (charlas, QRs, logros, misiones, objetos)
 
 ## Backend real — Cloudflare Workers + Neon (rama `backend-w-deno-deploy-neon`)
