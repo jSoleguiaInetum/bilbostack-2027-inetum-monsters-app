@@ -13,6 +13,17 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
 2. Content freeze y decisión OAuth (runbook §6)
 3. Opcional: test específico de R-05 (100 combates simultáneos contra `POST /users/:id/battles`)
 
+## Estado de la última sesión
+
+- **Cerrada:** 2026-12-10
+- **Hecho:**
+  - Rediseño de la tarjeta compartible terminado y desplegado (commits `27de47a`, `1196b4a`, `834ae86`): PNG cliente vertical 1080×1350 sin "Total"/"Logros", sin "Base", iconos ⚡/✨, "powered by INETUM" y top-3 de rankings (el modal consulta `RankingsRepository` por categoría con `currentUserId`); OG del server sin "Base"/"N LOGROS", con iconos vectoriales, "powered by INETUM" y top-3 (`buildRanking` server-side).
+  - Redeploy en Cloudflare Workers (versión `bdc8261e`, 16 assets nuevos) y verificación completa: `/health` OK, OG real PNG ~91 KB servido en producción, suite de integración 13/13 contra la URL pública, `lint`/`tsc` OK, frontend 191/191 y server 39/39 (incluida la integración del OG contra Neon).
+- **En curso:** nada a medias; working tree limpio tras los commits de la sesión.
+- **Bloqueos y decisiones:** la fuente embebida del OG no tiene los glifos ⚡/✨ → en el server se dibujan como formas vectoriales; el OG se queda en 1200×630 por protocolo (el formato vertical solo aplica al PNG cliente). Siguen pendientes OAuth (501) y R-05.
+- **Primer paso al retomar:** ensayo general multiusuario contra la URL pública siguiendo el runbook (§2): purga de BD → registro del organizador (admin) → imprimir QRs desde `/admin` → ensayo con 10–20 personas.
+- **Siguientes pasos:** content freeze y decisión OAuth (runbook §6); opcionalmente, test específico de R-05.
+
 ---
 
 ## Fase 0–2 — Base y MVP social
