@@ -7,11 +7,30 @@ import {
   buildShareLinks,
   buildShareUrl,
   type ShareCardModel,
+  type ShareCardRanking,
 } from '../lib/share-card'
 import { drawShareCard, downloadShareCard } from '../lib/share-card-canvas'
 import { Spinner } from './Spinner'
 import type { User } from '../auth/types'
 import type { PlayerMetrics } from '../lib/metrics'
+import type { RankingCategory } from '../lib/rankings'
+
+const RANKING_CATEGORIES: RankingCategory[] = ['aura', 'expertise', 'contacts', 'wins']
+
+/** Posición del usuario en cada ranking; un fallo de una categoría no rompe la tarjeta. */
+async function loadRankingPositions(
+  rankings: { getByCategory: (category: RankingCategory, options?: { limit?: number; currentUserId?: string }) => Promise<{ currentUser: { rank: number } | null }> },
+  userId: string,
+): Promise<ShareCardRanking[]> {
+  const positions = await Promise.all(
+    RANKING_CATEGORIES.map(category =>
+      rankings.getByCategory(category, { limit: 1, currentUserId: userId })
+        .then(ranking => (ranking.currentUser ? { category, rank: ranking.currentUser.rank } : null))
+        .catch(() => null)
+    ),
+  )
+  return positions.filter((position): position is ShareCardRanking => position !== null)
+}
 
 interface ShareCardModalProps {
   open: boolean
@@ -28,7 +47,7 @@ export function ShareCardModal({
   metrics,
   featuredAchievementId,
 }: ShareCardModalProps) {
-  const { achievements } = useRepositories()
+  const { achievements, rankings } = useRepositories()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [model, setModel] = useState<ShareCardModel | null>(null)
   const [error, setError] = useState(false)
@@ -48,7 +67,8 @@ export function ShareCardModal({
       generateMonster(user.email),
       achievements.listDefinitions(),
       achievements.listUnlocked(user.id),
-    ]).then(([{ params }, definitions, unlocked]) => {
+      loadRankingPositions(rankings, user.id),
+    ]).then(([{ params }, definitions, unlocked, rankingPositions]) => {
       if (!active) return
 
       const unlockedIds = new Set(unlocked.map(achievement => achievement.id))
@@ -59,6 +79,7 @@ export function ShareCardModal({
         params,
         achievements: unlockedAchievements,
         featuredAchievementId,
+        rankings: rankingPositions,
       }))
     }).catch(() => {
       if (active) setError(true)
@@ -67,7 +88,7 @@ export function ShareCardModal({
     return () => {
       active = false
     }
-  }, [open, user, metrics, achievements, featuredAchievementId])
+  }, [open, user, metrics, achievements, rankings, featuredAchievementId])
 
   useEffect(() => {
     if (!open || !model || !canvasRef.current) return
@@ -138,7 +159,7 @@ export function ShareCardModal({
         <header className="mb-4 flex items-center justify-between gap-4">
           <div>
             <h2 id="share-card-title" className="text-sm font-bold text-white">Compartir tarjeta</h2>
-            <p className="mt-2 text-[9px] text-gray-500">Vista previa 1200 × 630 · PNG</p>
+            <p className="mt-2 text-[9px] text-gray-500">Vista previa 1080 × 1350 · PNG</p>
           </div>
           <button onClick={onClose} className="text-gray-500 hover:text-white text-xs">
             Cerrar

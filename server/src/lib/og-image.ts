@@ -3,6 +3,7 @@ import { env } from '../env.ts'
 import { getPlatformAssets } from './platform-env.ts'
 import { OG_FONT_B64 } from './og-font-b64.ts'
 import type { MonsterAssetPaths, MonsterRarity } from './monster.ts'
+import type { RankingCategory } from './rankings.ts'
 
 const encoder = new TextEncoder()
 
@@ -110,15 +111,42 @@ async function ensureWasm(): Promise<void> {
   return wasmReady
 }
 
+export interface OgRankingPosition {
+  category: RankingCategory
+  rank: number
+}
+
 export interface OgCardInput {
   userName: string
   archetypeName: string
   rarity: MonsterRarity
-  evolutionLabel: string
+  /** Etiqueta de evolución; `null` en el estadio Base (no se muestra nada). */
+  evolutionLabel: string | null
   expertise: number
   auraTech: number
-  achievementCount: number
+  /** Las 3 mejores posiciones de ranking del usuario, de mejor a peor. */
+  rankings: OgRankingPosition[]
   assets: MonsterAssetPaths
+}
+
+const RANKING_LABELS: Record<RankingCategory, string> = {
+  expertise: 'EXPERTISE',
+  aura: 'AURA TECH',
+  contacts: 'CONTACTOS',
+  wins: 'VICTORIAS',
+}
+
+/** Rayo (⚡) vectorial: la fuente embebida no tiene glifos de símbolos. */
+function lightningIcon(x: number, y: number, color: string): string {
+  return `<path d="M ${x + 11},${y} L ${x},${y + 13} L ${x + 6},${y + 13} L ${x + 5},${y + 24} L ${x + 18},${y + 10} L ${x + 10},${y + 10} Z" fill="${color}"/>`
+}
+
+/** Destello (✨) vectorial: estrella de 4 puntas con destello secundario. */
+function sparkleIcon(x: number, y: number, color: string): string {
+  const cx = x + 10
+  const cy = y + 12
+  return `<path d="M ${cx},${cy - 12} L ${cx + 2.5},${cy - 2.5} L ${cx + 12},${cy} L ${cx + 2.5},${cy + 2.5} L ${cx},${cy + 12} L ${cx - 2.5},${cy + 2.5} L ${cx - 12},${cy} L ${cx - 2.5},${cy - 2.5} Z" fill="${color}"/>` +
+    `<path d="M ${cx + 8},${cy - 8} L ${cx + 9},${cy - 5} L ${cx + 12},${cy - 4} L ${cx + 9},${cy - 3} L ${cx + 8},${cy} L ${cx + 7},${cy - 3} L ${cx + 4},${cy - 4} L ${cx + 7},${cy - 5} Z" fill="${color}"/>`
 }
 
 /** Compone el SVG 1200×630 de la tarjeta OG con las 7 capas del monstruo. */
@@ -141,7 +169,16 @@ export async function buildOgSvg(input: OgCardInput): Promise<string> {
   const name = escapeXml(truncate(input.userName, 16))
   const archetype = escapeXml(input.archetypeName.toUpperCase())
   const rarity = escapeXml(input.rarity.name.toUpperCase())
-  const evolution = escapeXml(input.evolutionLabel)
+
+  const evolutionText = input.evolutionLabel
+    ? `<text x="560" y="295" font-family="${FONT_FAMILY}" font-size="15" fill="${COLOR_TECH}">${escapeXml(input.evolutionLabel)}</text>`
+    : ''
+
+  const rankingsText = input.rankings.length > 0
+    ? `<text x="560" y="475" font-family="${FONT_FAMILY}" font-size="13" fill="${COLOR_MUTED}">${escapeXml(
+        input.rankings.map((position) => `#${position.rank} ${RANKING_LABELS[position.category]}`).join(' · '),
+      )}</text>`
+    : ''
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}">
   <rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="${COLOR_BACKGROUND}"/>
@@ -150,12 +187,15 @@ export async function buildOgSvg(input: OgCardInput): Promise<string> {
   <text x="560" y="150" font-family="${FONT_FAMILY}" font-size="34" fill="#ffffff">${name}</text>
   <text x="560" y="205" font-family="${FONT_FAMILY}" font-size="15" fill="${COLOR_ACCENT}">${archetype}</text>
   <text x="560" y="250" font-family="${FONT_FAMILY}" font-size="15" fill="${input.rarity.color}">${rarity}</text>
-  <text x="560" y="295" font-family="${FONT_FAMILY}" font-size="15" fill="${COLOR_TECH}">${evolution}</text>
+  ${evolutionText}
   <line x1="560" y1="330" x2="1120" y2="330" stroke="${COLOR_PRIMARY}" stroke-width="3"/>
-  <text x="560" y="385" font-family="${FONT_FAMILY}" font-size="20" fill="#ffffff">EXPERTISE ${input.expertise}</text>
-  <text x="560" y="430" font-family="${FONT_FAMILY}" font-size="20" fill="#ffffff">AURA TECH ${input.auraTech}</text>
-  <text x="560" y="475" font-family="${FONT_FAMILY}" font-size="14" fill="${COLOR_MUTED}">${input.achievementCount} LOGROS</text>
+  ${lightningIcon(560, 361, COLOR_ACCENT)}
+  <text x="600" y="385" font-family="${FONT_FAMILY}" font-size="20" fill="#ffffff">EXPERTISE ${input.expertise}</text>
+  ${sparkleIcon(560, 361, COLOR_ACCENT)}
+  <text x="600" y="430" font-family="${FONT_FAMILY}" font-size="20" fill="#ffffff">AURA TECH ${input.auraTech}</text>
+  ${rankingsText}
   <text x="560" y="575" font-family="${FONT_FAMILY}" font-size="18" fill="${COLOR_ACCENT}">BILBOSTACK 2027</text>
+  <text x="1120" y="575" text-anchor="end" font-family="${FONT_FAMILY}" font-size="12" fill="${COLOR_TECH}">powered by INETUM</text>
 </svg>`
 }
 

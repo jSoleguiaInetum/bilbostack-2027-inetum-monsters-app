@@ -85,6 +85,44 @@ describe('share card', () => {
     expect(model.assets.body).toBe('/monster-assets/body-01-evo-2.svg')
   })
 
+  it('hides the evolution label in the base stage', () => {
+    const model = buildShareCardModel({
+      user,
+      metrics: { expertise: 5, auraTech: 5, history: [] },
+      params,
+      achievements: [],
+    })
+
+    expect(model.evolutionLabel).toBeNull()
+  })
+
+  it('keeps the three best ranking positions ordered by rank', () => {
+    const model = buildShareCardModel({
+      user,
+      metrics,
+      params,
+      achievements: [],
+      rankings: [
+        { category: 'aura', rank: 12 },
+        { category: 'expertise', rank: 3 },
+        { category: 'contacts', rank: 7 },
+        { category: 'wins', rank: 0 },
+      ],
+    })
+
+    expect(model.topRankings).toEqual([
+      { category: 'expertise', rank: 3 },
+      { category: 'contacts', rank: 7 },
+      { category: 'aura', rank: 12 },
+    ])
+  })
+
+  it('accepts no ranking positions', () => {
+    const model = buildShareCardModel({ user, metrics, params, achievements: [] })
+
+    expect(model.topRankings).toEqual([])
+  })
+
   it('builds encoded social share links', () => {
     const links = buildShareLinks('https://app.test/dashboard', 'Hola mundo #BilboStack')
 

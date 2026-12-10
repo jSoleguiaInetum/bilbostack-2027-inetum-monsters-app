@@ -4,9 +4,11 @@ import { getMonsterAssets } from '../monster/generator'
 import type { Archetype, MonsterAssets, MonsterParams } from '../monster/types'
 import type { PlayerMetrics } from './metrics'
 import type { Achievement } from './achievements'
+import type { RankingCategory } from './rankings'
 
-export const SHARE_CARD_WIDTH = 1200
-export const SHARE_CARD_HEIGHT = 630
+/** Tarjeta vertical 4:5 (1080×1350), formato apto para Instagram/LinkedIn. */
+export const SHARE_CARD_WIDTH = 1080
+export const SHARE_CARD_HEIGHT = 1350
 export const SHARE_CARD_LAYERS = [
   'aura',
   'body',
@@ -16,6 +18,19 @@ export const SHARE_CARD_LAYERS = [
   'accessory',
   'badge',
 ] as const
+
+export const RANKING_LABELS: Record<RankingCategory, string> = {
+  aura: 'Aura Tech',
+  expertise: 'Expertise',
+  contacts: 'Contactos',
+  wins: 'Victorias',
+}
+
+/** Posición del usuario en una categoría de ranking. */
+export interface ShareCardRanking {
+  category: RankingCategory
+  rank: number
+}
 
 export interface ShareCardUser {
   name: string
@@ -28,6 +43,7 @@ export interface ShareCardInput {
   params: MonsterParams
   achievements: Achievement[]
   featuredAchievementId?: string
+  rankings?: ShareCardRanking[]
 }
 
 export interface ShareCardModel {
@@ -37,11 +53,14 @@ export interface ShareCardModel {
   rarityName: string
   rarityColor: string
   rarityBgColor: string
-  evolutionLabel: string
+  /** Etiqueta de evolución; `null` en el estadio Base (no se muestra nada). */
+  evolutionLabel: string | null
   expertise: number
   auraTech: number
   achievements: Achievement[]
   featured: Achievement | null
+  /** Las 3 mejores posiciones de ranking del usuario, de mejor a peor. */
+  topRankings: ShareCardRanking[]
   assets: MonsterAssets
   shareText: string
   fileName: string
@@ -79,6 +98,10 @@ export function buildShareCardModel(input: ShareCardInput): ShareCardModel {
     ?? input.user.archetype
   const evolutionLabel = EVOLUTION_THRESHOLDS.find(threshold => threshold.stage === evolution)?.label
     ?? 'Base'
+  const topRankings = (input.rankings ?? [])
+    .filter(ranking => ranking.rank > 0)
+    .sort((left, right) => left.rank - right.rank)
+    .slice(0, 3)
 
   return {
     kind: featured ? 'achievement' : 'monster',
@@ -87,11 +110,12 @@ export function buildShareCardModel(input: ShareCardInput): ShareCardModel {
     rarityName: input.params.rarity.name,
     rarityColor: input.params.rarity.color,
     rarityBgColor: input.params.rarity.bgColor,
-    evolutionLabel,
+    evolutionLabel: evolution === 0 ? null : evolutionLabel,
     expertise: input.metrics.expertise,
     auraTech: input.metrics.auraTech,
     achievements: input.achievements,
     featured,
+    topRankings,
     assets: getMonsterAssets(input.params, input.user.archetype, evolution),
     shareText: buildShareText({
       userName: input.user.name,

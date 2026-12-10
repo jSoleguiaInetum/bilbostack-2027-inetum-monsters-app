@@ -10,7 +10,12 @@ import {
   getAssetPaths,
   getEvolutionStage,
 } from '../lib/monster.ts'
-import { buildOgSvg, renderOgPng } from '../lib/og-image.ts'
+import { buildOgSvg, renderOgPng, type OgRankingPosition } from '../lib/og-image.ts'
+import {
+  buildRanking,
+  loadRankingCandidates,
+  RANKING_CATEGORIES,
+} from '../lib/rankings.ts'
 
 interface ShareUserRow {
   id: string
@@ -40,12 +45,16 @@ async function loadShareUser(userId: string): Promise<ShareUserRow> {
   return rows[0]
 }
 
-async function countAchievements(userId: string): Promise<number> {
-  const sql = db()
-  const rows = await sql`
-    SELECT count(*)::int AS count FROM user_achievements WHERE user_id = ${userId}
-  ` as { count: number }[]
-  return rows[0]?.count ?? 0
+async function loadRankingPositions(userId: string): Promise<OgRankingPosition[]> {
+  const candidates = await loadRankingCandidates()
+  return RANKING_CATEGORIES
+    .map((category) => ({
+      category,
+      rank: buildRanking(candidates, category, 0, userId).currentUser?.rank,
+    }))
+    .filter((position): position is OgRankingPosition => position.rank !== undefined)
+    .sort((left, right) => left.rank - right.rank)
+    .slice(0, 3)
 }
 
 function shareHtml(user: ShareUserRow, origin: string, data: {
@@ -100,7 +109,7 @@ shareRoutes.get('/:userId/image', async (c) => {
   const userId = assertUuid(c.req.param('userId'), 'Usuario no encontrado')
   const user = await loadShareUser(userId)
   const metrics = await getMetrics(userId)
-  const achievements = await countAchievements(userId)
+  const rankings = await loadRankingPositions(userId)
 
   const params = await generateMonsterParams(user.email)
   const evolution = getEvolutionStage(metrics.expertise + metrics.auraTech)
@@ -108,10 +117,10 @@ shareRoutes.get('/:userId/image', async (c) => {
     userName: user.name,
     archetypeName: ARCHETYPE_NAMES[user.archetype] ?? user.archetype,
     rarity: params.rarity,
-    evolutionLabel: evolution.label,
+    evolutionLabel: evolution.stage === 0 ? null : evolution.label,
     expertise: metrics.expertise,
     auraTech: metrics.auraTech,
-    achievementCount: achievements,
+    rankings,
     assets: getAssetPaths(params, user.archetype, evolution.stage),
   })
   const png = await renderOgPng(svg)

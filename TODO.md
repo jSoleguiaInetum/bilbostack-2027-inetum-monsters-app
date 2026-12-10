@@ -90,13 +90,13 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
   - [x] Banner en `Layout` con intent de Chrome en Android y copia de enlace en iOS; descartable
   - [x] Tests del detector
 - [x] Story 27 (remanente) — ~~OG dinámicos por tarjeta/URL pública~~ (hecho: `GET /share/:userId` + `/share/:userId/image` en el server, validados también en Workers local)
-- [ ] **Rediseño de la imagen de la tarjeta compartida** (aplica al PNG generado en cliente y, donde proceda, al OG dinámico del server)
-  - [ ] Rediseñar a formato vertical
-  - [ ] Eliminar "Total" y "Logros"
-  - [ ] Si el monstruo no es ninguna evolución, no mostrar nada (no aparece "Base")
-  - [ ] Expertise y Aura Tech deben ir acompañados de su icono (⚡ / ✨)
-  - [ ] En el pie, cambiar "INETUM" por "powered by INETUM"
-  - [ ] Añadir las 3 mejores posiciones en rankings
+- [x] **Rediseño de la imagen de la tarjeta compartida** (aplica al PNG generado en cliente y, donde procede, al OG dinámico del server)
+  - [x] Rediseñar a formato vertical (PNG cliente 1080×1350; el OG se queda en 1200×630 por protocolo)
+  - [x] Eliminar "Total" y "Logros" (también la línea `N LOGROS` del OG del server)
+  - [x] Si el monstruo no es ninguna evolución, no mostrar nada (no aparece "Base"; en el OG el label de evolución es condicional)
+  - [x] Expertise y Aura Tech con su icono (⚡ / ✨) — en el server son formas vectoriales porque la fuente embebida no tiene esos glifos
+  - [x] En el pie, "powered by INETUM" (añadido también al OG del server)
+  - [x] Añadir las 3 mejores posiciones en rankings (el modal consulta `RankingsRepository` por categoría; el OG las calcula con `buildRanking` server-side)
 - [x] **Prueba de carga del frontend estático (~200 concurrentes)**
   - [x] Arnés sin dependencias `App/loadtest/loadtest.mjs` (sesiones de navegador concurrentes contra el build) + scripts `loadtest:stress` / `loadtest:realistic`
   - [x] Escenario realista (200 VUs, think time 3 s): 29.204 peticiones, 0 errores, p95 199,49 ms, 885 req/s, 10,6 MB/s — **PASS**
