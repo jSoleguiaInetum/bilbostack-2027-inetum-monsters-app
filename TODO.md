@@ -3,7 +3,7 @@
 Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualizar al cerrar cada tarea, story o commit.**
 
 - `[ ]` pendiente · `[x]` hecho · `[!]` bloqueado · `[?]` a decidir
-- Última verificación: **DEPLOY EN PRODUCCIÓN (9/12/2026)**: `https://bilbostack-2027.bilbostack-2027-server.workers.dev` (API + SPA en un Worker). Suite de integración 13/13 contra la URL pública; OG real (PNG 88 KB ~1,5 s); carga 200 VUs 0 errores; **R-02 lecturas p95 ~150 ms ✓ y R-03 escrituras p95 483 ms ✓** medidos en el edge; 35+38 tests server, 188 frontend, `lint` y `tsc -b` OK. Antes: firma QR v2, OG dinámicos, rate limit y migración Workers validados en local.
+- Última verificación: **redeploy 10/12/2026** (commit `27de47a`): tarjeta compartible rediseñada (vertical 1080×1350, top-3 de rankings) + OG del server actualizado (sin "Base"/"LOGROS", iconos vectoriales, "powered by INETUM", top-3), 16 assets nuevos en el Worker, OG real PNG ~91 KB y suite de integración 13/13 contra la URL pública. Antes: **deploy 9/12/2026** (`https://bilbostack-2027.bilbostack-2027-server.workers.dev`, API + SPA en un Worker), carga 200 VUs 0 errores, R-02 p95 ~150 ms ✓ y R-03 p95 483 ms ✓.
 
 - Detalle de dominio: `documentacion/CONTEXTO-PROYECTO.md`. Estado y reglas: `AGENTS.md`.
 
