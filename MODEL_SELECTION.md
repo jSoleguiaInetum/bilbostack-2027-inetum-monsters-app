@@ -13,4 +13,4 @@ Para optimizar la calidad de las respuestas y la eficiencia de costes, los agent
 | **Pruebas de carga** | `DeepSeek V4.1 Flash (variant low)` | Análisis de rendimiento bajo estrés. |
 | **Tareas triviales / Archivo** | `Qwen3.8 Flash` | Eficiencia máxima para tareas mecánicas. |
 
-> **Nota:** Si una tarea es crítica, ambigua o de alto impacto arquitectónico, prioriza el uso de `opus` independientemente de la tabla anterior.
+> **Nota:** Si una tarea es crítica, ambigua o de alto impacto arquitectónico, prioriza el uso de `GLM-5.3 Flash` independientemente de la tabla anterior.
