@@ -3,7 +3,7 @@
 Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualizar al cerrar cada tarea, story o commit.**
 
 - `[ ]` pendiente · `[x]` hecho · `[!]` bloqueado · `[?]` a decidir
-- Última verificación: **redeploy 10/12/2026** (commit `27de47a`): tarjeta compartible rediseñada (vertical 1080×1350, top-3 de rankings) + OG del server actualizado (sin "Base"/"LOGROS", iconos vectoriales, "powered by INETUM", top-3), 16 assets nuevos en el Worker, OG real PNG ~91 KB y suite de integración 13/13 contra la URL pública. Antes: **deploy 9/12/2026** (`https://bilbostack-2027.bilbostack-2027-server.workers.dev`, API + SPA en un Worker), carga 200 VUs 0 errores, R-02 p95 ~150 ms ✓ y R-03 p95 483 ms ✓.
+- Última verificación: **recorrido completo 11/12/2026** (`npm run e2e:journey` verde, `tsc` y `oxlint` limpios, 55 capturas generadas en `documentacion/app-full-journey/`). Antes: **redeploy 10/12/2026** (commit `27de47a`): tarjeta compartible rediseñada (vertical 1080×1350, top-3 de rankings) + OG del server actualizado (sin "Base"/"LOGROS", iconos vectoriales, "powered by INETUM", top-3), 16 assets nuevos en el Worker, OG real PNG ~91 KB y suite de integración 13/13 contra la URL pública. Antes: **deploy 9/12/2026** (`https://bilbostack-2027.bilbostack-2027-server.workers.dev`, API + SPA en un Worker), carga 200 VUs 0 errores, R-02 p95 ~150 ms ✓ y R-03 p95 483 ms ✓.
 
 - Detalle de dominio: `documentacion/CONTEXTO-PROYECTO.md`. Estado y reglas: `AGENTS.md`.
 
@@ -15,11 +15,13 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
 
 ## Estado de la última sesión
 
-- **Cerrada:** 2026-12-10
+- **Cerrada:** 2026-12-11
 - **Hecho:**
+  - Recorrido completo de la app capturado como material de presentación: `App/playwright.journey.config.ts` + `App/e2e/journey.spec.ts` (`npm run e2e:journey`) generan 55 pantallas en `documentacion/app-full-journey/` (público y onboarding, participante y admin) con `manifest.json`, `README.md` y `galeria.html`. iPhone 14 a 1170 × 2532 px, versiones `-full` a 1×; la carpeta queda ignorada por git por ser regenerable.
+  - Bug real corregido: en `/admin` → QRs el `<select>` de *Referencia* desbordaba el layout móvil (documento a 890 px) y bloqueaba los clics; los campos pasan a `min-w-0`/`w-full` (`AdminQrs.tsx`).
   - Rediseño de la tarjeta compartible terminado y desplegado (commits `27de47a`, `1196b4a`, `834ae86`): PNG cliente vertical 1080×1350 sin "Total"/"Logros", sin "Base", iconos ⚡/✨, "powered by INETUM" y top-3 de rankings (el modal consulta `RankingsRepository` por categoría con `currentUserId`); OG del server sin "Base"/"N LOGROS", con iconos vectoriales, "powered by INETUM" y top-3 (`buildRanking` server-side).
   - Redeploy en Cloudflare Workers (versión `bdc8261e`, 16 assets nuevos) y verificación completa: `/health` OK, OG real PNG ~91 KB servido en producción, suite de integración 13/13 contra la URL pública, `lint`/`tsc` OK, frontend 191/191 y server 39/39 (incluida la integración del OG contra Neon).
-- **En curso:** nada a medias; working tree limpio tras los commits de la sesión.
+- **En curso:** nada a medias; la suite de capturas, el fix de QRs y la documentación asociada quedan en el commit de la sesión.
 - **Bloqueos y decisiones:** la fuente embebida del OG no tiene los glifos ⚡/✨ → en el server se dibujan como formas vectoriales; el OG se queda en 1200×630 por protocolo (el formato vertical solo aplica al PNG cliente). Siguen pendientes OAuth (501) y R-05.
 - **Primer paso al retomar:** ensayo general multiusuario contra la URL pública siguiendo el runbook (§2): purga de BD → registro del organizador (admin) → imprimir QRs desde `/admin` → ensayo con 10–20 personas.
 - **Siguientes pasos:** content freeze y decisión OAuth (runbook §6); opcionalmente, test específico de R-05.
@@ -125,6 +127,11 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
   - [x] Detector de desbordamiento validado contra un caso sintético (elemento de 2000 px en 375 px) para descartar falsos verdes
   - [!] Sin baseline de regresión visual: la fuente `Press Start 2P` viene de Google Fonts y hace los píxeles frágiles entre entornos. Las capturas son para revisión humana
   - [!] La emulación no cubre cámara real, PWA install, service worker en Safari, navegadores in-app ni permisos: va al ensayo general
+- [x] **Recorrido completo de la app en capturas (material de presentación)**
+  - [x] `npm run e2e:journey` (`App/playwright.journey.config.ts` + `App/e2e/journey.spec.ts`): 55 pantallas secuenciales en iPhone 14 (1170 × 2532 px) con versiones `-full` a 1×, más `manifest.json`, `README.md` y `galeria.html` en `documentacion/app-full-journey/`
+  - [x] Cobertura: público y onboarding (12) + participante (33: home, criatura, QR, tarjetas, inventario, misiones, rankings, logros, contactos, combate completo, escáner, check-in y QRs de NPC/misión/objeto/evento) + admin (10: usuarios, logros, objetos y QRs)
+  - [x] Carpeta ignorada por git: artefacto regenerable con el comando anterior
+  - [x] Bug encontrado y corregido en la misma sesión: el formulario de QRs desbordaba el layout móvil (`min-w-0`/`w-full` en `AdminQrs.tsx`)
 - [ ] Ensayo general con 10–20 usuarios reales
   - [x] Kit de ensayo: página `/rehearsal` con siembra de datos, checklist de 12 flujos y captura de feedback
     - [x] Puerto `RehearsalRepository` + adaptadores `local` y `api` (en `api` la siembra no existe: no se pueden inventar usuarios en un servidor real)

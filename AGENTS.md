@@ -47,6 +47,7 @@ npm test           # suite Vitest (run)
 npm run test:watch # Vitest en modo watch
 npm run preview    # preview del build
 npm run e2e        # suite E2E de Playwright (matriz de dispositivos)
+npm run e2e:journey # capturas del recorrido completo en iPhone 14 (55 pantallas)
 npm run e2e:ui     # Playwright en modo interactivo
 npm run e2e:report # abre el informe HTML de la última ejecución
 npm run e2e:install # descarga los navegadores de Playwright (chromium + webkit)
@@ -296,6 +297,15 @@ unlayered         ← overrides globales
 - Las capturas se guardan en `App/e2e/screenshots/<perfil>/<pagina>.png` para revisión visual. **No hay baseline de regresión visual**: la fuente `Press Start 2P` se sirve desde Google Fonts y haría los píxeles frágiles entre entornos.
 - Lo que la emulación **no** cubre y sigue necesitando dispositivos físicos: cámara real, PWA install, service worker en Safari, navegadores in-app y permisos. Eso va en el ensayo general.
 - Playwright es el único proyecto fuera de `src/`; se type-checkea con `App/tsconfig.e2e.json` (referenciado desde `tsconfig.json`).
+
+### Recorrido completo con capturas
+
+- `npm run e2e:journey` (`App/playwright.journey.config.ts` + `App/e2e/journey.spec.ts`) recorre la app entera en un único perfil iPhone 14, con `workers: 1` para mantener el orden narrativo: público → onboarding → participante → admin.
+- Genera 55 pantallas en tres carpetas (`01-publico`, `02-participante`, `03-admin`) dentro de `documentacion/app-full-journey/`, más `manifest.json`, `README.md` y `galeria.html`. Cada pantalla lleva su versión `-full` (página completa a `scale: 'css'`, 390 px de ancho) salvo las de overlay (QR a pantalla completa, modales de compartir), que solo tienen viewport.
+- Las capturas de viewport salen a 1170 × 2532 px (390 × 844 CSS a DPR 3).
+- Usa el seed `local` (`App/e2e/seed.ts`) y la cámara simulada de Chromium; los QR se resuelven inyectando `location.state` con `spaNavigate`, así que las capturas no dependen de leer un QR real.
+- La carpeta de salida está **ignorada por git**: es un artefacto regenerable. Si se necesita versionar material concreto, copiarlo fuera o quitar la regla de `.gitignore` a propósito.
+- Esta suite destapó el desbordamiento del formulario de QRs en móvil (el `<select>` de *Referencia* ensanchaba el documento a 890 px); corregido con `min-w-0` y `w-full` en `AdminQrs`.
 
 ## 11. Gotchas conocidos
 

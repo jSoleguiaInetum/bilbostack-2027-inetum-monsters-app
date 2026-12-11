@@ -11,3 +11,6 @@ wrangler-dev*.log
 !.dev.vars.example
 .env*
 !.env.example
+
+# Capturas generadas del recorrido completo (regenerables con `npm run e2e:journey`)
+documentacion/app-full-journey/

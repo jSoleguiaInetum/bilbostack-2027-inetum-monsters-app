@@ -96,6 +96,9 @@
 - [Monster assets](07-assets/monster-assets/) — 154 SVGs (64 bodies con evoluciones, 16 eyes, 16 mouths, 16 accessories, 16 patterns, 16 auras, 8 badges)
 - [Prototipos HTML](07-assets/prototipos/) — Prototipo de app y preview de arquetipos
 
+### 🖼️ Capturas generadas
+- Recorrido completo de la app (`app-full-journey/`) — 55 pantallas del flujo real en iPhone 14 (público y onboarding, participante y admin) con `manifest.json`, `README.md` y `galeria.html`. Se regenera con `cd App && npm run e2e:journey`; la carpeta está ignorada por git por ser un artefacto (ver `App/e2e/journey.spec.ts`).
+
 ---
 
 ## Stack Tecnico Actual
