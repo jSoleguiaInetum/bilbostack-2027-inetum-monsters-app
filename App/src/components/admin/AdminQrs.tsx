@@ -253,12 +253,12 @@ export function AdminQrs() {
       )}
 
       <form onSubmit={event => void submit(event)} className="grid gap-3 border-b border-primary px-4 py-4 md:grid-cols-2">
-        <label className="flex flex-col gap-1 text-[9px] text-gray-500">
+        <label className="flex min-w-0 flex-col gap-1 text-[9px] text-gray-500">
           Tipo
           <select
             value={form.type}
             onChange={event => selectType(event.target.value as AdminQrType)}
-            className="snes-input"
+            className="snes-input w-full min-w-0"
           >
             {(Object.keys(QR_TYPE_LABELS) as AdminQrType[]).map(type => (
               <option key={type} value={type}>{QR_TYPE_LABELS[type]}</option>
@@ -267,12 +267,12 @@ export function AdminQrs() {
         </label>
 
         {referenceOptions.length > 0 ? (
-          <label className="flex flex-col gap-1 text-[9px] text-gray-500">
+          <label className="flex min-w-0 flex-col gap-1 text-[9px] text-gray-500">
             Referencia
             <select
               value={form.referenceId}
               onChange={event => selectReference(event.target.value)}
-              className="snes-input"
+              className="snes-input w-full min-w-0"
             >
               <option value="">Selecciona una opción</option>
               {referenceOptions.map(option => (
@@ -281,45 +281,45 @@ export function AdminQrs() {
             </select>
           </label>
         ) : (
-          <label className="flex flex-col gap-1 text-[9px] text-gray-500">
+          <label className="flex min-w-0 flex-col gap-1 text-[9px] text-gray-500">
             Identificador
             <input
               value={form.referenceId}
               onChange={event => setForm({ ...form, referenceId: event.target.value })}
-              className="snes-input"
+              className="snes-input w-full min-w-0"
               placeholder="npc-01"
             />
           </label>
         )}
 
-        <label className="flex flex-col gap-1 text-[9px] text-gray-500">
+        <label className="flex min-w-0 flex-col gap-1 text-[9px] text-gray-500">
           Etiqueta
           <input
             value={form.label}
             onChange={event => setForm({ ...form, label: event.target.value })}
-            className="snes-input"
+            className="snes-input w-full min-w-0"
             placeholder="Nombre visible"
           />
         </label>
 
         {form.type === 'talk' && (
-          <label className="flex flex-col gap-1 text-[9px] text-gray-500">
+          <label className="flex min-w-0 flex-col gap-1 text-[9px] text-gray-500">
             Ponente
             <input
               value={form.speaker}
               onChange={event => setForm({ ...form, speaker: event.target.value })}
-              className="snes-input"
+              className="snes-input w-full min-w-0"
               placeholder="Ponente"
             />
           </label>
         )}
 
-        <label className="flex flex-col gap-1 text-[9px] text-gray-500 md:col-span-2">
+        <label className="flex min-w-0 flex-col gap-1 text-[9px] text-gray-500 md:col-span-2">
           Descripción
           <input
             value={form.description}
             onChange={event => setForm({ ...form, description: event.target.value })}
-            className="snes-input"
+            className="snes-input w-full min-w-0"
             placeholder="Texto opcional del QR"
           />
         </label>
