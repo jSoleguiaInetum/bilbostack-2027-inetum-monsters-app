@@ -67,7 +67,7 @@ describe('ShareCardModal', () => {
     const canvas = screen.getByRole('img', { name: /Primer contacto/ })
     expect(canvas).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: 'LinkedIn' }))
+    fireEvent.click(screen.getByRole('button', { name: /Compartir/ }))
     await waitFor(() => {
       expect(openMock).toHaveBeenCalledWith(
         expect.stringContaining('linkedin.com/sharing/share-offsite'),

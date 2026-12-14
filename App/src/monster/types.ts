@@ -16,6 +16,14 @@ export interface MonsterParams {
   pattern: number      // 1-16
   auraEffect: number   // 1-16
   rarity: Rarity
+  /** Nombre propio determinista, p. ej. `ByteDrake`. */
+  monsterName: string
+  /** Especie base determinista, p. ej. `Dragón Digital`. */
+  species: string
+  /** Epíteto determinista, p. ej. `de R'lyeh`. */
+  epithet: string
+  /** Especie compuesta (`species` + `epithet`), p. ej. `Dragón Digital de R'lyeh`. */
+  fullSpecies: string
 }
 
 export interface MonsterAssets {

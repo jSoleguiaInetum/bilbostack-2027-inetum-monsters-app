@@ -3,21 +3,24 @@ import { useParams, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { useMetrics } from '../lib/MetricsProvider'
 import { MonsterCard } from '../monster/MonsterCard'
+import { MonsterFrame } from '../components/MonsterFrame'
 import { MonsterSkeleton } from '../components/MonsterSkeleton'
 import { RarityBadge } from '../monster/RarityBadge'
 import { generateMonster } from '../monster/generator'
+import { getEvolutionStage } from '../lib/evolution'
 import { useRepositories } from '../data/DataProvider'
 import { ARCHETYPES } from '../lib/constants'
 import type { User } from '../auth/types'
 import type { MonsterParams, Archetype } from '../monster/types'
 import type { QRPayload } from '../qr/types'
+import type { PlayerMetrics } from '../lib/metrics'
 
 export function UserCardPage() {
   const { id } = useParams<{ id: string }>()
   const location = useLocation()
   const navigate = useNavigate()
   const { user, getUserById } = useAuth()
-  const { contacts } = useRepositories()
+  const { contacts, metrics: metricsRepository } = useRepositories()
 
   const { addMetricsReward } = useMetrics()
 
@@ -32,6 +35,7 @@ export function UserCardPage() {
   const targetId = payloadFromState?.userId ?? id ?? null
 
   const [params, setParams] = useState<MonsterParams | null>(null)
+  const [targetMetrics, setTargetMetrics] = useState<PlayerMetrics | null>(null)
   const [connected, setConnected] = useState(false)
 
   useEffect(() => {
@@ -72,6 +76,21 @@ export function UserCardPage() {
   }, [targetEmail])
 
   useEffect(() => {
+    if (!targetId) return
+
+    let active = true
+    metricsRepository.get(targetId).then((metrics) => {
+      if (active) setTargetMetrics(metrics)
+    }).catch(() => {
+      if (active) setTargetMetrics(null)
+    })
+
+    return () => {
+      active = false
+    }
+  }, [targetId, metricsRepository])
+
+  useEffect(() => {
     if (!user || !targetId) {
       setConnected(false)
       return
@@ -91,10 +110,10 @@ export function UserCardPage() {
 
   if (!targetId || (!payloadFromState && lookupDone && !userFromStore)) {
     return (
-      <div className="bg-background flex flex-col items-center justify-center gap-4">
+      <div className="bg-background flex flex-col items-center justify-center gap-4 min-h-screen">
         <p className="text-4xl">🔍</p>
         <p className="text-white font-bold">Usuario no encontrado</p>
-        <button onClick={() => navigate('/my-monster')} className="text-tech hover:text-white text-sm">
+        <button onClick={() => navigate('/')} className="text-tech hover:text-white text-sm">
           ← Volver
         </button>
       </div>
@@ -102,6 +121,7 @@ export function UserCardPage() {
   }
 
   const archetypeInfo = ARCHETYPES.find(a => a.key === targetArchetype)
+  const evolution = targetMetrics ? getEvolutionStage(targetMetrics) : 0
 
   async function handleConnect() {
     if (!user || !targetId || !targetName || !targetEmail) return
@@ -118,46 +138,63 @@ export function UserCardPage() {
   }
 
   return (
-    <div className="bg-background flex flex-col">
-      <header className="flex justify-between items-center px-6 py-4 border-b border-primary">
-        <h1 className="text-lg font-bold text-white">Jugador encontrado</h1>
-        <button
-          onClick={() => navigate('/my-monster')}
-          className="text-gray-500 hover:text-white text-sm transition-colors"
-        >
-          ← Volver
-        </button>
+    <div className="bg-background flex flex-col min-h-screen">
+      <header className="page-header px-6 py-4">
+        <p className="text-tech text-[9px]">QR escaneado</p>
+        <h1 className="text-lg font-bold text-white">👤 Participante encontrado</h1>
       </header>
 
       <main className="flex-1 flex flex-col items-center justify-center gap-6 px-6 py-8">
-        {params ? (
-          <MonsterCard params={params} archetype={targetArchetype} evolution={0} size={Math.min(240, window.innerWidth - 80)} />
-        ) : (
-          <MonsterSkeleton size={Math.min(240, window.innerWidth - 80)} />
-        )}
+        <MonsterFrame borderColor="#E20074" size={220}>
+          {params ? (
+            <MonsterCard params={params} archetype={targetArchetype} evolution={evolution} size={180} />
+          ) : (
+            <MonsterSkeleton size={180} />
+          )}
+        </MonsterFrame>
 
-        <div className="text-center flex flex-col items-center gap-2">
-          <p className="text-xl font-bold text-white">{targetName}</p>
-          <p className="text-tech text-sm">{archetypeInfo?.icon} {archetypeInfo?.name}</p>
-          {params && <RarityBadge rarity={params.rarity} />}
+        <div className="text-center flex flex-col items-center gap-1">
+          <p className="text-xl font-bold text-white">{params?.monsterName ?? '…'}</p>
+          <p className="text-tech text-[10px]">{params?.fullSpecies ?? '…'}</p>
         </div>
 
-        <div className="flex gap-4 w-full max-w-sm">
-          <button
-            onClick={handleConnect}
-            disabled={connected}
-            className={`snes-button flex-1 ${connected ? 'has-phantom-color' : 'has-nature-color'}`}
-          >
-            {connected ? '✓ Conectado' : 'Conectar'}
-          </button>
+        <div className="flex items-center gap-2 flex-wrap justify-center">
+          {params && <RarityBadge rarity={params.rarity} />}
+          <span className="text-accent text-[10px] font-bold">Evo {evolution}/3</span>
+        </div>
 
+        <div className="text-center">
+          <p className="text-white text-sm font-bold">
+            {targetName} · {archetypeInfo?.name ?? targetArchetype}
+          </p>
+          {targetMetrics && (
+            <p className="text-tech text-[10px] mt-1">
+              ⚡ {targetMetrics.expertise} Expertise · ✨ {targetMetrics.auraTech} Aura Tech
+            </p>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 w-full max-w-sm">
           <button
             onClick={() => navigate(`/battle/${targetId}`, {
               state: { name: targetName, email: targetEmail, archetype: targetArchetype }
             })}
-            className="snes-button has-rose-color flex-1"
+            className="snes-button has-rose-color flex flex-col items-center justify-center gap-2 py-3"
           >
-            ⚔️ Pelear
+            <span className="text-2xl leading-none">⚔️</span>
+            <span>Combatir</span>
+          </button>
+
+          <button
+            onClick={handleConnect}
+            disabled={connected}
+            className={[
+              'snes-button flex flex-col items-center justify-center gap-2 py-3',
+              connected ? 'has-phantom-color' : 'has-turquoise-color',
+            ].join(' ')}
+          >
+            <span className="text-2xl leading-none">{connected ? '✓' : '🤝'}</span>
+            <span>{connected ? 'Añadido' : 'Añadir contacto'}</span>
           </button>
         </div>
       </main>

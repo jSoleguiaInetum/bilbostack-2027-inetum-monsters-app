@@ -10,18 +10,17 @@ interface PageCase {
 }
 
 const AUTHENTICATED_PAGES: PageCase[] = [
-  { name: 'home', path: '/', heading: 'Hola, Ada E2E', hasLayout: true, auth: true },
-  { name: 'my-monster', path: '/my-monster', heading: 'Mi Criatura', hasLayout: true, auth: true },
-  { name: 'qr', path: '/qr', heading: 'Mi QR', hasLayout: true, auth: true },
-  { name: 'rankings', path: '/rankings', heading: 'Rankings', hasLayout: true, auth: true },
-  { name: 'achievements', path: '/achievements', heading: 'Logros', hasLayout: true, auth: true },
+  { name: 'home', path: '/', heading: 'Ada E2E', hasLayout: true, auth: true },
+  { name: 'qr', path: '/qr', heading: '🔲 Mi Código QR', hasLayout: true, auth: true },
+  { name: 'rankings', path: '/rankings', heading: '📊 Rankings', hasLayout: true, auth: true },
+  { name: 'achievements', path: '/achievements', heading: '🏆 Logros', hasLayout: true, auth: true },
   { name: 'contacts', path: '/contacts', heading: 'Contactos', hasLayout: true, auth: true },
   { name: 'inventory', path: '/inventory', heading: 'Inventario', hasLayout: true, auth: true },
   { name: 'missions', path: '/missions', heading: 'Misiones', hasLayout: true, auth: true },
 ]
 
 const PUBLIC_PAGES: PageCase[] = [
-  { name: 'login', path: '/login', heading: 'BilboStack 2027', hasLayout: false, auth: false },
+  { name: 'login', path: '/login', heading: 'BILBOSTACK 2027', hasLayout: false, auth: false },
   { name: 'register', path: '/register', heading: 'BilboStack 2027', hasLayout: false, auth: false },
   { name: 'dashboard', path: '/dashboard', heading: 'BilboStack 2027', hasLayout: false, auth: false },
 ]
@@ -128,14 +127,14 @@ test.describe('matriz de dispositivos - paginas publicas', () => {
 })
 
 test.describe('matriz de dispositivos - elementos criticos', () => {
-  test('la nav inferior muestra los 5 tabs dentro del viewport', async ({ page }, testInfo) => {
+  test('la nav inferior muestra los 4 tabs dentro del viewport', async ({ page }, testInfo) => {
     await seedLocalStorage(page)
     await page.goto('/')
 
     const nav = page.locator('nav')
     await expect(nav).toBeVisible()
 
-    for (const label of ['Inicio', 'QR', 'Contactos', 'Logros', 'Rankings']) {
+    for (const label of ['Monstruo', 'Escanear', 'Logros', 'Rankings']) {
       await expect(nav.getByRole('button', { name: new RegExp(label) })).toBeVisible()
     }
 
@@ -148,9 +147,9 @@ test.describe('matriz de dispositivos - elementos criticos', () => {
 
   test('los SVG del monstruo cargan sin 404', async ({ page }, testInfo) => {
     await seedLocalStorage(page)
-    await page.goto('/my-monster')
+    await page.goto('/')
 
-    await expect(page.getByRole('heading', { name: 'Mi Criatura', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Ada E2E', exact: true })).toBeVisible()
     await page.waitForTimeout(500)
 
     const broken = await page.$$eval(
@@ -189,7 +188,7 @@ test.describe('matriz de dispositivos - elementos criticos', () => {
     const collected = collectErrors(page)
 
     await page.goto('/scan')
-    await expect(page.getByRole('heading', { name: 'Escanear QR', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '📷 Escanear QR', exact: true })).toBeVisible()
 
     expect(collected.pageErrors, 'la pagina de escaneo lanzo errores').toEqual([])
 
@@ -237,7 +236,7 @@ test.describe('ensayo general', () => {
     await expect(page.getByText(/Ensayo cargado/)).toBeVisible()
 
     await page.goto('/rankings')
-    await expect(page.getByRole('heading', { name: 'Rankings', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '📊 Rankings', exact: true })).toBeVisible()
     await expect(page.getByText('Grace Ops')).toBeVisible()
   })
 })

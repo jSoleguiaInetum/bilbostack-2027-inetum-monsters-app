@@ -3,9 +3,12 @@ import { useParams, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { useMetrics } from '../lib/MetricsProvider'
 import { MonsterCard } from '../monster/MonsterCard'
+import { MonsterFrame } from '../components/MonsterFrame'
+import { RarityBadge } from '../monster/RarityBadge'
 import { generateMonster } from '../monster/generator'
 import { selectBattleQuestions } from '../lib/questions'
 import { resolveRound, resolveBattle, simulateOpponentAnswer } from '../lib/battle'
+import { REWARDS } from '../lib/metrics'
 import { useRepositories } from '../data/DataProvider'
 import { ARCHETYPES } from '../lib/constants'
 import type { MonsterParams, Archetype } from '../monster/types'
@@ -156,6 +159,7 @@ export function BattlePage() {
   }
 
   if (!user || !opponentId) return null
+  const currentUser = user
 
   if (checkingHistory) {
     return (
@@ -170,8 +174,8 @@ export function BattlePage() {
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 px-6">
         <p className="text-4xl">⚔️</p>
         <p className="text-white font-bold text-center">Ya has combatido contra {opponentName}</p>
-        <p className="text-gray-400 text-sm text-center">Solo puedes combatir una vez contra cada jugador</p>
-        <button onClick={() => navigate('/my-monster')} className="snes-button has-ocean-color mt-4">Volver</button>
+        <p className="text-tech text-sm text-center">Solo puedes combatir una vez contra cada jugador</p>
+        <button onClick={() => navigate('/')} className="snes-button has-ocean-color mt-4">Volver</button>
       </div>
     )
   }
@@ -179,25 +183,42 @@ export function BattlePage() {
   const playerArchInfo = ARCHETYPES.find(a => a.key === user.archetype)
   const opponentArchInfo = ARCHETYPES.find(a => a.key === opponentArchetype)
 
+  function VersusHeader({ compact = false }: { compact?: boolean }) {
+    const size = compact ? 64 : 96
+    const inner = compact ? 52 : 78
+    return (
+      <div className="flex items-center gap-3 w-full max-w-sm justify-center">
+        <div className="flex flex-col items-center gap-1 flex-1 min-w-0">
+          <MonsterFrame borderColor="#F5F340" size={size} innerSize={inner}>
+            {playerParams && <MonsterCard params={playerParams} archetype={currentUser.archetype} evolution={0} size={inner} />}
+          </MonsterFrame>
+          <p className="text-white text-[9px] font-bold truncate max-w-full">{playerParams?.monsterName ?? currentUser.name}</p>
+          <p className="text-tech text-[8px]">{playerArchInfo?.icon}</p>
+        </div>
+        <p className="text-xl font-bold text-accent">VS</p>
+        <div className="flex flex-col items-center gap-1 flex-1 min-w-0">
+          <MonsterFrame borderColor="#E20074" size={size} innerSize={inner}>
+            {opponentParams && <MonsterCard params={opponentParams} archetype={opponentArchetype} evolution={0} size={inner} />}
+          </MonsterFrame>
+          <p className="text-white text-[9px] font-bold truncate max-w-full">{opponentParams?.monsterName ?? opponentName}</p>
+          <p className="text-tech text-[8px]">{opponentArchInfo?.icon}</p>
+        </div>
+      </div>
+    )
+  }
+
   if (phase === 'intro') {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-6 px-6">
-        <p className="text-accent text-sm font-bold animate-pulse">COMBATE</p>
-        <div className="flex items-center gap-4 w-full max-w-sm justify-center">
-          <div className="flex flex-col items-center gap-2 flex-1">
-            {playerParams && <MonsterCard params={playerParams} archetype={user.archetype} evolution={0} size={100} />}
-            <p className="text-white text-[10px] font-bold truncate max-w-[100px]">{user.name}</p>
-            <p className="text-tech text-[9px]">{playerArchInfo?.icon}</p>
-          </div>
-          <p className="text-3xl font-bold text-secondary">VS</p>
-          <div className="flex flex-col items-center gap-2 flex-1">
-            {opponentParams && <MonsterCard params={opponentParams} archetype={opponentArchetype} evolution={0} size={100} />}
-            <p className="text-white text-[10px] font-bold truncate max-w-[100px]">{opponentName}</p>
-            <p className="text-tech text-[9px]">{opponentArchInfo?.icon}</p>
-          </div>
+        <header className="page-header w-full -mx-6 px-6 py-4 mb-2">
+          <h1 className="text-lg font-bold text-accent text-center">⚔️ COMBATE ⚔️</h1>
+        </header>
+        <VersusHeader />
+        <div className="flex flex-col items-center gap-1">
+          {playerParams && <RarityBadge rarity={playerParams.rarity} />}
         </div>
-        <p className="text-gray-400 text-xs text-center">Mejor de 3 rondas — 10s por pregunta</p>
-        <button onClick={startRound} className="snes-button has-rose-color mt-4">Empezar</button>
+        <p className="text-tech text-xs text-center">Mejor de 3 rondas — 10s por pregunta</p>
+        <button onClick={startRound} className="snes-button has-rose-color mt-2">Empezar</button>
       </div>
     )
   }
@@ -206,30 +227,46 @@ export function BattlePage() {
     const question = playerQuestions[currentRound]
     if (!question) return null
     const seconds = Math.ceil(timeLeft / 1000)
+    const secondsLabel = String(Math.max(0, seconds)).padStart(2, '0')
 
     return (
-      <div className="min-h-screen bg-background flex flex-col px-4 py-6">
-        <div className="flex justify-between items-center mb-4">
-          <span className="text-gray-400 text-xs">Ronda {currentRound + 1}/3</span>
-          <span className={`text-sm font-bold ${seconds <= 3 ? 'text-secondary animate-pulse' : 'text-accent'}`}>
-            {seconds}s
-          </span>
+      <div className="min-h-screen bg-background flex flex-col px-4 py-4">
+        <header className="page-header w-full -mx-4 px-4 py-3 mb-4">
+          <h1 className="text-base font-bold text-accent text-center">⚔️ COMBATE ⚔️</h1>
+        </header>
+
+        <VersusHeader compact />
+
+        <div className="flex items-center justify-center gap-2 my-3">
+          {[0, 1, 2].map(index => {
+            const round = rounds[index]
+            const isPast = round !== undefined
+            const color = isPast
+              ? round!.winner === 'player' ? '#F5F340' : '#E20074'
+              : '#3B486E'
+            return (
+              <span
+                key={index}
+                className="w-3 h-3 rounded-full border"
+                style={{
+                  backgroundColor: isPast ? color : 'transparent',
+                  borderColor: color,
+                }}
+              />
+            )
+          })}
         </div>
 
-        <div className="flex gap-2 mb-4 justify-center">
-          {rounds.map((r, i) => (
-            <span key={i} className={`text-lg ${r.winner === 'player' ? 'text-nature' : r.winner === 'opponent' ? 'text-secondary' : 'text-gray-500'}`}>
-              {r.winner === 'player' ? '●' : r.winner === 'opponent' ? '●' : '○'}
-            </span>
-          ))}
-          {Array.from({ length: 3 - rounds.length }).map((_, i) => (
-            <span key={`empty-${i}`} className="text-lg text-gray-700">○</span>
-          ))}
+        <div className="flex flex-col items-center gap-1 mb-4">
+          <p className="text-3xl font-bold text-accent">{secondsLabel}</p>
+          <p className="text-tech text-[9px]">Ronda {currentRound + 1} · Tu pregunta</p>
         </div>
 
-        <p className="text-white text-sm mb-4 text-center leading-relaxed break-words">{question.text}</p>
+        <div className="w-full max-w-sm mx-auto p-3 border border-primary bg-surface mb-4" style={{ borderColor: '#4A5A8A' }}>
+          <p className="text-white text-xs text-center leading-relaxed break-words">{question.text}</p>
+        </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 w-full max-w-sm mx-auto">
           {question.options.map((opt, i) => {
             let btnClass = 'snes-blockquote p-3 cursor-pointer transition-all text-left'
             if (selectedAnswer !== null) {
@@ -256,14 +293,14 @@ export function BattlePage() {
     const lastRound = rounds[rounds.length - 1]
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-6 px-6">
-        <p className="text-gray-400 text-xs">Ronda {currentRound} resultado</p>
+        <p className="text-tech text-xs">Ronda {currentRound} resultado</p>
         <p className="text-4xl">
           {lastRound.winner === 'player' ? '🏆' : lastRound.winner === 'opponent' ? '💀' : '🤝'}
         </p>
         <p className="text-white font-bold text-lg">
           {lastRound.winner === 'player' ? '¡Ronda ganada!' : lastRound.winner === 'opponent' ? 'Ronda perdida' : 'Empate'}
         </p>
-        <div className="text-gray-400 text-xs flex flex-col gap-1 items-center">
+        <div className="text-tech text-xs flex flex-col gap-1 items-center">
           <span>Tú: {lastRound.playerCorrect ? '✓' : '✗'} ({(lastRound.playerTimeMs / 1000).toFixed(1)}s)</span>
           <span>Rival: {lastRound.opponentCorrect ? '✓' : '✗'} ({(lastRound.opponentTimeMs / 1000).toFixed(1)}s)</span>
         </div>
@@ -274,37 +311,44 @@ export function BattlePage() {
 
   // phase === 'final'
   const outcome = resolveBattle(rounds)
+  const reward = REWARDS[outcome === 'win' ? 'battle_win' : outcome === 'loss' ? 'battle_loss' : 'battle_draw']
+  const outcomeIcon = outcome === 'win' ? '👑' : outcome === 'loss' ? '💀' : '🤝'
+  const outcomeTitle = outcome === 'win' ? '¡VICTORIA!' : outcome === 'loss' ? 'DERROTA' : 'EMPATE'
+
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-6 px-6">
-      <p className="text-4xl">
-        {outcome === 'win' ? '🏆' : outcome === 'loss' ? '💀' : '🤝'}
-      </p>
-      <p className="text-white font-bold text-xl">
-        {outcome === 'win' ? '¡Victoria!' : outcome === 'loss' ? 'Derrota' : 'Empate'}
-      </p>
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-6 px-6 relative">
+      <header className="page-header w-full -mx-6 px-6 py-4 mb-2">
+        <h1 className="text-lg font-bold text-accent text-center">⚔️ COMBATE ⚔️</h1>
+      </header>
 
-      <div className="flex gap-4">
-        {rounds.map((r, i) => (
-          <div key={i} className="flex flex-col items-center gap-1">
-            <span className="text-gray-500 text-[10px]">R{i + 1}</span>
-            <span className={`text-lg ${r.winner === 'player' ? 'text-nature' : r.winner === 'opponent' ? 'text-secondary' : 'text-gray-500'}`}>
-              {r.winner === 'player' ? '✓' : r.winner === 'opponent' ? '✗' : '—'}
-            </span>
+      <VersusHeader compact />
+
+      <div className="absolute inset-0 bg-black/80 z-10 flex flex-col items-center justify-center gap-6 px-6">
+        <p className="text-6xl">{outcomeIcon}</p>
+        <p className="text-2xl font-bold" style={{ color: '#F5F340', textShadow: '3px 3px 0 #E20074' }}>
+          {outcomeTitle}
+        </p>
+
+        <div className="flex gap-8">
+          <div className="flex flex-col items-center gap-1">
+            <span className="text-2xl font-bold text-accent">+{reward.expertise}</span>
+            <span className="text-tech text-[9px]">Expertise</span>
           </div>
-        ))}
-      </div>
-
-      <div className="snes-blockquote p-4 w-full max-w-xs text-center">
-        <p className="text-accent text-xs mb-2">Recompensas</p>
-        <div className="flex gap-4 justify-center">
-          <span className="text-accent text-sm">⚡ +{outcome === 'win' ? 5 : outcome === 'draw' ? 3 : 2}</span>
-          <span className="text-energy text-sm">✨ +{outcome === 'win' ? 3 : outcome === 'draw' ? 2 : 1}</span>
+          <div className="flex flex-col items-center gap-1">
+            <span className="text-2xl font-bold text-secondary">+{reward.auraTech}</span>
+            <span className="text-tech text-[9px]">Aura Tech</span>
+          </div>
         </div>
-      </div>
 
-      <div className="flex gap-3 w-full max-w-xs">
-        <button onClick={() => navigate('/my-monster')} className="snes-button has-ocean-color flex-1">Mi Criatura</button>
-        <button onClick={() => navigate('/scan')} className="snes-button has-rose-color flex-1">Escanear</button>
+        {opponentData.email && (
+          <p className="text-tech text-[10px] text-center">
+            💛 <span className="text-white">{opponentName}</span> se ha añadido como contacto.
+          </p>
+        )}
+
+        <button onClick={() => navigate('/')} className="snes-button has-rose-color">
+          Volver a Inicio
+        </button>
       </div>
     </div>
   )

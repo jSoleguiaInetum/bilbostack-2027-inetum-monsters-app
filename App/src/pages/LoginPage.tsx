@@ -43,31 +43,56 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4 py-8">
       <div className="w-full max-w-sm">
-        <h1 className="text-3xl font-bold text-center mb-2"
-          style={{ background: 'linear-gradient(90deg, #232D4B, #E20074, #F5F340)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-          BilboStack 2027
-        </h1>
-        <p className="text-tech text-center text-sm mb-8">Tu criatura tech te espera</p>
+        <div className="flex flex-col items-center text-center mb-6">
+          <div className="relative mb-4">
+            <div
+              className="w-16 h-16 rounded-full bg-dark flex items-center justify-center text-3xl"
+              style={{ boxShadow: '0 0 24px 4px rgba(226, 0, 116, 0.55)' }}
+            >
+              👾
+            </div>
+          </div>
+          <h1
+            className="text-3xl font-bold leading-tight max-w-[300px] mx-auto"
+            style={{
+              color: '#F5F340',
+              textShadow: '3px 3px 0 #E20074',
+            }}
+          >
+            BILBOSTACK 2027
+          </h1>
+          <p className="text-tech text-sm mt-3">Tu monstruo tech te espera</p>
+        </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={e => setEmail(e.target.value)}
-            required
-            className="snes-input w-full"
-          />
-          <input
-            type="password"
-            placeholder="Contraseña"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            required
-            className="snes-input w-full"
-          />
+          <div>
+            <label htmlFor="login-email" className="sr-only">Email</label>
+            <input
+              id="login-email"
+              type="email"
+              placeholder="tu@email.com"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              required
+              autoComplete="email"
+              className="snes-input w-full"
+            />
+          </div>
+          <div>
+            <label htmlFor="login-password" className="sr-only">Contraseña</label>
+            <input
+              id="login-password"
+              type="password"
+              placeholder="contraseña"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              required
+              autoComplete="current-password"
+              className="snes-input w-full"
+            />
+          </div>
           {error && <p className="text-rose-color text-sm">{error}</p>}
           <button
             type="submit"
@@ -80,38 +105,46 @@ export function LoginPage() {
 
         <div className="flex items-center gap-3 my-6">
           <div className="flex-1 h-px bg-primary" />
-          <span className="text-gray-500 text-sm">o continúa con</span>
+          <span className="text-tech text-sm">o continúa con</span>
           <div className="flex-1 h-px bg-primary" />
         </div>
 
-        <div className="flex flex-col gap-3">
-          <button
-            type="button"
-            onClick={() => handleOAuth('google')}
-            disabled={loading}
-            className="snes-button has-ocean-color w-full"
-          >
-            🔵 Google
-          </button>
+        <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
             onClick={() => handleOAuth('linkedin')}
             disabled={loading}
-            className="snes-button has-turquoise-color w-full"
+            className="snes-button has-turquoise-color w-full text-xs"
           >
             🔗 LinkedIn
           </button>
+          <button
+            type="button"
+            onClick={() => handleOAuth('google')}
+            disabled={loading}
+            className="snes-button has-ember-color w-full text-xs"
+          >
+            📧 Gmail
+          </button>
         </div>
 
-        <p className="text-center text-gray-500 text-sm mt-6">
+        <p className="text-center text-tech text-sm mt-6">
           ¿No tienes cuenta?{' '}
           <Link to="/register" className="snes-link text-ocean-color">Regístrate</Link>
         </p>
 
-        <p className="text-center text-gray-500 text-sm mt-4">
+        <p className="text-center text-tech text-sm mt-3">
           <Link to="/dashboard" className="snes-link text-tech">Ver dashboard público</Link>
         </p>
       </div>
+
+      <footer className="mt-10 text-center px-4">
+        <p className="text-tech text-[10px] leading-relaxed">
+          ▸ Un proyecto para{' '}
+          <span className="text-accent">BilboStack 2027</span>{' '}
+          powered by <span className="text-accent">Inetum</span>.
+        </p>
+      </footer>
     </div>
   )
 }

@@ -24,8 +24,8 @@ function dashboard(overrides: Partial<PublicDashboard> = {}): PublicDashboard {
       totalAchievements: 65,
     },
     rankings: {
-      aura: [{ rank: 1, userId: 'bob', name: 'Bob', archetype: 'ux', score: 16 }],
-      expertise: [{ rank: 1, userId: 'alice', name: 'Alice', archetype: 'developer', score: 11 }],
+      aura: [{ rank: 1, userId: 'bob', name: 'Bob', email: 'bob@example.com', archetype: 'ux', score: 16 }],
+      expertise: [{ rank: 1, userId: 'alice', name: 'Alice', email: 'alice@example.com', archetype: 'developer', score: 11 }],
       contacts: [],
       wins: [],
     },

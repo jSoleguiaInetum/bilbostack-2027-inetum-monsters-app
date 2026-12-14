@@ -31,10 +31,10 @@ function ranking(overrides: Partial<Ranking> = {}): Ranking {
   return {
     category: 'aura',
     entries: [
-      { rank: 1, userId: 'bob', name: 'Bob', archetype: 'ux', score: 16 },
-      { rank: 2, userId: 'carla', name: 'Carla', archetype: 'qa', score: 6 },
+      { rank: 1, userId: 'bob', name: 'Bob', email: 'bob@example.com', archetype: 'ux', score: 16 },
+      { rank: 2, userId: 'carla', name: 'Carla', email: 'carla@example.com', archetype: 'qa', score: 6 },
     ],
-    currentUser: { rank: 3, userId: 'alice', name: 'Alice', archetype: 'developer', score: 5 },
+    currentUser: { rank: 3, userId: 'alice', name: 'Alice', email: 'alice@example.com', archetype: 'developer', score: 5 },
     ...overrides,
   }
 }
@@ -73,8 +73,8 @@ describe('RankingsPage', () => {
       .mockResolvedValueOnce(ranking())
       .mockResolvedValueOnce(ranking({
         category: 'expertise',
-        entries: [{ rank: 1, userId: 'alice', name: 'Alice', archetype: 'developer', score: 11 }],
-        currentUser: { rank: 1, userId: 'alice', name: 'Alice', archetype: 'developer', score: 11 },
+        entries: [{ rank: 1, userId: 'alice', name: 'Alice', email: 'alice@example.com', archetype: 'developer', score: 11 }],
+        currentUser: { rank: 1, userId: 'alice', name: 'Alice', email: 'alice@example.com', archetype: 'developer', score: 11 },
       }))
 
     render(<RankingsPage />)
@@ -85,7 +85,7 @@ describe('RankingsPage', () => {
     await waitFor(() => {
       expect(screen.getByRole('tab', { name: /Expertise/i }).getAttribute('aria-selected')).toBe('true')
     })
-    expect(await screen.findByText('TÚ')).toBeTruthy()
+    expect(await screen.findByText('(Tú)')).toBeTruthy()
     expect(mocks.getByCategory).toHaveBeenLastCalledWith('expertise', {
       limit: 20,
       currentUserId: 'alice',

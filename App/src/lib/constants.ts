@@ -28,3 +28,39 @@ export const ASSET_COUNTS = {
 
 export const ASSETS_BASE_PATH = '/monster-assets'
 export const OBJECTS_BASE_PATH = '/monster-assets/objects'
+
+/**
+ * Identidad textual determinista de la criatura (nombre, especie y epíteto).
+ * Se derivan del hash del email igual que las 7 capas SVG y la rareza, así que
+ * mismo email = mismo nombre/especie/epíteto, siempre.
+ *
+ * Los tres arrays se indexan con segmentos de 16 bits del SHA-256, salvo los
+ * epítetos, que usan un entero de 32 bits con `% length`: así la lista de
+ * epítetos se puede ampliar o recortar a posteriori sin sesgo de distribución
+ * y sin alterar nunca las capas, la rareza ni el nombre de la criatura.
+ */
+export const MONSTER_PREFIXES = [
+  'Byte', 'Octo', 'Pixel', 'Cyber', 'Nano', 'Cloud', 'Data', 'Hyper',
+  'Logic', 'Quantum', 'Bit', 'Core', 'Net', 'Proto', 'Hexa', 'Astro',
+] as const
+
+export const MONSTER_SUFFIXES = [
+  'Drake', 'Code', 'Wolf', 'Fox', 'Wyrm', 'Golem', 'Kraken', 'Bot',
+  'Rex', 'Sprite', 'Lynx', 'Hydra', 'Phantom', 'Claw', 'Spark', 'Toad',
+] as const
+
+export const MONSTER_SPECIES = [
+  'Dragón Digital', 'Cefalópodo Cuántico', 'Lobo Binario', 'Zorro Cibernético',
+  'Golem de Datos', 'Kraken del Kernel', 'Rex Recursivo', 'Sprite de Píxeles',
+  'Lince de Redes', 'Hidra Hex', 'Fantasma de la Nube', 'Garra de Código',
+  'Chispa de Silicio', 'Sapo de Terminal', 'Wyrm de Algoritmos', 'Titán de RAM',
+] as const
+
+export const MONSTER_EPITHETS = [
+  'con mal genio', 'con buen fondo', 'venerable', 'munchkin',
+  'del infierno', 'de peluche', 'de carreras', 'de alquiler',
+  'de élite', 'de sangre azul', 'del Jurásico', 'estrella de Bollywood',
+  'del espacio exterior', 'de las profundidades', 'de los mitos',
+  "de R'lyeh", 'de los siete mares', 'del mar Caribe',
+  'de la alta sociedad', 'de ultratumba', 'de leyenda', 'de verdad',
+] as const

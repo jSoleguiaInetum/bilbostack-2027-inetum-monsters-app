@@ -15,6 +15,7 @@ const DEFAULT_LIMIT = 20
 interface RankingCandidate {
   userId: string
   name: string
+  email: string
   archetype: RankingEntry['archetype']
   score: number
 }
@@ -49,6 +50,7 @@ async function getByCategory(
     return {
       userId: user.id,
       name: user.name,
+      email: user.email,
       archetype: user.archetype,
       score: scoreFor(category, metrics.expertise, metrics.auraTech, contacts.length, winCount),
     }

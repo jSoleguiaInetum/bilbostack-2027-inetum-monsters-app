@@ -26,42 +26,110 @@
 
 /* Dark theme overrides for SNES.CSS components */
 html, body {
-  background-color: var(--color-background, #0a0a14) !important;
+  background-color: var(--color-background, #1B223B) !important;
   color: #ffffff !important;
 }
 
+/*
+ * Prototipo anterior: inputs de SNES.CSS en fondo blanco con texto oscuro
+ * (login y registro). El marco pixelado lo aporta la propia .snes-input.
+ */
 .snes-input {
-  background-color: #131325 !important;
+  background-color: #FFFFFF !important;
 }
 .snes-input input,
 .snes-input textarea,
 .snes-input select {
-  color: #ffffff !important;
+  color: #1B223B !important;
 }
 .snes-input input::placeholder,
 .snes-input textarea::placeholder {
-  color: #6b7280 !important;
+  color: #525B6C !important;
 }
+
+/*
+ * Press Start 2P no tiene interletrado natural: los espacios en mayúsculas de
+ * SNES.CSS se colapsan visualmente (p. ej. "Entrar con Google"). Este ajuste
+ * separa las palabras sin tocar el layout.
+ */
+.snes-button {
+  word-spacing: 0.35em;
+}
+
 .snes-blockquote {
-  background-color: #131325 !important;
+  background-color: #232D4B !important;
   color: #ffffff !important;
 }
 .snes-blockquote.is-selected {
   background-color: #2B1840 !important;
-  border-color: #E20074 !important;
+  border-color: #FF2E93 !important;
+}
+
+/*
+ * Cabeceras de página: degradado navy → magenta + borde inferior magenta.
+ * Se aplica con la clase .page-header sobre <header>.
+ */
+.page-header {
+  background: linear-gradient(135deg, #1B223B 0%, #2B1840 55%, #E20074 100%) !important;
+  border-bottom: 2px solid #E20074 !important;
+}
+
+/*
+ * Badge rectangular "pixel" (rareza / arquetipo), con borde de 2px y
+ * mayúsculas, en lugar de la píldora redondeada anterior.
+ */
+.pixel-badge {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  border: 2px solid currentColor;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+}
+
+/*
+ * Accesibilidad: anillo de foco visible en todos los elementos interactivos.
+ */
+:focus-visible {
+  outline: 2px solid #F5F340 !important;
+  outline-offset: 2px;
+}
+
+/*
+ * Accesibilidad: respeta la preferencia de movimiento reducido del sistema.
+ * Desactiva animaciones infinitas (línea láser del escáner, rebotes, etc.).
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Línea láser del escáner QR (prototipo anterior). */
+@keyframes scanline {
+  0% { top: 8%; }
+  50% { top: 88%; }
+  100% { top: 8%; }
+}
+.scan-line {
+  animation: scanline 2.4s ease-in-out infinite;
 }
 
 @theme {
-  --color-primary: #232D4B;
+  --color-primary: #2F3C66;
   --color-secondary: #E20074;
   --color-accent: #F5F340;
-  --color-tech: #8BB9FE;
+  --color-tech: #94A3B8;
   --color-light: #FFF7B4;
   --color-dark: #2B1840;
   --color-nature: #4DBF61;
   --color-water: #00B5FF;
-  --color-crystal: #B8F5FF;
-  --color-energy: #D76CFF;
-  --color-surface: #131325;
-  --color-background: #0a0a14;
+  --color-crystal: #4DC9FF;
+  --color-energy: #C06CFF;
+  --color-surface: #232D4B;
+  --color-background: #1B223B;
 }

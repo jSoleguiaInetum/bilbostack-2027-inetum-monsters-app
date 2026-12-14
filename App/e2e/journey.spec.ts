@@ -327,17 +327,17 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
     )
 
     await page.goto('/login')
-    await expect(page.getByRole('heading', { name: 'BilboStack 2027', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'BILBOSTACK 2027', exact: true })).toBeVisible()
     await capture(
       page,
       '01-publico',
       '02-login',
       'Inicio de sesión',
-      'Pantalla de entrada con email/contraseña y acceso con Google o LinkedIn.',
+      'Pantalla de entrada con email/contraseña y acceso con Gmail o LinkedIn.',
     )
 
-    await page.getByPlaceholder('Email').fill(TEST_USER.email)
-    await page.getByPlaceholder('Contraseña').fill('bilbostack')
+    await page.getByPlaceholder('tu@email.com').fill(TEST_USER.email)
+    await page.getByPlaceholder('contraseña').fill('bilbostack')
     await capture(
       page,
       '01-publico',
@@ -387,8 +387,8 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
       'Developer seleccionado antes de crear la cuenta.',
     )
 
-    await page.getByRole('button', { name: 'Continuar' }).click()
-    await expect(page.getByRole('heading', { name: 'Hola, Nuevo Asistente' })).toBeVisible()
+    await page.getByRole('button', { name: 'Confirmar arquetipo' }).click()
+    await expect(page.getByRole('heading', { name: 'Nuevo Asistente' })).toBeVisible()
     await capture(
       page,
       '01-publico',
@@ -398,7 +398,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
     )
 
     await spaNavigate(page, '/achievements')
-    await expect(page.getByRole('heading', { name: 'Logros', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '🏆 Logros', exact: true })).toBeVisible()
     await expect(page.getByText('Progreso')).toBeVisible()
     await capture(
       page,
@@ -449,41 +449,55 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
     const page = await createSeededPage(browser, { withSession: true, camera: true })
 
     await page.goto('/')
-    await expect(page.getByRole('heading', { name: `Hola, ${TEST_USER.name}` })).toBeVisible()
+    await expect(page.getByRole('heading', { name: TEST_USER.name })).toBeVisible()
     await page.locator('img[src^="/monster-assets/"]').first().waitFor()
     await capture(
       page,
       '02-participante',
       '01-home',
       'Home',
-      'Resumen del jugador: criatura, arquetipo, métricas, próxima evolución, logros recientes y accesos rápidos.',
+      'Criatura del jugador con su nombre, especie, métricas y paneles de evolución, inventario, historial y contactos.',
     )
 
-    await page.getByRole('link', { name: /Mi Criatura/ }).click()
-    await expect(page.getByRole('heading', { name: 'Mi Criatura', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: /Evolución/ }).click()
+    await expect(page.getByText('Progreso de evolución')).toBeVisible()
     await page.locator('img[src^="/monster-assets/"]').first().waitFor()
     await capture(
       page,
       '02-participante',
       '02-mi-criatura',
-      'Mi Criatura',
-      'Ficha completa de la criatura con rareza, métricas, evolución y acciones.',
+      'Monstruo · evolución',
+      'Criatura con su nombre, especie y el panel de evolución desplegado.',
     )
 
     await page.getByRole('button', { name: 'Mi QR' }).click()
+    await expect(page.getByRole('heading', { name: '🔲 Mi Código QR', exact: true })).toBeVisible()
+    await page.locator('img[alt="Mi QR"]').first().waitFor()
+    await capture(
+      page,
+      '02-participante',
+      '03-mi-qr',
+      'Mi Código QR',
+      'QR personal con marco amarillo que otros asistentes escanean para combatir o añadirte.',
+    )
+
+    await page.locator('img[alt="Mi QR"]').first().click()
     await expect(page.getByText('Toca para cerrar')).toBeVisible()
     await capture(
       page,
       '02-participante',
       '03-mi-qr-pantalla-completa',
       'Mi QR a pantalla completa',
-      'QR personal mostrado a otros asistentes para intercambiar contactos.',
+      'QR ampliado para enseñarlo de cerca a otro asistente.',
       { full: false },
     )
     await page.locator('div.fixed.inset-0').click({ position: { x: 12, y: 12 } })
     await expect(page.getByText('Toca para cerrar')).toBeHidden()
 
-    await page.getByRole('button', { name: 'Compartir tarjeta' }).click()
+    await spaNavigate(page, '/')
+    await expect(page.getByRole('heading', { name: TEST_USER.name })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Tarjeta' }).click()
     const shareDialog = page.getByRole('dialog')
     await expect(shareDialog).toBeVisible()
     await expect(shareDialog.locator('canvas')).toBeVisible()
@@ -493,13 +507,13 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
       '02-participante',
       '04-compartir-tarjeta',
       'Compartir tarjeta',
-      'Vista previa del PNG vertical con el top-3 de rankings y botones de descarga y redes.',
+      'Vista previa de la tarjeta compartible con botones de descarga y redes.',
       { full: false },
     )
     await shareDialog.getByRole('button', { name: 'Cerrar' }).click()
     await expect(shareDialog).toBeHidden()
 
-    await page.getByRole('button', { name: 'Inventario' }).click()
+    await spaNavigate(page, '/inventory')
     await expect(page.getByRole('heading', { name: 'Inventario', exact: true })).toBeVisible()
     await expect(page.getByText('Teclado Mecánico', { exact: true })).toBeVisible()
     await capture(
@@ -523,7 +537,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
     )
 
     await spaNavigate(page, '/rankings')
-    await expect(page.getByRole('heading', { name: 'Rankings', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '📊 Rankings', exact: true })).toBeVisible()
     await page.locator('#rankings-panel li').first().waitFor()
     await capture(
       page,
@@ -564,7 +578,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
     )
 
     await spaNavigate(page, '/achievements')
-    await expect(page.getByRole('heading', { name: 'Logros', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '🏆 Logros', exact: true })).toBeVisible()
     await expect(page.getByText('Primer contacto', { exact: true })).toBeVisible()
     await capture(
       page,
@@ -601,8 +615,8 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
     )
 
     await page.getByRole('button', { name: /Grace Ops/ }).click()
-    await expect(page.getByRole('heading', { name: 'Jugador encontrado' })).toBeVisible()
-    await expect(page.getByText('Grace Ops', { exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Participante encontrado' })).toBeVisible()
+    await expect(page.getByText(/Grace Ops/)).toBeVisible()
     await capture(
       page,
       '02-participante',
@@ -612,9 +626,9 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
     )
 
     await spaNavigate(page, '/user/e2e-user-004')
-    await expect(page.getByRole('heading', { name: 'Jugador encontrado' })).toBeVisible()
-    await expect(page.getByText('Edsger PM', { exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Conectar' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Participante encontrado' })).toBeVisible()
+    await expect(page.getByText(/Edsger PM/)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Añadir contacto' })).toBeVisible()
     await capture(
       page,
       '02-participante',
@@ -623,8 +637,8 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
       'Otro asistente pendiente de añadir a contactos.',
     )
 
-    await page.getByRole('button', { name: 'Conectar' }).click()
-    await expect(page.getByRole('button', { name: '✓ Conectado' })).toBeVisible()
+    await page.getByRole('button', { name: 'Añadir contacto' }).click()
+    await expect(page.getByRole('button', { name: 'Añadido' })).toBeVisible()
     await settle(page, 800)
     await capture(
       page,
@@ -634,8 +648,8 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
       'Confirmación de contacto y recompensa de Aura Tech (con toast de logro si aplica).',
     )
 
-    await page.getByRole('button', { name: /Pelear/ }).click()
-    await expect(page.getByText('COMBATE', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: /Combatir/ }).click()
+    await expect(page.getByRole('heading', { name: /COMBATE/ })).toBeVisible()
     await settle(page, 500)
     await capture(
       page,
@@ -646,7 +660,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
     )
 
     await page.getByRole('button', { name: 'Empezar' }).click()
-    await expect(page.getByText(/Ronda 1\/3/)).toBeVisible()
+    await expect(page.getByText(/Ronda 1 · Tu pregunta/)).toBeVisible()
     await capture(
       page,
       '02-participante',
@@ -675,7 +689,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
     )
 
     await page.getByRole('button', { name: 'Siguiente ronda' }).click()
-    await expect(page.getByText(/Ronda 2\/3/)).toBeVisible()
+    await expect(page.getByText(/Ronda 2 · Tu pregunta/)).toBeVisible()
     await capture(
       page,
       '02-participante',
@@ -694,7 +708,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
     )
 
     await page.getByRole('button', { name: 'Siguiente ronda' }).click()
-    await expect(page.getByText(/Ronda 3\/3/)).toBeVisible()
+    await expect(page.getByText(/Ronda 3 · Tu pregunta/)).toBeVisible()
     await capture(
       page,
       '02-participante',
@@ -703,7 +717,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
       'Ronda decisiva del combate.',
     )
     await page.locator('button.snes-blockquote').first().click()
-    await expect(page.getByText(/^(¡Victoria!|Derrota|Empate)$/)).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByText(/¡VICTORIA!|DERROTA|EMPATE/)).toBeVisible({ timeout: 10_000 })
     await settle(page, 800)
     await capture(
       page,
@@ -714,7 +728,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
     )
 
     await spaNavigate(page, '/scan')
-    await expect(page.getByRole('heading', { name: 'Escanear QR', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '📷 Escanear QR', exact: true })).toBeVisible()
     // Espera a que la camara simulada arranque (o a que la app reporte el fallo).
     await expect
       .poll(
@@ -795,7 +809,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
     )
 
     await spaNavigate(page, '/')
-    await expect(page.getByRole('heading', { name: `Hola, ${TEST_USER.name}` })).toBeVisible()
+    await expect(page.getByRole('heading', { name: TEST_USER.name })).toBeVisible()
     await settle(page, 800)
     await capture(
       page,

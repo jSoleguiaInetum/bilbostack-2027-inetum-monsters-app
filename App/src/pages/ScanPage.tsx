@@ -57,18 +57,20 @@ export function ScanPage() {
   }
 
   return (
-    <div className="bg-background flex flex-col">
-      <header className="flex justify-between items-center px-6 py-4 border-b border-primary">
-        <h1 className="text-lg font-bold text-white">Escanear QR</h1>
+    <div className="bg-background flex flex-col min-h-screen">
+      <header className="page-header flex items-center justify-between px-6 py-4">
+        <h1 className="text-lg font-bold text-white">📷 Escanear QR</h1>
         <button
-          onClick={() => navigate('/my-monster')}
-          className="text-gray-500 hover:text-white text-sm transition-colors"
+          onClick={() => navigate('/')}
+          className="text-tech hover:text-white text-sm transition-colors"
         >
           ← Volver
         </button>
       </header>
 
-      <main className="flex-1 flex flex-col items-center justify-center px-6 py-8 gap-6">
+      <main className="flex-1 flex flex-col items-center justify-center px-6 py-6 gap-5">
+        <p className="text-tech text-sm">Apunta la cámara al código QR</p>
+
         {cameraError ? (
           <div className="text-center max-w-xs">
             <p className="text-4xl mb-4">📷</p>
@@ -103,8 +105,26 @@ export function ScanPage() {
           <p className="text-secondary text-sm text-center">{error}</p>
         )}
         {!error && !cameraError && cameraReady && !verifying && (
-          <p className="text-gray-500 text-sm animate-pulse">Buscando QR...</p>
+          <p className="text-tech text-sm animate-pulse">Buscando QR...</p>
         )}
+
+        <div className="w-full max-w-sm p-3 border border-primary bg-surface" style={{ borderColor: '#4A5A8A' }}>
+          <p className="text-[10px] font-bold text-white mb-2">Tipos de QR compatibles:</p>
+          <ul className="flex flex-col gap-2">
+            <li className="flex items-center gap-2 text-[9px] text-tech">
+              <span className="text-water">🔵</span> 👤 Persona → Combatir o Añadir contacto
+            </li>
+            <li className="flex items-center gap-2 text-[9px] text-tech">
+              <span className="text-water">🔵</span> 🎤 Charla → Check-in +Aura Tech
+            </li>
+            <li className="flex items-center gap-2 text-[9px] text-tech">
+              <span className="text-water">🔵</span> 🎁 Objeto → Añadir al inventario
+            </li>
+            <li className="flex items-center gap-2 text-[9px] text-tech">
+              <span className="text-water">🔵</span> 📍 Misión → Activar misión
+            </li>
+          </ul>
+        </div>
       </main>
     </div>
   )

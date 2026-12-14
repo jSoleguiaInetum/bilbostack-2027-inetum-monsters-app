@@ -3,7 +3,7 @@
 Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualizar al cerrar cada tarea, story o commit.**
 
 - `[ ]` pendiente · `[x]` hecho · `[!]` bloqueado · `[?]` a decidir
-- Última verificación: **recorrido completo 11/12/2026** (`npm run e2e:journey` verde, `tsc` y `oxlint` limpios, 55 capturas generadas en `documentacion/app-full-journey/`). Antes: **redeploy 10/12/2026** (commit `27de47a`): tarjeta compartible rediseñada (vertical 1080×1350, top-3 de rankings) + OG del server actualizado (sin "Base"/"LOGROS", iconos vectoriales, "powered by INETUM", top-3), 16 assets nuevos en el Worker, OG real PNG ~91 KB y suite de integración 13/13 contra la URL pública. Antes: **deploy 9/12/2026** (`https://bilbostack-2027.bilbostack-2027-server.workers.dev`, API + SPA en un Worker), carga 200 VUs 0 errores, R-02 p95 ~150 ms ✓ y R-03 p95 483 ms ✓.
+- Última verificación: **rediseño visual al prototipo anterior (14/12/2026)**: 14 capturas de `documentacion/prototipo-anterior/` analizadas y adaptadas (paleta navy `#1B223B`, cabeceras con degradado magenta, marcos `MonsterFrame`, badges rectangulares, nav de 4 tabs, home unificado con paneles, nombre/especie/epíteto deterministas del monstruo, tarjeta compartible cuadrada 1080×1080, escáner con láser, combate con overlay de victoria, logros en grid 2×2 y rankings con miniaturas). Verificación completa: `lint`/`tsc`/`npm test` verdes (190 tests), **E2E visual 96/96 en la matriz de 6 perfiles** y **recorrido completo verde** con 56 capturas regeneradas en `documentacion/app-full-journey/`. Falta solo el commit. Antes: **recorrido completo 11/12/2026** (`npm run e2e:journey` verde, `tsc` y `oxlint` limpios, 55 capturas). Antes: **redeploy 10/12/2026** (commit `27de47a`): tarjeta compartible vertical + OG del server actualizado (top-3, "powered by INETUM"), 16 assets nuevos en el Worker, OG real PNG ~91 KB y suite de integración 13/13 contra la URL pública. Antes: **deploy 9/12/2026** (`https://bilbostack-2027.bilbostack-2027-server.workers.dev`, API + SPA en un Worker), carga 200 VUs 0 errores, R-02 p95 ~150 ms ✓ y R-03 p95 483 ms ✓.
 
 - Detalle de dominio: `documentacion/CONTEXTO-PROYECTO.md`. Estado y reglas: `AGENTS.md`.
 
@@ -93,6 +93,21 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
 
 ## Fase 4 — Hardening y evento
 
+- [x] **Rediseño visual al prototipo anterior** (14/12/2026; a partir de `documentacion/prototipo-anterior/`)
+  - [x] Paleta y tema en `index.css`: fondo `#1B223B`, superficie `#232D4B`, inputs `.snes-input` en blanco, cabeceras `.page-header` con degradado magenta, badge rectangular `.pixel-badge`, `word-spacing` en `.snes-button`, foco visible y `prefers-reduced-motion`
+  - [x] Nombre/especie/epíteto deterministas de la criatura (`MONSTER_PREFIXES`/`SUFFIXES`/`SPECIES`/`EPITHETS` en `constants.ts` + `extractParams`); el epíteto usa 32 bits con `% length` para poder ampliar/recortar la lista sin sesgo
+  - [x] Componente `MonsterFrame` (marco cuadrado con borde coloreado y costura interior)
+  - [x] Nav inferior de 4 tabs (`Monstruo`/`Escanear`/`Logros`/`Rankings`) con `aria-current`
+  - [x] Home unificado (`HomePage`) con paneles desplegables Evolución/Inventario/Historial/Contactos y `MyMonsterPage` → redirige a `/`
+  - [x] Métricas con barras (`MetricsDisplay`), stepper de evolución (`EvolutionProgress`), selector de arquetipo en grid 2×2
+  - [x] Login/Registro, Mi QR, Escanear (láser + esquinas), Participante encontrado (botones en línea), Combate (overlay de victoria + "Volver a Inicio"), Logros (grid 2×2) y Rankings (pestañas en fila + miniaturas de criatura)
+  - [x] Tarjeta compartible rediseñada como en `5-tarjeta-compartible.png` (cuadrada 1080×1080, marco amarillo, degradado diagonal, nombre/especie + métricas)
+  - [x] `RankingEntry` con `email` (dominio, adaptadores `local`/`api` y server `rankings.ts`) para renderizar la miniatura real de cada criatura
+  - [x] Tests: 190 unitarios verdes + specs E2E actualizados (`visual.spec.ts`, `journey.spec.ts`); `lint`/`tsc` limpios
+  - [x] Ejecutar el E2E visual (`npm run e2e`): **96/96 en verde** en la matriz de 6 perfiles. Bugs de la iteración: tab "Victorias" desbordaba 2px en iPhone SE 320px (fixed con `max-[359px]:text-[8px]`) y el título del login cambió de nombre accesible (fixed en specs)
+  - [x] Regenerar el recorrido (`npm run e2e:journey`): verde, **56 capturas** del nuevo diseño en `documentacion/app-full-journey/`
+  - [x] `journey.spec.ts` excluido del `npm run e2e` (`testIgnore` en `playwright.config.ts`): corriendo en los 6 perfiles en paralelo provocaban carreras `rmSync ENOTEMPTY` sobre la carpeta de salida; el journey es exclusivo de su config dedicada (1 perfil, 1 worker)
+  - [x] Commiteado en dos partes: script `promote-admin` del server + rediseño completo (backend-agnóstico, con el cambio de contrato `RankingEntry.email` incluido)
 - [x] **PWA**
   - [x] `public/manifest.webmanifest` (instalable, español, iconos any + maskable, shortcuts a `/qr`, `/scan` y `/rankings`)
   - [x] `public/sw.js` (network-first para navegaciones con fallback `offline.html`, cache-first para assets, stale-while-revalidate para Google Fonts); registro solo en producción desde `main.tsx`
@@ -162,6 +177,7 @@ Lista viva de trabajo del proyecto. **Leer al inicio de cada sesión y actualiza
 - [x] Endpoints del contrato (§6): usuarios y roles, métricas y recompensas, contactos, combates, check-ins, charlas, logros (definiciones + desbloqueo), inventario y objetos, misiones, rankings, dashboards, feature flags y CRUD de QRs de admin
 - [x] 22 tests Deno (unitarios + integración contra Neon) del flujo completo
 - [x] `POST /qr/resolve` (lo consume el escáner en modo `api` para verificar la firma v2; los QR de persona v1 se validan contra la BD y devuelven datos frescos)
+- [x] Script `deno task promote-admin <email>` (`server/scripts/promote-admin.ts`): promociona a admin un usuario ya registrado en la BD de producción, idempotente y con mensaje claro si el email no existe. Verificado el 14/12/2026: `soleguia@gmail.com` (Josu) ya era administrador; no hubo que cambiar nada
 - [ ] OAuth (`POST /auth/oauth/:provider`) — hoy devuelve 501
 - [x] **Validar `App/src/data/api/` contra el backend real**
   - [x] Suite de integración `App/src/data/api/api-repositories.integration.test.ts`: 13 tests que ejercen los 14 repositorios (registro/login/cookie, endpoints públicos, métricas con bonus diverso, contactos, combates, check-ins, logros, misiones, rankings, dashboards, inventario, feature flags, CRUD de admin y normalización de errores 400/401/404/409/501)

@@ -7,8 +7,8 @@ interface RarityBadgeProps {
 export function RarityBadge({ rarity }: RarityBadgeProps) {
   return (
     <span
-      className="inline-block px-3 py-1 rounded-full text-xs font-bold"
-      style={{ backgroundColor: rarity.bgColor, color: rarity.color }}
+      className="pixel-badge text-[10px] font-bold"
+      style={{ color: rarity.color, backgroundColor: rarity.bgColor }}
     >
       {rarity.name}
     </span>

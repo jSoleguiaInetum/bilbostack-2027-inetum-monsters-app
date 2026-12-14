@@ -53,13 +53,18 @@ export function QRScanner({ onScan, onError, onReady }: QRScannerProps) {
   return (
     <div className="relative">
       <p className="text-tech text-sm text-center mb-3">Apunta al QR</p>
-      <div className="relative rounded-xl overflow-hidden border-2 border-primary">
+      <div className="relative overflow-hidden" style={{ border: '3px solid #F5F340', backgroundColor: '#0B0E1A' }}>
         <div id="qr-reader" style={{ width: '100%' }} />
-        {/* Esquinas de enfoque */}
-        <div className="absolute top-3 left-3 w-6 h-6 border-t-2 border-l-2 border-accent" />
-        <div className="absolute top-3 right-3 w-6 h-6 border-t-2 border-r-2 border-accent" />
-        <div className="absolute bottom-3 left-3 w-6 h-6 border-b-2 border-l-2 border-accent" />
-        <div className="absolute bottom-3 right-3 w-6 h-6 border-b-2 border-r-2 border-accent" />
+        {/* Esquinas de enfoque magenta */}
+        <div className="absolute top-2 left-2 w-6 h-6 border-t-2 border-l-2" style={{ borderColor: '#E20074' }} />
+        <div className="absolute top-2 right-2 w-6 h-6 border-t-2 border-r-2" style={{ borderColor: '#E20074' }} />
+        <div className="absolute bottom-2 left-2 w-6 h-6 border-b-2 border-l-2" style={{ borderColor: '#E20074' }} />
+        <div className="absolute bottom-2 right-2 w-6 h-6 border-b-2 border-r-2" style={{ borderColor: '#E20074' }} />
+        {/* Línea láser de escaneo */}
+        <div
+          className="scan-line absolute left-3 right-3 h-0.5 pointer-events-none"
+          style={{ backgroundColor: '#E20074', boxShadow: '0 0 8px 1px #E20074' }}
+        />
       </div>
     </div>
   )

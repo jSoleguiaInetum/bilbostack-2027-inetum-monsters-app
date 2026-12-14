@@ -12,6 +12,7 @@ export const RANKING_CATEGORIES: readonly RankingCategory[] = [
 export interface RankingCandidate {
   userId: string
   name: string
+  email: string
   archetype: string
   expertise: number
   auraTech: number
@@ -24,6 +25,7 @@ export interface RankingEntry {
   rank: number
   userId: string
   name: string
+  email: string
   archetype: string
   score: number
 }
@@ -37,6 +39,7 @@ export interface Ranking {
 interface CandidateRow {
   user_id: string
   name: string
+  email: string
   archetype: string
   expertise: number
   aura_tech: number
@@ -55,6 +58,7 @@ export async function loadRankingCandidates(): Promise<RankingCandidate[]> {
     SELECT
       u.id AS user_id,
       u.name,
+      u.email,
       u.archetype,
       COALESCE(m.expertise, 0)::int AS expertise,
       COALESCE(m.aura_tech, 0)::int AS aura_tech,
@@ -71,6 +75,7 @@ export async function loadRankingCandidates(): Promise<RankingCandidate[]> {
   return rows.map((row) => ({
     userId: row.user_id,
     name: row.name,
+    email: row.email,
     archetype: row.archetype,
     expertise: row.expertise,
     auraTech: row.aura_tech,
@@ -103,6 +108,7 @@ export function buildRanking(
     rank: index + 1,
     userId: candidate.userId,
     name: candidate.name,
+    email: candidate.email,
     archetype: candidate.archetype,
     score: scoreFor(category, candidate),
   }))

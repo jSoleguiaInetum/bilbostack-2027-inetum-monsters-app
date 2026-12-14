@@ -52,52 +52,52 @@ export function AchievementsPage() {
   const visibleAchievements = definitions.filter(a => !a.hidden || unlockedIds.has(a.id))
 
   return (
-    <div className="bg-background flex flex-col">
-      <header className="flex justify-between items-center px-6 py-4 border-b border-primary">
-        <h1 className="text-lg font-bold text-white">Logros</h1>
-        <span className="text-gray-500 text-sm">{unlockedIds.size}/{definitions.length}</span>
+    <div className="bg-background flex flex-col min-h-screen">
+      <header className="page-header px-6 py-4">
+        <h1 className="text-lg font-bold text-white">🏆 Logros</h1>
+        <p className="text-tech text-[9px] mt-1">{unlockedIds.size} / {definitions.length} desbloqueados</p>
       </header>
 
       <main className="flex-1 px-4 py-4">
-        <div className="flex flex-col gap-3">
+        <div className="grid grid-cols-2 gap-3">
           {visibleAchievements.map(achievement => {
             const isUnlocked = unlockedIds.has(achievement.id)
             return (
-              <div
+              <button
                 key={achievement.id}
-                className={`snes-blockquote p-3 flex items-center gap-3 transition-all ${isUnlocked ? 'is-selected' : 'opacity-50'}`}
+                type="button"
+                disabled={!isUnlocked}
+                onClick={() => isUnlocked && setShareAchievementId(achievement.id)}
+                aria-label={isUnlocked ? `Compartir ${achievement.name}` : `${achievement.name} (bloqueado)`}
+                className="flex flex-col items-center justify-center gap-2 p-3 min-h-32 text-center transition-all"
+                style={
+                  isUnlocked
+                    ? { backgroundColor: '#232D4B', border: '2px solid #F5F340' }
+                    : { backgroundColor: '#1E2742', border: '2px solid #3B486E', cursor: 'default' }
+                }
               >
-                <span className={`text-2xl ${isUnlocked ? '' : 'grayscale'}`}>
+                <span className={`text-3xl leading-none ${isUnlocked ? '' : 'grayscale'}`}>
                   {isUnlocked ? achievement.icon : '🔒'}
                 </span>
-                <div className="flex-1">
-                  <p className={`text-sm font-bold ${isUnlocked ? 'text-white' : 'text-gray-500'}`}>
-                    {achievement.name}
-                  </p>
-                  <p className={`text-[10px] ${isUnlocked ? 'text-tech' : 'text-gray-600'}`}>
-                    {achievement.description}
-                  </p>
-                </div>
-                {isUnlocked && (
-                  <button
-                    onClick={() => setShareAchievementId(achievement.id)}
-                    aria-label={`Compartir ${achievement.name}`}
-                    className="text-lg text-tech hover:text-white transition-colors"
-                  >
-                    📤
-                  </button>
+                <span className={`text-[10px] font-bold leading-relaxed ${isUnlocked ? 'text-white' : 'text-[#94A3B8]'}`}>
+                  {achievement.name}
+                </span>
+                {isUnlocked ? (
+                  <span className="text-accent text-[8px]">+2 Aura Tech</span>
+                ) : (
+                  <span className="text-[#525B6C] text-[8px] italic leading-relaxed">{achievement.description}</span>
                 )}
-              </div>
+              </button>
             )
           })}
         </div>
 
-        <div className="mt-6 snes-blockquote p-3 text-center">
-          <p className="text-gray-500 text-[10px] mb-2">Progreso</p>
-          <div className="flex gap-4 justify-center text-xs">
-            <span className="text-gray-400">👥 {context?.contactCount ?? 0} contactos</span>
-            <span className="text-gray-400">⚔️ {context?.battleCount ?? 0} combates</span>
-            <span className="text-gray-400">🏆 {context?.battleWins ?? 0} victorias</span>
+        <div className="mt-6 p-3 border border-primary bg-surface" style={{ borderColor: '#4A5A8A' }}>
+          <p className="text-tech text-[9px] mb-2 text-center">Progreso</p>
+          <div className="flex gap-4 justify-center text-[9px]">
+            <span className="text-tech">👥 {context?.contactCount ?? 0} contactos</span>
+            <span className="text-tech">⚔️ {context?.battleCount ?? 0} combates</span>
+            <span className="text-tech">🏆 {context?.battleWins ?? 0} victorias</span>
           </div>
         </div>
       </main>

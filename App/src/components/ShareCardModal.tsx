@@ -143,6 +143,19 @@ export function ShareCardModal({
     }
   }
 
+  async function handleShare() {
+    if (!model) return
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'BilboStack 2027', text: model.shareText, url: shareUrl })
+        return
+      } catch {
+        // El usuario canceló o el navegador no lo soportó; seguimos con el fallback.
+      }
+    }
+    if (links) window.open(links.linkedin, '_blank', 'noopener,noreferrer')
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4"
@@ -156,15 +169,20 @@ export function ShareCardModal({
         className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-lg border border-primary bg-surface p-4"
         onClick={event => event.stopPropagation()}
       >
-        <header className="mb-4 flex items-center justify-between gap-4">
+        <header
+          className="mb-4 flex items-center justify-between gap-4 px-4 py-3 -mx-4 -mt-4"
+          style={{ background: 'linear-gradient(135deg, #1B223B 0%, #2B1840 55%, #E20074 100%)', borderBottom: '2px solid #E20074' }}
+        >
           <div>
-            <h2 id="share-card-title" className="text-sm font-bold text-white">Compartir tarjeta</h2>
-            <p className="mt-2 text-[9px] text-gray-500">Vista previa 1080 × 1350 · PNG</p>
+            <h2 id="share-card-title" className="text-sm font-bold text-white">📤 Tarjeta compartible</h2>
+            <p className="mt-2 text-[9px] text-tech">Comparte tu monstruo en redes sociales</p>
           </div>
-          <button onClick={onClose} className="text-gray-500 hover:text-white text-xs">
+          <button onClick={onClose} className="text-tech hover:text-white text-xs">
             Cerrar
           </button>
         </header>
+
+        <p className="mb-3 text-[9px] text-tech">Vista previa 1080 × 1080 · PNG</p>
 
         {error ? (
           <div className="py-16 text-center">
@@ -185,20 +203,11 @@ export function ShareCardModal({
               <button onClick={handleDownload} className="snes-button has-sunshine-color col-span-2">
                 Descargar PNG
               </button>
-              <button
-                onClick={() => links && window.open(links.linkedin, '_blank', 'noopener,noreferrer')}
-                className="snes-button has-ocean-color"
-              >
-                LinkedIn
+              <button onClick={handleCopy} className="snes-button has-turquoise-color">
+                {copied ? '📋 ¡Copiado!' : '📋 Copiar link'}
               </button>
-              <button
-                onClick={() => links && window.open(links.twitter, '_blank', 'noopener,noreferrer')}
-                className="snes-button has-turquoise-color"
-              >
-                X / Twitter
-              </button>
-              <button onClick={handleCopy} className="snes-button has-nature-color col-span-2">
-                {copied ? 'Texto copiado' : 'Copiar texto'}
+              <button onClick={handleShare} className="snes-button has-rose-color">
+                🔗 Compartir
               </button>
             </div>
 

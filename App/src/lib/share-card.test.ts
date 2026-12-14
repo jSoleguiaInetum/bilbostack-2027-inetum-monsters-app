@@ -22,6 +22,10 @@ const params: MonsterParams = {
   pattern: 5,
   auraEffect: 6,
   rarity: { name: 'Épico', color: '#F5F340', bgColor: '#3a2800' },
+  monsterName: 'ByteDrake',
+  species: 'Dragón Digital',
+  epithet: "de R'lyeh",
+  fullSpecies: "Dragón Digital de R'lyeh",
 }
 
 const metrics: PlayerMetrics = { expertise: 12, auraTech: 8, history: [] }

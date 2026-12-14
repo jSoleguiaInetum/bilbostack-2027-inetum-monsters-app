@@ -497,6 +497,7 @@ describe('local rankings repository', () => {
       rank: 3,
       userId: 'bob',
       name: 'Bob',
+      email: 'bob@example.com',
       archetype: 'ux',
       score: 1,
     })

@@ -28,6 +28,11 @@ const SAFARI_DEVICES = [
 
 export default defineConfig({
   testDir: './e2e',
+  // El recorrido de capturas tiene config propia (`playwright.journey.config.ts`,
+  // `npm run e2e:journey`: 1 perfil, 1 worker). Correrlo aquí en la matriz de 6
+  // perfiles en paralelo provocaba carreras sobre `documentacion/app-full-journey`
+  // (rmSync ENOTEMPTY en Windows), así que queda excluido del `npm run e2e`.
+  testIgnore: 'journey.spec.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,

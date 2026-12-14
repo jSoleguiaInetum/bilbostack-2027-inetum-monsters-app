@@ -6,9 +6,9 @@ import type { PlayerMetrics } from './metrics'
 import type { Achievement } from './achievements'
 import type { RankingCategory } from './rankings'
 
-/** Tarjeta vertical 4:5 (1080×1350), formato apto para Instagram/LinkedIn. */
+/** Tarjeta cuadrada 1080×1080 estilo prototipo anterior. */
 export const SHARE_CARD_WIDTH = 1080
-export const SHARE_CARD_HEIGHT = 1350
+export const SHARE_CARD_HEIGHT = 1080
 export const SHARE_CARD_LAYERS = [
   'aura',
   'body',
@@ -53,6 +53,10 @@ export interface ShareCardModel {
   rarityName: string
   rarityColor: string
   rarityBgColor: string
+  /** Nombre propio determinista de la criatura, p. ej. `ByteDrake`. */
+  monsterName: string
+  /** Especie compuesta (`species` + `epithet`), p. ej. `Dragón Digital de R'lyeh`. */
+  fullSpecies: string
   /** Etiqueta de evolución; `null` en el estadio Base (no se muestra nada). */
   evolutionLabel: string | null
   expertise: number
@@ -77,6 +81,7 @@ function slugify(value: string): string {
 
 export function buildShareText(input: {
   userName: string
+  monsterName: string
   expertise: number
   auraTech: number
   achievementCount: number
@@ -86,7 +91,7 @@ export function buildShareText(input: {
     return `¡Desbloqueé "${input.featured.name}" en BilboStack 2027! ${input.featured.description} #BilboStack2027 #Inetum`
   }
 
-  return `¡Esta es mi criatura en BilboStack 2027! ⚡ ${input.expertise} Expertise · ✨ ${input.auraTech} Aura Tech · ${input.achievementCount} logros. #BilboStack2027 #Inetum`
+  return `¡Esta es mi criatura ${input.monsterName} en BilboStack 2027! ⚡ ${input.expertise} Expertise · ✨ ${input.auraTech} Aura Tech · ${input.achievementCount} logros. #BilboStack2027 #Inetum`
 }
 
 export function buildShareCardModel(input: ShareCardInput): ShareCardModel {
@@ -110,6 +115,8 @@ export function buildShareCardModel(input: ShareCardInput): ShareCardModel {
     rarityName: input.params.rarity.name,
     rarityColor: input.params.rarity.color,
     rarityBgColor: input.params.rarity.bgColor,
+    monsterName: input.params.monsterName,
+    fullSpecies: input.params.fullSpecies,
     evolutionLabel: evolution === 0 ? null : evolutionLabel,
     expertise: input.metrics.expertise,
     auraTech: input.metrics.auraTech,
@@ -119,6 +126,7 @@ export function buildShareCardModel(input: ShareCardInput): ShareCardModel {
     assets: getMonsterAssets(input.params, input.user.archetype, evolution),
     shareText: buildShareText({
       userName: input.user.name,
+      monsterName: input.params.monsterName,
       expertise: input.metrics.expertise,
       auraTech: input.metrics.auraTech,
       achievementCount: input.achievements.length,

@@ -440,6 +440,7 @@ export interface RankingEntryDto {
   rank: number
   userId: string
   name: string
+  email: string
   archetype: Archetype
   score: number
 }
@@ -455,6 +456,7 @@ function toRankingEntry(dto: RankingEntryDto): RankingEntry {
     rank: dto.rank,
     userId: dto.userId,
     name: dto.name,
+    email: dto.email,
     archetype: dto.archetype,
     score: dto.score,
   }

@@ -62,38 +62,58 @@ export function RegisterPage() {
           <>
             <p className="text-white text-xl font-bold text-center mb-6">Crea tu cuenta</p>
             <form onSubmit={handleStep1} className="flex flex-col gap-4">
-              <input
-                type="text"
-                placeholder="Nombre"
-                value={name}
-                onChange={e => setName(e.target.value)}
-                required
-                className="snes-input w-full"
-              />
-              <input
-                type="email"
-                placeholder="Email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                required
-                className="snes-input w-full"
-              />
-              <input
-                type="password"
-                placeholder="Contraseña (mínimo 6 caracteres)"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                required
-                className="snes-input w-full"
-              />
-              <input
-                type="password"
-                placeholder="Confirmar contraseña"
-                value={confirmPassword}
-                onChange={e => setConfirmPassword(e.target.value)}
-                required
-                className="snes-input w-full"
-              />
+              <div>
+                <label htmlFor="register-name" className="sr-only">Nombre</label>
+                <input
+                  id="register-name"
+                  type="text"
+                  placeholder="Nombre"
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  required
+                  autoComplete="name"
+                  className="snes-input w-full"
+                />
+              </div>
+              <div>
+                <label htmlFor="register-email" className="sr-only">Email</label>
+                <input
+                  id="register-email"
+                  type="email"
+                  placeholder="Email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                  className="snes-input w-full"
+                />
+              </div>
+              <div>
+                <label htmlFor="register-password" className="sr-only">Contraseña</label>
+                <input
+                  id="register-password"
+                  type="password"
+                  placeholder="Contraseña (mínimo 6 caracteres)"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  required
+                  autoComplete="new-password"
+                  className="snes-input w-full"
+                />
+              </div>
+              <div>
+                <label htmlFor="register-confirm" className="sr-only">Confirmar contraseña</label>
+                <input
+                  id="register-confirm"
+                  type="password"
+                  placeholder="Confirmar contraseña"
+                  value={confirmPassword}
+                  onChange={e => setConfirmPassword(e.target.value)}
+                  required
+                  autoComplete="new-password"
+                  className="snes-input w-full"
+                />
+              </div>
               {error && <p className="text-rose-color text-sm">{error}</p>}
               <button
                 type="submit"
@@ -115,7 +135,7 @@ export function RegisterPage() {
               disabled={!archetype || loading}
               className="snes-button has-nature-color w-full mt-6"
             >
-              {loading ? 'Creando...' : 'Continuar'}
+              {loading ? 'Creando...' : 'Confirmar arquetipo'}
             </button>
           </>
         )}

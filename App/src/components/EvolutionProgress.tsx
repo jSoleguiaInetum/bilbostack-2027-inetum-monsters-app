@@ -1,35 +1,74 @@
 import { getEvolutionStage, getNextEvolution, EVOLUTION_THRESHOLDS } from '../lib/evolution'
 import type { PlayerMetrics } from '../lib/metrics'
 
+/**
+ * Stepper de evolución del prototipo anterior: 3 nodos (Evolución I, II y III)
+ * con estado completado / objetivo / pendiente, más el progreso al siguiente.
+ */
 export function EvolutionProgress({ metrics }: { metrics: PlayerMetrics }) {
   const current = getEvolutionStage(metrics)
   const next = getNextEvolution(metrics)
-  const currentLabel = EVOLUTION_THRESHOLDS.find(t => t.stage === current)!.label
-
-  if (!next) {
-    return (
-      <div className="w-full max-w-xs text-center">
-        <p className="text-nature text-xs font-bold">🏆 {currentLabel}</p>
-        <p className="text-gray-500 text-[10px] mt-1">Evolución máxima alcanzada</p>
-      </div>
-    )
-  }
+  const total = metrics.expertise + metrics.auraTech
 
   return (
     <div className="w-full max-w-xs">
-      <div className="flex justify-between text-[10px] mb-1">
-        <span className="text-gray-400">{currentLabel}</span>
-        <span className="text-energy">{next.threshold.label}</span>
+      <div className="flex items-center justify-between gap-2">
+        {[1, 2, 3].map(stage => {
+          const completed = current >= stage
+          const isTarget = next?.threshold.stage === stage
+
+          if (completed) {
+            return (
+              <div key={stage} className="flex flex-col items-center gap-1 flex-1">
+                <div
+                  className="w-8 h-8 rounded-full border-2 flex items-center justify-center text-[10px] font-bold"
+                  style={{ borderColor: '#F5F340', backgroundColor: '#2B1840', color: '#F5F340' }}
+                >
+                  {stage}
+                </div>
+                <span className="text-[8px] text-[#94A3B8]">Evo {stage}</span>
+              </div>
+            )
+          }
+
+          if (isTarget) {
+            return (
+              <div key={stage} className="flex flex-col items-center gap-1 flex-1">
+                <div
+                  className="w-8 h-8 rounded-full border-2 border-dashed flex items-center justify-center text-[10px] font-bold"
+                  style={{ borderColor: '#E20074', color: '#E20074' }}
+                >
+                  {stage}
+                </div>
+                <span className="text-[8px] text-[#FF2E93]">Evo {stage}</span>
+              </div>
+            )
+          }
+
+          return (
+            <div key={stage} className="flex flex-col items-center gap-1 flex-1">
+              <div
+                className="w-8 h-8 rounded-full border-2 flex items-center justify-center text-[10px] font-bold"
+                style={{ borderColor: '#3B486E', color: '#525B6C' }}
+              >
+                {stage}
+              </div>
+              <span className="text-[8px] text-[#525B6C]">Evo {stage}</span>
+            </div>
+          )
+        })}
       </div>
-      <div className="w-full h-2 bg-surface rounded-full overflow-hidden border border-primary">
-        <div
-          className="h-full bg-gradient-to-r from-secondary to-accent rounded-full transition-all duration-500"
-          style={{ width: `${Math.round(next.progress * 100)}%` }}
-        />
-      </div>
-      <p className="text-gray-500 text-[10px] mt-1 text-center">
-        {metrics.expertise + metrics.auraTech} / {next.threshold.totalRequired}
-      </p>
+
+      {next ? (
+        <p className="text-[9px] text-[#94A3B8] text-center mt-2 leading-relaxed">
+          Siguiente: <span className="text-accent">{next.threshold.label}</span>{' '}
+          ({total}/{next.threshold.totalRequired})
+        </p>
+      ) : (
+        <p className="text-[9px] text-nature text-center mt-2 leading-relaxed">
+          {EVOLUTION_THRESHOLDS.find(t => t.stage === current)?.label ?? 'Base'} · Evolución máxima
+        </p>
+      )}
     </div>
   )
 }

@@ -1,5 +1,13 @@
 import { sha256 } from '../lib/crypto'
-import { RARITIES, ASSET_COUNTS, ASSETS_BASE_PATH } from '../lib/constants'
+import {
+  RARITIES,
+  ASSET_COUNTS,
+  ASSETS_BASE_PATH,
+  MONSTER_PREFIXES,
+  MONSTER_SUFFIXES,
+  MONSTER_SPECIES,
+  MONSTER_EPITHETS,
+} from '../lib/constants'
 import type { Archetype, MonsterParams, MonsterAssets, Rarity, Evolution } from './types'
 
 function hexToInt(hex: string, start: number, length: number): number {
@@ -21,6 +29,11 @@ function getRarity(hash: string): Rarity {
 }
 
 export function extractParams(hash: string): MonsterParams {
+  const prefix = MONSTER_PREFIXES[hexToInt(hash, 28, 4) % MONSTER_PREFIXES.length]
+  const suffix = MONSTER_SUFFIXES[hexToInt(hash, 32, 4) % MONSTER_SUFFIXES.length]
+  const species = MONSTER_SPECIES[hexToInt(hash, 36, 4) % MONSTER_SPECIES.length]
+  const epithet = MONSTER_EPITHETS[hexToInt(hash, 40, 8) % MONSTER_EPITHETS.length]
+
   return {
     bodyShape:  (hexToInt(hash, 0, 4) % ASSET_COUNTS.bodies) + 1,
     eyesType:   (hexToInt(hash, 12, 2) % ASSET_COUNTS.eyes) + 1,
@@ -29,6 +42,10 @@ export function extractParams(hash: string): MonsterParams {
     pattern:    (hexToInt(hash, 18, 2) % ASSET_COUNTS.patterns) + 1,
     auraEffect: (hexToInt(hash, 20, 2) % ASSET_COUNTS.auras) + 1,
     rarity:     getRarity(hash),
+    monsterName: `${prefix}${suffix}`,
+    species,
+    epithet,
+    fullSpecies: `${species} ${epithet}`,
   }
 }
 

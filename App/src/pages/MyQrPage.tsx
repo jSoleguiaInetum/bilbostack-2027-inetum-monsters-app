@@ -19,26 +19,38 @@ export function MyQrPage() {
 
   return (
     <div className="bg-background flex flex-col">
-      <header className="flex justify-between items-center px-6 py-4 border-b border-primary">
-        <h1 className="text-lg font-bold text-white">Mi QR</h1>
-        <Link to="/" className="text-gray-500 hover:text-white text-sm transition-colors">
+      <header className="page-header flex items-center justify-between px-6 py-4">
+        <h1 className="text-lg font-bold text-white">🔲 Mi Código QR</h1>
+        <Link to="/" className="text-tech hover:text-white text-sm transition-colors">
           Inicio
         </Link>
       </header>
 
       <main className="flex flex-1 flex-col items-center gap-5 px-6 py-8">
-        <div className="text-center">
+        <p className="text-tech text-sm">Muestra este código para interactuar</p>
+
+        <div className="p-2" style={{ border: '3px solid #F5F340', backgroundColor: '#FFFFFF' }}>
+          <QRDisplay payload={payload} size={Math.min(260, window.innerWidth - 120)} />
+        </div>
+
+        <div className="text-center flex flex-col items-center gap-2">
           <p className="text-lg font-bold text-white">{user.name}</p>
-          <p className="text-tech text-sm">{archetypeInfo?.icon} {archetypeInfo?.name}</p>
+          <span className="pixel-badge text-[9px] font-bold" style={{ color: '#4DC9FF' }}>
+            {archetypeInfo?.name ?? user.archetype}
+          </span>
         </div>
 
-        <div className="bg-white p-3 rounded-xl">
-          <QRDisplay payload={payload} size={Math.min(300, window.innerWidth - 96)} />
+        <div className="w-full max-w-xs p-3 border border-primary bg-surface" style={{ borderColor: '#4A5A8A' }}>
+          <p className="text-[10px] font-bold text-white mb-2">Al escanear tu QR, pueden:</p>
+          <ul className="flex flex-col gap-2">
+            <li className="flex items-center gap-2 text-[9px] text-tech">
+              <span className="text-secondary">🔴</span> ⚔️ Retarte a un combate
+            </li>
+            <li className="flex items-center gap-2 text-[9px] text-tech">
+              <span className="text-secondary">🔴</span> 🤝 Añadirte como contacto
+            </li>
+          </ul>
         </div>
-
-        <p className="text-gray-500 text-[10px] text-center max-w-xs">
-          Mostrá este código para que otros asistentes sumen tu criatura a sus contactos.
-        </p>
       </main>
     </div>
   )

@@ -1,56 +1,83 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
+import { isAdminRole } from '../auth/roles'
 import { useMetrics } from '../lib/MetricsProvider'
 import { useFeatureFlags } from '../lib/FeatureFlagsProvider'
 import { useRepositories } from '../data/DataProvider'
 import { MonsterCard } from '../monster/MonsterCard'
+import { MonsterFrame } from '../components/MonsterFrame'
 import { MonsterSkeleton } from '../components/MonsterSkeleton'
 import { MetricsDisplay } from '../components/MetricsDisplay'
 import { EvolutionProgress } from '../components/EvolutionProgress'
 import { RarityBadge } from '../monster/RarityBadge'
+import { ShareCardModal } from '../components/ShareCardModal'
 import { generateMonster } from '../monster/generator'
 import { getEvolutionStage } from '../lib/evolution'
 import { ARCHETYPES } from '../lib/constants'
-import type { Achievement } from '../lib/achievements'
 import type { MonsterParams } from '../monster/types'
+import type { Contact } from '../lib/contacts'
+import type { GameObject, UserObject } from '../lib/objects'
+import type { MetricsEntry } from '../lib/metrics'
 
-interface RecentAchievement {
-  id: string
-  name: string
-  icon: string
-  unlockedAt: string
-}
+type Panel = 'evolution' | 'inventory' | 'history' | 'contacts' | null
 
-interface HomeAction {
-  path: string
+interface HistoryRow {
   icon: string
   label: string
+  time: string
 }
 
-function formatUnlockedAt(value: string): string {
+const ACTION_META: Record<string, { icon: string; label: string }> = {
+  register: { icon: '🥚', label: 'Nacimiento' },
+  contact_add: { icon: '🤝', label: 'Nuevo contacto' },
+  contact_diverse: { icon: '🎭', label: 'Contacto de otro arquetipo' },
+  battle_win: { icon: '⚔️', label: 'Victoria en combate' },
+  battle_loss: { icon: '💀', label: 'Derrota en combate' },
+  battle_draw: { icon: '🤝', label: 'Empate en combate' },
+  talk_checkin: { icon: '🎤', label: 'Check-in de charla' },
+  achievement: { icon: '🏅', label: 'Logro desbloqueado' },
+  question_correct: { icon: '✅', label: 'Respuesta correcta' },
+  question_wrong: { icon: '❌', label: 'Respuesta incorrecta' },
+  mission_complete: { icon: '🎯', label: 'Misión completada' },
+}
+
+function formatTime(value: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+  return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+}
+
+function buildHistory(userCreatedAt: string, history: MetricsEntry[]): HistoryRow[] {
+  const rows: HistoryRow[] = [
+    { icon: '🥚', label: 'Nacimiento', time: formatTime(userCreatedAt) },
+  ]
+  for (const entry of history) {
+    const meta = ACTION_META[entry.action] ?? { icon: '📌', label: entry.action }
+    rows.push({ icon: meta.icon, label: meta.label, time: formatTime(entry.timestamp) })
+  }
+  return rows.slice(-12).reverse()
 }
 
 export function HomePage() {
-  const { user } = useAuth()
+  const { user, signOut } = useAuth()
   const { metrics } = useMetrics()
   const { isEnabled } = useFeatureFlags()
-  const { achievements } = useRepositories()
+  const { contacts: contactsRepository, inventory } = useRepositories()
+  const navigate = useNavigate()
+
   const [params, setParams] = useState<MonsterParams | null>(null)
-  const [recentAchievements, setRecentAchievements] = useState<RecentAchievement[]>([])
-  const [achievementsLoaded, setAchievementsLoaded] = useState(false)
+  const [contacts, setContacts] = useState<Contact[]>([])
+  const [objects, setObjects] = useState<{ owned: UserObject; definition: GameObject }[]>([])
+  const [panel, setPanel] = useState<Panel>(null)
+  const [shareOpen, setShareOpen] = useState(false)
 
   useEffect(() => {
     if (!user) return
-
     let active = true
     generateMonster(user.email).then(({ params }) => {
       if (active) setParams(params)
     })
-
     return () => {
       active = false
     }
@@ -58,140 +85,233 @@ export function HomePage() {
 
   useEffect(() => {
     if (!user) return
-
     let active = true
-    setAchievementsLoaded(false)
-    Promise.all([
-      achievements.listDefinitions(),
-      achievements.listUnlocked(user.id),
-    ]).then(([definitions, unlocked]) => {
-      if (!active) return
-
-      const definitionsById = new Map<string, Achievement>(
-        definitions.map(achievement => [achievement.id, achievement]),
-      )
-      const recent = [...unlocked]
-        .sort((a, b) => b.unlockedAt.localeCompare(a.unlockedAt))
-        .slice(0, 3)
-        .flatMap((entry) => {
-          const definition = definitionsById.get(entry.id)
-          if (!definition) return []
-          return [{
-            id: definition.id,
-            name: definition.name,
-            icon: definition.icon,
-            unlockedAt: entry.unlockedAt,
-          }]
-        })
-
-      setRecentAchievements(recent)
-      setAchievementsLoaded(true)
+    contactsRepository.list(user.id).then((list) => {
+      if (active) setContacts(list)
     }).catch(() => {
-      if (!active) return
-      setRecentAchievements([])
-      setAchievementsLoaded(true)
+      if (active) setContacts([])
     })
-
     return () => {
       active = false
     }
-  }, [user, achievements])
+  }, [user, contactsRepository])
+
+  useEffect(() => {
+    if (!user || !isEnabled('inventory')) return
+    let active = true
+    Promise.all([
+      inventory.listDefinitions(),
+      inventory.listOwned(user.id),
+    ]).then(([definitions, owned]) => {
+      if (!active) return
+      const byId = new Map(definitions.map(object => [object.id, object]))
+      setObjects(owned
+        .map(item => {
+          const definition = byId.get(item.objectId)
+          return definition ? { owned: item, definition } : null
+        })
+        .filter((entry): entry is { owned: UserObject; definition: GameObject } => entry !== null))
+    }).catch(() => {
+      if (active) setObjects([])
+    })
+    return () => {
+      active = false
+    }
+  }, [user, isEnabled, inventory])
 
   if (!user) return null
 
   const archetypeInfo = ARCHETYPES.find(archetype => archetype.key === user.archetype)
   const evolution = getEvolutionStage(metrics)
+  const evoLabel = `Evo ${evolution}/3`
+  const historyRows = buildHistory(user.createdAt, metrics.history)
 
-  const actions: HomeAction[] = [
-    { path: '/my-monster', icon: '🐾', label: 'Mi Criatura' },
-    { path: '/qr', icon: '📱', label: 'Mi QR' },
-    { path: '/scan', icon: '📷', label: 'Escanear QR' },
-    { path: '/contacts', icon: '🤝', label: 'Contactos' },
-    { path: '/achievements', icon: '🏅', label: 'Logros' },
+  const cards: Array<{ key: Panel; icon: string; label: string; value: string }> = [
+    { key: 'evolution', icon: '🧬', label: 'Evolución', value: evoLabel },
+    { key: 'inventory', icon: '🎒', label: 'Inventario', value: `${objects.length} objetos` },
+    { key: 'history', icon: '📜', label: 'Historial', value: `${historyRows.length} eventos` },
+    { key: 'contacts', icon: '🤝', label: 'Contactos', value: `${contacts.length}` },
   ]
-  if (isEnabled('inventory')) {
-    actions.push({ path: '/inventory', icon: '🎒', label: 'Inventario' })
-  }
-  actions.push({ path: '/rankings', icon: '🏆', label: 'Rankings' })
-  if (isEnabled('missions')) {
-    actions.push({ path: '/missions', icon: '🎯', label: 'Misiones' })
+
+  function togglePanel(key: Panel) {
+    setPanel(current => (current === key ? null : key))
   }
 
   return (
     <div className="bg-background flex flex-col">
-      <header className="px-5 py-4 border-b border-primary">
-        <p className="text-tech text-[10px]">BilboStack 2027</p>
-        <h1 className="text-lg font-bold text-white">Hola, {user.name}</h1>
+      <header className="page-header flex items-start justify-between gap-3 px-5 py-4">
+        <div className="min-w-0">
+          <p className="text-tech text-[9px]">Bienvenid@</p>
+          <h1 className="text-lg font-bold text-white truncate">{user.name}</h1>
+        </div>
+        <div className="flex flex-col items-end gap-2">
+          <span className="pixel-badge text-[9px] font-bold" style={{ color: '#4DC9FF' }}>
+            {archetypeInfo?.name ?? user.archetype}
+          </span>
+          <div className="flex items-center gap-3">
+            {isAdminRole(user.role) && (
+              <Link to="/admin" className="text-tech hover:text-white text-[9px] transition-colors">
+                Admin
+              </Link>
+            )}
+            <button
+              onClick={() => signOut().then(() => navigate('/login'))}
+              className="text-tech hover:text-white text-[9px] transition-colors"
+            >
+              Salir
+            </button>
+          </div>
+        </div>
       </header>
 
-      <main className="flex flex-col gap-5 px-4 py-5">
-        <section className="snes-blockquote p-4 flex flex-col items-center gap-4 sm:flex-row sm:items-center">
-          {params ? (
-            <MonsterCard params={params} archetype={user.archetype} evolution={evolution} size={150} />
-          ) : (
-            <MonsterSkeleton size={150} />
-          )}
-          <div className="flex flex-col items-center gap-2 text-center sm:items-start sm:text-left">
-            <p className="text-xl font-bold text-white">{user.name}</p>
-            <p className="text-tech text-sm">{archetypeInfo?.icon} {archetypeInfo?.name}</p>
+      <main className="flex flex-col items-center gap-5 px-4 py-5">
+        <section className="flex flex-col items-center gap-3 text-center">
+          <MonsterFrame borderColor="#F5F340" size={200}>
+            {params ? (
+              <MonsterCard params={params} archetype={user.archetype} evolution={evolution} size={164} />
+            ) : (
+              <MonsterSkeleton size={164} />
+            )}
+          </MonsterFrame>
+
+          <div className="flex flex-col items-center gap-1">
+            <p className="text-xl font-bold text-white">{params?.monsterName ?? '…'}</p>
+            <p className="text-tech text-[10px]">{params?.fullSpecies ?? '…'}</p>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap justify-center">
             {params && <RarityBadge rarity={params.rarity} />}
-            <MetricsDisplay metrics={metrics} />
+            <span className="text-accent text-[10px] font-bold">{evoLabel}</span>
+            <button
+              onClick={() => setShareOpen(true)}
+              className="text-tech hover:text-white text-[10px] transition-colors"
+            >
+              📤 Tarjeta
+            </button>
           </div>
         </section>
 
-        <div className="flex justify-center">
-          <EvolutionProgress metrics={metrics} />
-        </div>
+        <button
+          onClick={() => navigate('/qr')}
+          className="snes-button has-turquoise-color w-full max-w-xs"
+        >
+          🔲 Mi QR
+        </button>
 
-        <section aria-labelledby="recent-achievements-title">
-          <div className="flex items-center justify-between mb-2">
-            <h2 id="recent-achievements-title" className="text-sm font-bold text-white">Logros recientes</h2>
-            <Link to="/achievements" className="snes-link text-tech text-[10px]">Ver todos</Link>
-          </div>
+        <MetricsDisplay metrics={metrics} />
 
-          {recentAchievements.length > 0 ? (
-            <div className="flex flex-col gap-2">
-              {recentAchievements.map(achievement => (
-                <div
-                  key={achievement.id}
-                  data-testid="recent-achievement"
-                  className="snes-blockquote p-3 flex items-center gap-3"
-                >
-                  <span className="text-xl" aria-hidden="true">{achievement.icon}</span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-white">{achievement.name}</p>
-                    <p className="text-gray-500 text-[10px]">{formatUnlockedAt(achievement.unlockedAt)}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="snes-blockquote p-4 text-center">
-              <p className="text-gray-500 text-[10px]">
-                {achievementsLoaded
-                  ? 'Todavía no desbloqueaste logros. ¡Empezá escaneando un QR!'
-                  : 'Cargando logros...'}
-              </p>
-            </div>
-          )}
-        </section>
-
-        <section aria-labelledby="quick-actions-title">
-          <h2 id="quick-actions-title" className="text-sm font-bold text-white mb-2">Acciones rápidas</h2>
-          <div className="grid grid-cols-2 gap-3">
-            {actions.map(action => (
-              <Link
-                key={action.path}
-                to={action.path}
-                className="snes-blockquote flex items-center gap-3 p-3 min-h-16 no-underline hover:border-secondary transition-colors"
+        <section aria-label="Paneles de la criatura" className="w-full max-w-xs grid grid-cols-2 gap-3">
+          {cards.map(card => {
+            const isOpen = panel === card.key
+            return (
+              <button
+                key={card.key}
+                type="button"
+                onClick={() => togglePanel(card.key)}
+                aria-expanded={isOpen}
+                aria-controls={`panel-${card.key}`}
+                className={[
+                  'snes-blockquote flex flex-col items-center gap-2 p-3 min-h-20 cursor-pointer transition-all',
+                  isOpen ? 'is-selected' : '',
+                ].join(' ')}
               >
-                <span className="text-2xl" aria-hidden="true">{action.icon}</span>
-                <span className="text-[10px] font-bold text-white">{action.label}</span>
-              </Link>
-            ))}
-          </div>
+                <span className="text-2xl leading-none">{card.icon}</span>
+                <span className="text-[9px] font-bold text-white">{card.label}</span>
+                <span className="text-[9px] text-accent">{card.value}</span>
+              </button>
+            )
+          })}
         </section>
+
+        {panel === 'evolution' && (
+          <section id="panel-evolution" className="w-full max-w-xs snes-blockquote p-4">
+            <h2 className="text-[10px] font-bold text-white mb-3">Progreso de evolución</h2>
+            <EvolutionProgress metrics={metrics} />
+          </section>
+        )}
+
+        {panel === 'inventory' && (
+          <section id="panel-inventory" className="w-full max-w-xs snes-blockquote p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-[10px] font-bold text-white">Inventario</h2>
+              {isEnabled('inventory') && (
+                <Link to="/inventory" className="text-tech text-[9px]">Ver todo</Link>
+              )}
+            </div>
+            {isEnabled('inventory') ? (
+              objects.length > 0 ? (
+                <ul className="flex flex-col gap-2">
+                  {objects.slice(0, 4).map(({ definition }) => (
+                    <li key={definition.id} className="flex items-center gap-2">
+                      <img src={definition.iconUrl} alt="" className="w-8 h-8 shrink-0" />
+                      <span className="text-[10px] text-white truncate">{definition.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-tech text-[9px]">Todavía no obtuviste objetos.</p>
+              )
+            ) : (
+              <p className="text-tech text-[9px]">El inventario está desactivado.</p>
+            )}
+          </section>
+        )}
+
+        {panel === 'history' && (
+          <section id="panel-history" className="w-full max-w-xs snes-blockquote p-4">
+            <h2 className="text-[10px] font-bold text-white mb-3">Historial</h2>
+            {historyRows.length > 0 ? (
+              <ol className="flex flex-col gap-2">
+                {historyRows.map((row, index) => (
+                  <li key={index} className="flex items-center gap-2">
+                    <span className="text-base leading-none">{row.icon}</span>
+                    <span className="flex-1 text-[9px] text-white">{row.label}</span>
+                    <span className="text-[8px] text-tech">{row.time}</span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="text-tech text-[9px]">Sin actividad todavía.</p>
+            )}
+          </section>
+        )}
+
+        {panel === 'contacts' && (
+          <section id="panel-contacts" className="w-full max-w-xs snes-blockquote p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-[10px] font-bold text-white">Contactos</h2>
+              <Link to="/contacts" className="text-tech text-[9px]">Ver todos</Link>
+            </div>
+            {contacts.length > 0 ? (
+              <ul className="flex flex-col gap-2">
+                {contacts.slice(0, 4).map(contact => (
+                  <li key={contact.userId} className="flex items-center gap-2">
+                    <span className="text-base leading-none">🤝</span>
+                    <span className="flex-1 text-[9px] text-white truncate">{contact.name}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-tech text-[9px]">Escanea un QR para añadir contactos.</p>
+            )}
+            {isEnabled('missions') && (
+              <Link
+                to="/missions"
+                className="snes-button has-phantom-color w-full mt-3 text-[10px]"
+              >
+                🎯 Misiones
+              </Link>
+            )}
+          </section>
+        )}
       </main>
+
+      <ShareCardModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        user={user}
+        metrics={metrics}
+      />
     </div>
   )
 }

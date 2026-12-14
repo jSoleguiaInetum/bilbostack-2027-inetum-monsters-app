@@ -5,6 +5,52 @@ interface MetricsDisplayProps {
   compact?: boolean
 }
 
+/** Tope visual de las barras: con 30 la barra se llena por completo. */
+const BAR_MAX = 30
+
+function barWidth(value: number): number {
+  return Math.max(0, Math.min(100, Math.round((value / BAR_MAX) * 100)))
+}
+
+function MetricBar({
+  icon,
+  label,
+  value,
+  barColor,
+}: {
+  icon: string
+  label: string
+  value: number
+  barColor: string
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] font-bold text-white">
+          {icon} {label}
+        </span>
+        <span className="text-[12px] font-bold text-accent">{value}</span>
+      </div>
+      <div
+        className="h-3 w-full overflow-hidden border border-primary bg-background"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={BAR_MAX}
+        aria-valuenow={value}
+        aria-label={label}
+      >
+        <div
+          className="h-full transition-all duration-500"
+          style={{
+            width: `${barWidth(value)}%`,
+            background: barColor,
+          }}
+        />
+      </div>
+    </div>
+  )
+}
+
 export function MetricsDisplay({ metrics, compact }: MetricsDisplayProps) {
   if (compact) {
     return (
@@ -16,16 +62,10 @@ export function MetricsDisplay({ metrics, compact }: MetricsDisplayProps) {
   }
 
   return (
-    <div className="flex gap-6 justify-center">
-      <div className="flex flex-col items-center gap-1">
-        <span className="text-2xl">⚡</span>
-        <span className="text-accent font-bold text-sm">{metrics.expertise}</span>
-        <span className="text-gray-500 text-[10px]">Expertise</span>
-      </div>
-      <div className="flex flex-col items-center gap-1">
-        <span className="text-2xl">✨</span>
-        <span className="text-energy font-bold text-sm">{metrics.auraTech}</span>
-        <span className="text-gray-500 text-[10px]">Aura Tech</span>
+    <div className="w-full max-w-xs p-3 border border-primary bg-surface" style={{ borderColor: '#4A5A8A' }}>
+      <div className="flex flex-col gap-3">
+        <MetricBar icon="⚡" label="EXPERTISE" value={metrics.expertise} barColor="#00B5FF" />
+        <MetricBar icon="✨" label="AURA TECH" value={metrics.auraTech} barColor="#E20074" />
       </div>
     </div>
   )

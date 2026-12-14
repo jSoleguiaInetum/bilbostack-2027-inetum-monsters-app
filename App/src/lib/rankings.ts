@@ -6,6 +6,7 @@ export interface RankingEntry {
   rank: number
   userId: string
   name: string
+  email: string
   archetype: Archetype
   score: number
 }
