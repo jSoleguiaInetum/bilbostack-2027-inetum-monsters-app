@@ -8,5 +8,5 @@ export interface UserRow {
 }
 
 export interface UserWithPasswordRow extends UserRow {
-  password_hash: string
+  password_hash: string | null
 }

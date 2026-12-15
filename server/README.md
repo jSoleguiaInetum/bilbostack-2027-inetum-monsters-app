@@ -1,4 +1,4 @@
-# Backend — BilboStack 2027 API
+﻿# Backend — BilboStack 2027 API
 
 Servidor REST de la app de BilboStack 2027. Implementa el contrato de `AGENTS.md` §6 para que el
 frontend funcione con `VITE_DATA_MODE=api`.
@@ -7,7 +7,7 @@ frontend funcione con `VITE_DATA_MODE=api`.
 - **Framework:** [Hono](https://hono.dev/) 4 (router y middlewares).
 - **Base de datos:** PostgreSQL en [Neon](https://neon.com/) free tier (región Frankfurt por GDPR).
 - **Sesión:** cookie `HttpOnly` opaca; en la tabla `sessions` solo se guarda el `SHA-256` del token.
-- **Contraseñas:** PBKDF2-SHA256 (210 000 iteraciones, sal por usuario) con Web Crypto.
+- **Contraseñas:** PBKDF2-SHA256 (100 000 iteraciones en Workers por límite de WebCrypto; el formato embebe las iteraciones) con sal por usuario.
 - **Coste:** 0 €/mes (Cloudflare Workers Free + Neon Free; el mes del evento, 5 €/mes elimina el tope de peticiones si hiciera falta).
 
 > Rama: `backend-w-deno-deploy-neon`.
@@ -58,7 +58,9 @@ Públicos: `/`, `/health`, `/talks`, `/rankings`, `/dashboard/public`, `/objects
 | POST              | `/auth/login`                        | —            | Login con email + contraseña                   |
 | POST              | `/auth/logout`                       | cookie       | Cierra sesión (204)                            |
 | GET               | `/auth/session`                      | cookie       | Usuario de la cookie o 401                     |
-| POST              | `/auth/oauth/:provider`              | —            | 501 (Google/LinkedIn pendiente)                |
+| GET               | `/auth/oauth/:provider/start`        | —            | Inicia OAuth (redirect al proveedor)           |
+| GET               | `/auth/oauth/:provider/callback`     | —            | Callback OAuth: crea sesión y redirige al front |
+| POST              | `/auth/oauth/:provider`              | —            | Compatibilidad legacy (501; usar GET /start)   |
 | GET               | `/users/:id`                         | —            | Usuario por id o 404                           |
 | GET               | `/users`                             | admin        | Listado de usuarios                            |
 | PATCH             | `/users/:id/role`                    | admin        | Cambiar rol participante ↔ admin               |
@@ -125,7 +127,8 @@ server/
 ├── migrations/
 │   ├── 001_initial_schema.sql esquema completo del dominio
 │   ├── 002_seed_feature_flags.sql
-│   └── 003_seed_content.sql   objetos, logros, misiones y charlas
+│   ├── 003_seed_content.sql   objetos, logros, misiones y charlas
+│   └── 004_oauth_password_nullable.sql permite usuarios OAuth sin contraseña
 ├── scripts/migrate.ts         runner de migraciones (transaccional)
 └── src/
     ├── app.ts                 Hono + CORS + manejo de errores + rutas
@@ -140,16 +143,17 @@ server/
     │   ├── dto.ts             fila → DTO de usuario
     │   ├── http.ts            parseo y validación de payloads
     │   ├── inventory.ts       objetos, inventario y CRUD
-     │   ├── metrics.ts         tabla de recompensas y persistencia
-     │   ├── missions.ts        progreso, recompensas y objetos
-     │   ├── monster.ts         generación determinista de la criatura (OG)
-     │   ├── og-image.ts        SVG 1200×630 + rasterización resvg-wasm
-     │   ├── password.ts        PBKDF2 + comparación en tiempo constante
-     │   ├── platform-env.ts    env portable: bindings de Workers o Deno.env
-     │   ├── qr-sign.ts         canonical JSON + firma/verificación HMAC de QR
-     │   ├── rankings.ts        candidatos y ranking por categoría
-     │   ├── rate-limit.ts      ventana deslizante por IP para auth
-     │   ├── session.ts         cookie, token y consulta de sesión
+    │   ├── metrics.ts         tabla de recompensas y persistencia
+    │   ├── missions.ts        progreso, recompensas y objetos
+    │   ├── monster.ts         generación determinista de la criatura (OG)
+    │   ├── oauth.ts           flujo OAuth (LinkedIn, state firmado)
+    │   ├── og-image.ts        SVG 1200×630 + rasterización resvg-wasm
+    │   ├── password.ts        PBKDF2 + comparación en tiempo constante
+    │   ├── platform-env.ts    env portable: bindings de Workers o Deno.env
+    │   ├── qr-sign.ts         canonical JSON + firma/verificación HMAC de QR
+    │   ├── rankings.ts        candidatos y ranking por categoría
+    │   ├── rate-limit.ts      ventana deslizante por IP para auth
+    │   ├── session.ts         cookie, token y consulta de sesión
     │   └── validation.ts      validación de registro y login
     └── routes/
         ├── achievement-definitions.ts

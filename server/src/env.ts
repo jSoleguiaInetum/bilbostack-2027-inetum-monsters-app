@@ -1,4 +1,4 @@
-import { getPlatformEnv, platformIsWorker } from './lib/platform-env.ts'
+﻿import { getPlatformEnv, platformIsWorker } from './lib/platform-env.ts'
 
 function required(name: string): string {
   const value = getPlatformEnv(name)
@@ -94,5 +94,18 @@ export const env = {
   /** Cada cuánto limpiar las sesiones expiradas (disparado por el tráfico de login). */
   get sessionCleanupIntervalMs(): number {
     return positiveInt(getPlatformEnv('SESSION_CLEANUP_MINUTES'), 60) * 60_000
+  },
+
+  get linkedinClientId(): string | undefined {
+    return getPlatformEnv('LINKEDIN_CLIENT_ID')?.trim() || undefined
+  },
+
+  get linkedinClientSecret(): string | undefined {
+    return getPlatformEnv('LINKEDIN_CLIENT_SECRET')?.trim() || undefined
+  },
+
+  /** Secreto para firmar el state OAuth. Por defecto reutiliza QR_SECRET. */
+  get oauthStateSecret(): string {
+    return getPlatformEnv('OAUTH_STATE_SECRET')?.trim() || this.qrSecret
   },
 }
