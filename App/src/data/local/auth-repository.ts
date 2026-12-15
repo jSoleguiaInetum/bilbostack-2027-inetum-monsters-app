@@ -1,4 +1,4 @@
-import type { User, UserRole } from '../../auth/types'
+﻿import type { User, UserRole } from '../../auth/types'
 import type { Archetype } from '../../monster/types'
 import type { AuthRepository, OAuthProvider } from '../ports/auth-repository'
 import { isAdminRole } from '../../auth/roles'
@@ -84,7 +84,7 @@ async function signInWithOAuth(provider: OAuthProvider): Promise<User> {
   const user: User = {
     id: crypto.randomUUID(),
     email: `oauth-${provider}-${Date.now()}@mock.bilbostack.dev`,
-    name: `Usuario ${provider}`,
+    name: 'Usuario LinkedIn',
     archetype: 'multiclass',
     role: 'participant',
     createdAt: new Date().toISOString(),

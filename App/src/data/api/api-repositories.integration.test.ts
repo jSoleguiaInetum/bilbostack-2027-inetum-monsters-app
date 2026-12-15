@@ -412,9 +412,6 @@ describe.skipIf(apiUrl === undefined)('api repositories contra servidor real', (
       code: 'UNAUTHORIZED',
     })
     await expect(repositories.users.list()).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
-    await expect(repositories.auth.signInWithOAuth('google')).rejects.toMatchObject({
-      code: 'NOT_IMPLEMENTED',
-    })
     await expect(
       repositories.auth.signInWithEmail(userEmail, 'contrasena-equivocada'),
     ).rejects.toMatchObject({ code: 'UNAUTHORIZED' })

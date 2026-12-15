@@ -60,6 +60,30 @@ describe('api auth repository', () => {
 
     expect(await repositories.auth.getSession()).toBeNull()
   })
+
+  it('redirects OAuth sign-in to the backend start endpoint', async () => {
+    const originalLocation = window.location
+    const assign = vi.fn()
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...originalLocation, origin: 'https://app.test', assign },
+    })
+
+    try {
+      let settled = false
+      void repositories.auth.signInWithOAuth('linkedin').then(() => { settled = true })
+      await Promise.resolve()
+
+      expect(assign).toHaveBeenCalledTimes(1)
+      const target = String(assign.mock.calls[0][0])
+      expect(target).toContain('/auth/oauth/linkedin/start')
+      expect(target).toContain('returnTo=')
+      expect(settled).toBe(false)
+      expect(fetchMock).not.toHaveBeenCalled()
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: originalLocation })
+    }
+  })
 })
 
 describe('api domain repositories', () => {

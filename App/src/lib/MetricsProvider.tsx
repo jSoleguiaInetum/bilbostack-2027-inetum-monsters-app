@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react'
+﻿import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react'
 import { emptyMetrics, type PlayerMetrics, type ActionType } from './metrics'
 import type { AchievementContext, UnlockedAchievement } from './achievements'
 import type { Mission } from './missions'
@@ -7,6 +7,7 @@ import { MissionToast } from '../components/MissionToast'
 import { useAuth } from '../auth/AuthProvider'
 import { useRepositories } from '../data/DataProvider'
 import { useFeatureFlags } from './FeatureFlagsProvider'
+import { generateMonster } from '../monster/generator'
 import type { Archetype } from '../monster/types'
 
 interface MetricsContextValue {
@@ -43,11 +44,18 @@ export function MetricsProvider({ children }: { children: ReactNode }) {
     }
 
     let active = true
-    metricsRepository.get(user.id).then((current) => {
-      if (active) setMetrics(current)
-    }).catch(() => {
-      if (active) setMetrics(emptyMetrics())
-    })
+    ;(async () => {
+      try {
+        let current = await metricsRepository.get(user.id)
+        if (current.history.length === 0) {
+          const { params } = await generateMonster(user.email)
+          current = await metricsRepository.initialize(user.id, params.rarity.name)
+        }
+        if (active) setMetrics(current)
+      } catch {
+        if (active) setMetrics(emptyMetrics())
+      }
+    })()
 
     return () => {
       active = false

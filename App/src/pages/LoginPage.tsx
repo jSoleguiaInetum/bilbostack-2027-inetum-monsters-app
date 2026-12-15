@@ -1,13 +1,18 @@
-import { useState, type FormEvent } from 'react'
+﻿import { useState, type FormEvent } from 'react'
 import { useNavigate, Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
+import { getOAuthStartUrl } from '../data/api/oauth'
+import { DATA_MODE } from '../data/config'
 
 export function LoginPage() {
   const { signInWithEmail, signInWithOAuth, user } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(() => {
+    const msg = new URLSearchParams(window.location.search).get('oauthError')
+    return msg ? decodeURIComponent(msg) : ''
+  })
   const [loading, setLoading] = useState(false)
 
   if (user) {
@@ -29,10 +34,14 @@ export function LoginPage() {
     }
   }
 
-  async function handleOAuth(provider: 'google' | 'linkedin') {
+  async function handleOAuth(provider: 'linkedin') {
     setError('')
     setLoading(true)
     try {
+      if (DATA_MODE === 'api') {
+        window.location.assign(getOAuthStartUrl(provider, window.location.origin))
+        return
+      }
       await signInWithOAuth(provider)
       navigate('/')
     } catch (err) {
@@ -109,22 +118,14 @@ export function LoginPage() {
           <div className="flex-1 h-px bg-primary" />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3">
           <button
             type="button"
             onClick={() => handleOAuth('linkedin')}
             disabled={loading}
             className="snes-button has-turquoise-color w-full text-xs"
           >
-            🔗 LinkedIn
-          </button>
-          <button
-            type="button"
-            onClick={() => handleOAuth('google')}
-            disabled={loading}
-            className="snes-button has-ember-color w-full text-xs"
-          >
-            📧 Gmail
+            in LinkedIn
           </button>
         </div>
 
@@ -140,7 +141,7 @@ export function LoginPage() {
 
       <footer className="mt-10 text-center px-4">
         <p className="text-tech text-[10px] leading-relaxed">
-          ▸ Un proyecto para{' '}
+          Un proyecto para{' '}
           <span className="text-accent">BilboStack 2027</span>{' '}
           powered by <span className="text-accent">Inetum</span>.
         </p>

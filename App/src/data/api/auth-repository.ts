@@ -1,7 +1,8 @@
-import { DataError } from '../errors'
+﻿import { DataError } from '../errors'
 import type { AuthRepository } from '../ports'
 import { toUser, type UserDto } from './dto'
 import type { HttpClient } from './http-client'
+import { getOAuthStartUrl } from './oauth'
 
 function isNotFound(error: unknown): boolean {
   return error instanceof DataError && error.code === 'NOT_FOUND'
@@ -30,10 +31,13 @@ export function createApiAuthRepository(client: HttpClient): AuthRepository {
     },
 
     async signInWithOAuth(provider) {
-      const dto = await client.request<UserDto>(`/auth/oauth/${encodeURIComponent(provider)}`, {
-        method: 'POST',
-      })
-      return toUser(dto)
+      // Flujo real: redirección al backend, que redirige al proveedor y vuelve con cookie.
+      const url = getOAuthStartUrl(provider as 'linkedin')
+      if (typeof window !== 'undefined' && typeof window.location?.assign === 'function') {
+        window.location.assign(url)
+      }
+      // Mantiene la promesa pendiente durante la navegación; en tests no resuelve.
+      return await new Promise<never>(() => {})
     },
 
     async signOut() {

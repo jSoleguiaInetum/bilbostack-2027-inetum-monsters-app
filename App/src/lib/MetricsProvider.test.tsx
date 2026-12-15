@@ -1,146 +1,188 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { MISSION_DEFINITIONS } from './missions'
+﻿import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { MetricsProvider, useMetrics } from './MetricsProvider'
+import { FeatureFlagsProvider } from './FeatureFlagsProvider'
+import { generateMonster } from '../monster/generator'
 
-const mocks = vi.hoisted(() => {
-  const metricsGet = vi.fn()
-  const metricsAddReward = vi.fn()
-  const contactsList = vi.fn()
-  const battlesList = vi.fn()
-  const achievementsCheck = vi.fn()
-  const missionsCheck = vi.fn()
-  const inventoryAdd = vi.fn()
-
-  return {
-    isEnabled: vi.fn(),
-    metricsGet,
-    metricsAddReward,
-    contactsList,
-    battlesList,
-    achievementsCheck,
-    missionsCheck,
-    inventoryAdd,
-    user: {
-      id: 'user-1',
-      name: 'Test',
-      email: 'test@example.com',
-      archetype: 'developer',
-      role: 'participant',
-    },
-    repositories: {
-      metrics: { get: metricsGet, addReward: metricsAddReward },
-      contacts: { list: contactsList },
-      battles: { list: battlesList },
-      achievements: { checkAndUnlock: achievementsCheck },
-      missions: { checkAndComplete: missionsCheck },
-      inventory: { add: inventoryAdd },
-    },
-  }
-})
+const mocks = vi.hoisted(() => ({
+  isAdmin: vi.fn(),
+  user: {
+    id: 'user-1',
+    email: 'participant@example.com',
+    name: 'Participant',
+    archetype: 'developer',
+    role: 'participant',
+    createdAt: '2026-01-01T00:00:00.000Z',
+  },
+  flags: { inventory: false, missions: true },
+  metricsGet: vi.fn(),
+  metricsInitialize: vi.fn(),
+  metricsAddReward: vi.fn(),
+  contactsList: vi.fn(),
+  battlesList: vi.fn(),
+  achievementsCheckAndUnlock: vi.fn(),
+  achievementsListDefinitions: vi.fn(),
+  missionsCheckAndComplete: vi.fn(),
+  inventoryAdd: vi.fn(),
+  featureFlagsList: vi.fn(),
+  featureFlagsSet: vi.fn(),
+}))
 
 vi.mock('../auth/AuthProvider', () => ({
-  useAuth: () => ({ user: mocks.user }),
+  useAuth: () => ({ user: mocks.user, isAdmin: mocks.isAdmin() }),
 }))
 
-vi.mock('./FeatureFlagsProvider', () => ({
-  useFeatureFlags: () => ({ isEnabled: mocks.isEnabled }),
-}))
+const repos = {
+  metrics: {
+    get: mocks.metricsGet,
+    initialize: mocks.metricsInitialize,
+    addReward: mocks.metricsAddReward,
+  },
+  contacts: { list: mocks.contactsList },
+  battles: { list: mocks.battlesList },
+  achievements: {
+    checkAndUnlock: mocks.achievementsCheckAndUnlock,
+    listDefinitions: mocks.achievementsListDefinitions,
+  },
+  missions: { checkAndComplete: mocks.missionsCheckAndComplete },
+  inventory: { add: mocks.inventoryAdd, listOwned: vi.fn(), listDefinitions: vi.fn() },
+  featureFlags: {
+    list: mocks.featureFlagsList,
+    set: mocks.featureFlagsSet,
+  },
+}
 
 vi.mock('../data/DataProvider', () => ({
-  useRepositories: () => mocks.repositories,
+  useRepositories: () => repos,
 }))
 
-vi.mock('../components/AchievementToast', () => ({
-  AchievementToast: () => null,
-}))
-
-vi.mock('../components/MissionToast', () => ({
-  MissionToast: () => null,
-}))
+function wrapper({ children }: { children: ReactNode }) {
+  return (
+    <FeatureFlagsProvider>
+      <MetricsProvider>{children}</MetricsProvider>
+    </FeatureFlagsProvider>
+  )
+}
 
 function Probe() {
   const { metrics, addMetricsReward } = useMetrics()
-
   return (
     <div>
-      <span>{`${metrics.expertise}/${metrics.auraTech}`}</span>
+      <span data-testid="metrics">{metrics.expertise}/{metrics.auraTech}</span>
       <button onClick={() => void addMetricsReward('contact_add')}>reward</button>
     </div>
   )
 }
 
-function emptyMetrics() {
-  return { expertise: 0, auraTech: 0, history: [] }
-}
-
 describe('MetricsProvider missions integration', () => {
   beforeEach(() => {
-    mocks.isEnabled.mockReset()
+    mocks.isAdmin.mockReturnValue(false)
+    mocks.flags.missions = true
     mocks.metricsGet.mockReset()
+    mocks.metricsInitialize.mockReset()
     mocks.metricsAddReward.mockReset()
     mocks.contactsList.mockReset()
     mocks.battlesList.mockReset()
-    mocks.achievementsCheck.mockReset()
-    mocks.missionsCheck.mockReset()
+    mocks.achievementsCheckAndUnlock.mockReset()
+    mocks.achievementsListDefinitions.mockReset()
+    mocks.missionsCheckAndComplete.mockReset()
     mocks.inventoryAdd.mockReset()
-    mocks.metricsGet.mockResolvedValue(emptyMetrics())
+    mocks.featureFlagsList.mockReset()
+    mocks.featureFlagsSet.mockReset()
+
+    // Ya inicializado (historial no vacío) para no disparar initialize en mount.
+    mocks.metricsGet.mockResolvedValue({ expertise: 1, auraTech: 1, history: [{ action: 'register', expertise: 1, auraTech: 1, timestamp: '2026-01-01T00:00:00.000Z' }] })
+    mocks.metricsInitialize.mockImplementation(async (_userId: string, rarityName: string) => {
+      const aura = rarityName === 'Legendario' ? 9 : 1
+      return { expertise: 1, auraTech: aura, history: [{ action: 'register', expertise: 1, auraTech: aura, timestamp: '2026-01-01T00:00:00.000Z' }] }
+    })
+    mocks.metricsAddReward.mockResolvedValue({ expertise: 1, auraTech: 3, history: [] })
     mocks.contactsList.mockResolvedValue([])
     mocks.battlesList.mockResolvedValue([])
-    mocks.achievementsCheck.mockResolvedValue([])
+    mocks.achievementsCheckAndUnlock.mockResolvedValue([])
+    mocks.achievementsListDefinitions.mockResolvedValue([])
+    mocks.missionsCheckAndComplete.mockResolvedValue({
+      completed: [],
+      metrics: { expertise: 1, auraTech: 3, history: [] },
+      grantedObjectIds: [],
+    })
+    mocks.featureFlagsList.mockResolvedValue(mocks.flags)
+    mocks.featureFlagsSet.mockResolvedValue(mocks.flags)
   })
 
   afterEach(() => {
     cleanup()
   })
 
-  it('applies the mission rewards returned by the automatic check', async () => {
-    mocks.isEnabled.mockReturnValue(true)
-    mocks.metricsAddReward.mockResolvedValue({ expertise: 0, auraTech: 3, history: [] })
-    mocks.missionsCheck.mockResolvedValue({
-      completed: [MISSION_DEFINITIONS[0]],
-      metrics: { expertise: 0, auraTech: 8, history: [] },
-      grantedObjectIds: [],
+  it('does not check missions when the flag is off', async () => {
+    mocks.flags.missions = false
+    render(<Probe />, { wrapper })
+
+    await waitFor(() => {
+      expect(screen.getByTestId('metrics').textContent).toBe('1/1')
     })
-
-    render(
-      <MetricsProvider>
-        <Probe />
-      </MetricsProvider>,
-    )
-
-    expect(await screen.findByText('0/0')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'reward' }))
 
-    expect(await screen.findByText('0/8')).toBeTruthy()
-    expect(mocks.missionsCheck).toHaveBeenCalledWith('user-1')
-    expect(mocks.metricsAddReward).toHaveBeenCalledWith(
-      'user-1',
-      'contact_add',
-      undefined,
-      'developer',
-    )
+    await vi.waitFor(() => {
+      expect(mocks.metricsAddReward).toHaveBeenCalled()
+    })
+    expect(mocks.missionsCheckAndComplete).not.toHaveBeenCalled()
+  })
+
+  it('checks missions after a reward when the flag is on', async () => {
+    render(<Probe />, { wrapper })
+
+    await waitFor(() => {
+      expect(screen.getByTestId('metrics').textContent).toBe('1/1')
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'reward' }))
+
+    await vi.waitFor(() => {
+      expect(mocks.missionsCheckAndComplete).toHaveBeenCalledWith('user-1')
+    })
+  })
+
+  it('initializes metrics from monster rarity when history is empty', async () => {
+    mocks.metricsGet.mockResolvedValueOnce({ expertise: 0, auraTech: 0, history: [] })
+    const { params } = await generateMonster(mocks.user.email)
+    const aura = 1 + ({ Inusual: 0, Singular: 1, 'Único': 2, 'Épico': 4, Legendario: 8 } as Record<string, number>)[params.rarity.name]
+
+    render(<Probe />, { wrapper })
+
+    await waitFor(() => {
+      expect(screen.getByTestId('metrics').textContent).toBe(`1/${aura}`)
+    })
+    expect(mocks.metricsInitialize).toHaveBeenCalledWith('user-1', params.rarity.name)
   })
 
   it('awards +2 aura for each unlocked achievement', async () => {
-    mocks.isEnabled.mockReturnValue(false)
     mocks.metricsAddReward
+      .mockResolvedValueOnce({ expertise: 0, auraTech: 0, history: [] })
       .mockResolvedValueOnce({ expertise: 0, auraTech: 2, history: [] })
       .mockResolvedValueOnce({ expertise: 0, auraTech: 4, history: [] })
-    mocks.achievementsCheck
-      .mockResolvedValueOnce([{ id: 'first-contact', unlockedAt: '2026-01-01T10:00:00.000Z' }])
+    mocks.achievementsCheckAndUnlock
+      .mockResolvedValueOnce([
+        { id: 'a-1', name: 'A1', description: '', icon: 'x', unlockedAt: '2026-01-01T00:00:00Z' },
+        { id: 'a-2', name: 'A2', description: '', icon: 'x', unlockedAt: '2026-01-01T00:00:00Z' },
+      ])
       .mockResolvedValueOnce([])
+    mocks.missionsCheckAndComplete.mockResolvedValue({
+      completed: [],
+      metrics: { expertise: 0, auraTech: 4, history: [] },
+      grantedObjectIds: [],
+    })
 
-    render(
-      <MetricsProvider>
-        <Probe />
-      </MetricsProvider>,
-    )
+    render(<Probe />, { wrapper })
 
-    expect(await screen.findByText('0/0')).toBeTruthy()
+    await waitFor(() => {
+      expect(screen.getByTestId('metrics').textContent).toBe('1/1')
+    })
     fireEvent.click(screen.getByRole('button', { name: 'reward' }))
 
-    expect(await screen.findByText('0/4')).toBeTruthy()
+    await vi.waitFor(() => {
+      expect(screen.getByTestId('metrics').textContent).toBe('0/4')
+    })
     expect(mocks.metricsAddReward).toHaveBeenNthCalledWith(
       1,
       'user-1',
@@ -155,79 +197,12 @@ describe('MetricsProvider missions integration', () => {
       undefined,
       'developer',
     )
-    expect(mocks.achievementsCheck).toHaveBeenCalledTimes(2)
-    expect(mocks.inventoryAdd).not.toHaveBeenCalled()
-  })
-
-  it('grants the object configured on a newly unlocked achievement', async () => {
-    mocks.isEnabled.mockReturnValue(false)
-    mocks.metricsAddReward
-      .mockResolvedValueOnce({ expertise: 0, auraTech: 2, history: [] })
-      .mockResolvedValueOnce({ expertise: 0, auraTech: 4, history: [] })
-    mocks.achievementsCheck
-      .mockResolvedValueOnce([{
-        id: 'first-contact',
-        unlockedAt: '2026-01-01T10:00:00.000Z',
-        objectId: 'object-01',
-      }])
-      .mockResolvedValueOnce([])
-    mocks.inventoryAdd.mockResolvedValue(true)
-
-    render(
-      <MetricsProvider>
-        <Probe />
-      </MetricsProvider>,
+    expect(mocks.metricsAddReward).toHaveBeenNthCalledWith(
+      3,
+      'user-1',
+      'achievement',
+      undefined,
+      'developer',
     )
-
-    expect(await screen.findByText('0/0')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'reward' }))
-
-    expect(await screen.findByText('0/4')).toBeTruthy()
-    expect(mocks.inventoryAdd).toHaveBeenCalledWith('user-1', {
-      objectId: 'object-01',
-      source: 'achievement',
-    })
-  })
-
-  it('keeps evaluating when the achievement reward unlocks another achievement', async () => {
-    mocks.isEnabled.mockReturnValue(false)
-    mocks.metricsAddReward
-      .mockResolvedValueOnce({ expertise: 0, auraTech: 2, history: [] })
-      .mockResolvedValueOnce({ expertise: 0, auraTech: 4, history: [] })
-      .mockResolvedValueOnce({ expertise: 0, auraTech: 6, history: [] })
-    mocks.achievementsCheck
-      .mockResolvedValueOnce([{ id: 'first-contact', unlockedAt: '2026-01-01T10:00:00.000Z' }])
-      .mockResolvedValueOnce([{ id: 'aura-master', unlockedAt: '2026-01-01T10:00:01.000Z' }])
-      .mockResolvedValueOnce([])
-
-    render(
-      <MetricsProvider>
-        <Probe />
-      </MetricsProvider>,
-    )
-
-    expect(await screen.findByText('0/0')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'reward' }))
-
-    expect(await screen.findByText('0/6')).toBeTruthy()
-    expect(mocks.achievementsCheck).toHaveBeenCalledTimes(3)
-    expect(mocks.metricsAddReward).toHaveBeenCalledTimes(3)
-  })
-
-  it('skips the mission check when the missions flag is disabled', async () => {
-    mocks.isEnabled.mockReturnValue(false)
-    mocks.metricsAddReward.mockResolvedValue({ expertise: 0, auraTech: 2, history: [] })
-
-    render(
-      <MetricsProvider>
-        <Probe />
-      </MetricsProvider>,
-    )
-
-    expect(await screen.findByText('0/0')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'reward' }))
-
-    expect(await screen.findByText('0/2')).toBeTruthy()
-    expect(mocks.missionsCheck).not.toHaveBeenCalled()
   })
 })

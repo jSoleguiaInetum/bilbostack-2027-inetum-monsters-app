@@ -1,7 +1,7 @@
-import type { User } from '../../auth/types'
+﻿import type { User } from '../../auth/types'
 import type { Archetype } from '../../monster/types'
 
-export type OAuthProvider = 'google' | 'linkedin' | string
+export type OAuthProvider = 'linkedin'
 
 export interface AuthRepository {
   signUpWithEmail(email: string, password: string, name: string, archetype: Archetype): Promise<User>

@@ -1,13 +1,15 @@
-import { useState, type FormEvent } from 'react'
+﻿import { useState, type FormEvent } from 'react'
 import { useNavigate, Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { ArchetypeSelector } from '../components/ArchetypeSelector'
 import { generateMonster } from '../monster/generator'
 import { useRepositories } from '../data/DataProvider'
+import { getOAuthStartUrl } from '../data/api/oauth'
+import { DATA_MODE } from '../data/config'
 import type { Archetype } from '../monster/types'
 
 export function RegisterPage() {
-  const { signUpWithEmail, user } = useAuth()
+  const { signUpWithEmail, signInWithOAuth, user } = useAuth()
   const { metrics } = useRepositories()
   const navigate = useNavigate()
   const [step, setStep] = useState<1 | 2>(1)
@@ -32,6 +34,23 @@ export function RegisterPage() {
     if (password.length < 6) { setError('La contraseña debe tener al menos 6 caracteres'); return }
     if (password !== confirmPassword) { setError('Las contraseñas no coinciden'); return }
     setStep(2)
+  }
+
+  async function handleOAuth(provider: 'linkedin') {
+    setError('')
+    setLoading(true)
+    try {
+      if (DATA_MODE === 'api') {
+        window.location.assign(getOAuthStartUrl(provider, window.location.origin))
+        return
+      }
+      await signInWithOAuth(provider)
+      navigate('/')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error con OAuth')
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function handleSubmit() {
@@ -122,6 +141,18 @@ export function RegisterPage() {
                 Siguiente →
               </button>
             </form>
+
+            <div className="flex items-center gap-3 my-6">
+              <div className="flex-1 h-px bg-primary" />
+              <span className="text-tech text-sm">o regístrate con</span>
+              <div className="flex-1 h-px bg-primary" />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3">
+              <button type="button" onClick={() => handleOAuth('linkedin')} disabled={loading} className="snes-button has-turquoise-color w-full text-xs">
+                in LinkedIn
+              </button>
+            </div>
           </>
         ) : (
           <>
