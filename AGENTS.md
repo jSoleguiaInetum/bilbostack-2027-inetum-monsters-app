@@ -107,7 +107,7 @@ Rutas: `/` (Home), `/login`, `/register`, `/dashboard` (pública), `/my-monster`
 
 ### Pendiente
 
-- **Fase 4:** ensayo general, runbook y content freeze pendientes. Ya hechos: PWA (manifest + SW + iconos), detección de navegadores in-app, E2E visual (90 tests, 6 perfiles), prueba de carga local (200 VUs PASS), firma de QR, OG dinámicos, migración a Cloudflare Workers y **deploy real verificado el 9/12/2026** (`https://bilbostack-2027.bilbostack-2027-server.workers.dev`, suite 13/13 contra la URL, R-02 p95 ~150 ms y R-03 p95 ~483 ms). Pendiente: R-05 (test de combates simultáneos) y OAuth (501).
+- **Fase 4:** ensayo general, runbook y content freeze pendientes. Ya hechos: PWA (manifest + SW + iconos), detección de navegadores in-app, E2E visual (90 tests, 6 perfiles), prueba de carga local (200 VUs PASS), firma de QR, OG dinámicos, migración a Cloudflare Workers y **deploy real verificado el 9/12/2026** (`https://bilbostack-2027.bilbostack-2027-server.workers.dev`, suite 13/13 contra la URL, R-02 p95 ~150 ms y R-03 p95 ~483 ms). OAuth LinkedIn implementado en código (state HMAC firmado, linking por email, usuarios sin contraseña; pendiente config de secretos/redirect URI y redeploy). Pendiente: R-05 (test de combates simultáneos) y validación OAuth en prod.
 - Backend real: `server/` cubre el contrato completo (incluidos `POST /qr/resolve` y los OG dinámicos de `/share/:userId`); adaptadores `api` validados contra el backend real.
 - Documentación: `documentacion/05-stories/fase-2/` solo tiene `README.md`; faltan las stories 11-19 detalladas.
 
