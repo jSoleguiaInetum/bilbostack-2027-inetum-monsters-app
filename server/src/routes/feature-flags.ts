@@ -3,12 +3,21 @@ import { db } from '../db.ts'
 import { requireAdmin } from '../lib/authz.ts'
 import { asRecord, readJson, requireBoolean, requireOneOf } from '../lib/http.ts'
 
-export const FEATURE_FLAG_KEYS = ['inventory', 'missions'] as const
+export const FEATURE_FLAG_KEYS = [
+  'inventory',
+  'missions',
+  'resultsMonsters',
+  'resultsRankings',
+  'resultsQr',
+] as const
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number]
 
 const DEFAULTS: Record<FeatureFlagKey, boolean> = {
   inventory: false,
   missions: false,
+  resultsMonsters: true,
+  resultsRankings: true,
+  resultsQr: true,
 }
 
 async function readFlags(): Promise<Record<FeatureFlagKey, boolean>> {

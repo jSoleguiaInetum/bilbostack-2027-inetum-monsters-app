@@ -27,6 +27,16 @@ Deno.test('extractParams replica los rangos del generador del frontend', () => {
   assertEquals(params.rarity.name, 'Inusual')
 })
 
+Deno.test('extractParams genera la identidad textual del monstruo', () => {
+  const hash = 'a3f0' + 'b274c1d2' + '0305' + '07' + '09' + '0b' + '00' + '0001' + '0'.repeat(36)
+
+  const params = extractParams(hash)
+  assertEquals(params.monsterName, 'ByteDrake')
+  assertEquals(params.species, 'Dragón Digital')
+  assertEquals(params.epithet, 'con mal genio')
+  assertEquals(params.fullSpecies, 'Dragón Digital con mal genio')
+})
+
 Deno.test('extractParams mapea el umbral de rareza', () => {
   const base = '0'.repeat(24)
   assertEquals(extractParams(`${base}ffff`).rarity.name, 'Legendario')

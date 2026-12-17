@@ -7,6 +7,7 @@ import {
   type RankingCategory,
   type RankingEntry,
 } from './rankings.ts'
+import { generateMonsterParams, getEvolutionStage, type MonsterParams } from './monster.ts'
 
 const EVOLUTION_THRESHOLDS = [0, 20, 60, 120]
 
@@ -47,6 +48,19 @@ export interface PublicDashboard {
 
 export interface AdminDashboard {
   stats: DashboardStats & { averageExpertise: number; averageAuraTech: number }
+}
+
+/**
+ * Participante de la pantalla pública de evento (`/dashboard/participants`):
+ * monster params ya resueltos para no exponer el email del usuario.
+ */
+export interface EventParticipant {
+  userId: string
+  name: string
+  archetype: string
+  stage: number
+  totalPoints: number
+  monster: MonsterParams
 }
 
 function stageForTotal(total: number): number {
@@ -189,4 +203,32 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
       averageAuraTech: Number(averages?.average_aura_tech ?? 0),
     },
   }
+}
+
+/**
+ * Participantes de la pantalla pública de evento, ordenados por puntos
+ * totales. Devuelve los parámetros del monstruo resueltos en servidor para
+ * que el carrusel no necesite el email de nadie.
+ */
+export async function getEventParticipants(limit: number): Promise<EventParticipant[]> {
+  const candidates = await loadRankingCandidates()
+  const sorted = candidates
+    .sort((left, right) => {
+      const leftTotal = left.expertise + left.auraTech
+      const rightTotal = right.expertise + right.auraTech
+      return rightTotal - leftTotal || left.userId.localeCompare(right.userId)
+    })
+    .slice(0, Math.max(0, Math.floor(limit)))
+
+  return Promise.all(sorted.map(async (candidate) => {
+    const totalPoints = candidate.expertise + candidate.auraTech
+    return {
+      userId: candidate.userId,
+      name: candidate.name,
+      archetype: candidate.archetype,
+      stage: getEvolutionStage(totalPoints).stage,
+      totalPoints,
+      monster: await generateMonsterParams(candidate.email),
+    }
+  }))
 }
