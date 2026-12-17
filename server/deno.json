@@ -2,12 +2,13 @@
   "tasks": {
     "dev": "deno run --allow-net --allow-env --allow-read --env-file=.env --watch main.ts",
     "start": "deno run --allow-net --allow-env --allow-read --env-file=.env main.ts",
-    "check": "deno check main.ts worker.ts scripts/migrate.ts scripts/purge-test-users.ts scripts/promote-admin.ts",
+    "check": "deno check main.ts worker.ts scripts/migrate.ts scripts/purge-test-users.ts scripts/promote-admin.ts scripts/reset-user.ts",
     "test": "deno test --allow-env --allow-net --allow-read src/",
     "test:integration": "deno test --allow-env --allow-net --allow-read --env-file=.env src/",
     "db:migrate": "deno run --allow-net --allow-env --allow-read --env-file=.env scripts/migrate.ts",
     "purge-test-users": "deno run --allow-net --allow-env --allow-read --env-file=.env scripts/purge-test-users.ts",
-    "promote-admin": "deno run --allow-net --allow-env --allow-read --env-file=.env scripts/promote-admin.ts"
+    "promote-admin": "deno run --allow-net --allow-env --allow-read --env-file=.env scripts/promote-admin.ts",
+    "reset-user": "deno run --allow-net --allow-env --allow-read --env-file=.env scripts/reset-user.ts"
   },
   "imports": {
     "hono": "jsr:@hono/hono@^4.13.23",
