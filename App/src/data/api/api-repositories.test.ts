@@ -222,6 +222,67 @@ describe('api domain repositories', () => {
     expect(url).toBe('https://api.test/dashboard/public?rankingsLimit=1&evolutionsLimit=2')
   })
 
+  it('maps the event participants for the public results screen', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse([{
+      userId: 'user-1',
+      name: 'Alice',
+      archetype: 'developer',
+      stage: 2,
+      totalPoints: 65,
+      monster: {
+        bodyShape: 3,
+        eyesType: 4,
+        mouthType: 5,
+        accessory: 6,
+        pattern: 7,
+        auraEffect: 8,
+        rarity: { name: 'Singular', color: '#D76CFF', bgColor: '#2B1840' },
+        monsterName: 'ByteDrake',
+        species: 'Dragón Digital',
+        epithet: 'con mal genio',
+        fullSpecies: 'Dragón Digital con mal genio',
+      },
+    }]))
+
+    const participants = await repositories.dashboard.getEventParticipants(30)
+
+    expect(participants).toHaveLength(1)
+    expect(participants[0]).toMatchObject({
+      userId: 'user-1',
+      name: 'Alice',
+      archetype: 'developer',
+      stage: 2,
+      totalPoints: 65,
+    })
+    expect(participants[0].monster).toMatchObject({
+      bodyShape: 3,
+      auraEffect: 8,
+      rarity: { name: 'Singular' },
+      monsterName: 'ByteDrake',
+      fullSpecies: 'Dragón Digital con mal genio',
+    })
+
+    const [url] = fetchMock.mock.calls[0] as [string]
+    expect(url).toBe('https://api.test/dashboard/participants?limit=30')
+  })
+
+  it('falls back to safe monster params when the DTO is incomplete', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse([{
+      userId: 'user-2',
+      name: 'Bob',
+      archetype: 'ux',
+      stage: 0,
+      totalPoints: 0,
+      monster: {},
+    }]))
+
+    const participants = await repositories.dashboard.getEventParticipants()
+
+    expect(participants[0].monster.bodyShape).toBe(1)
+    expect(participants[0].monster.rarity.name).toBe('Inusual')
+    expect(participants[0].monster.monsterName).toBe('')
+  })
+
   it('updates a user role', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({
       id: 'user-1',
@@ -496,12 +557,18 @@ describe('api domain repositories', () => {
     expect(url).toBe('https://api.test/users/user-1/achievements/check')
   })
 
-  it('maps feature flags and falls back to the MVP defaults', async () => {
+  it('maps feature flags and falls back to the defaults', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ inventory: true, unknown: true }))
 
     const flags = await repositories.featureFlags.list()
 
-    expect(flags).toEqual({ inventory: true, missions: false })
+    expect(flags).toEqual({
+      inventory: true,
+      missions: false,
+      resultsMonsters: true,
+      resultsRankings: true,
+      resultsQr: true,
+    })
     const [url] = fetchMock.mock.calls[0] as [string]
     expect(url).toBe('https://api.test/feature-flags')
   })
@@ -511,7 +578,13 @@ describe('api domain repositories', () => {
 
     const flags = await repositories.featureFlags.set('inventory', false)
 
-    expect(flags).toEqual({ inventory: false, missions: false })
+    expect(flags).toEqual({
+      inventory: false,
+      missions: false,
+      resultsMonsters: true,
+      resultsRankings: true,
+      resultsQr: true,
+    })
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
     expect(url).toBe('https://api.test/feature-flags/inventory')
     expect(init).toMatchObject({ method: 'PATCH', credentials: 'include' })

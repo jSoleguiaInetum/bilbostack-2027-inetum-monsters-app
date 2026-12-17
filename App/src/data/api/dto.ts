@@ -11,8 +11,15 @@ import type {
   UnlockedAchievement,
 } from '../../lib/achievements'
 import type { Talk } from '../../lib/seed-talks'
-import type { Ranking, RankingCategory, RankingEntry } from '../../lib/rankings'
-import type { AdminDashboard, PublicDashboard, RecentEvolution } from '../../lib/dashboard'
+import type { Ranking } from '../../lib/rankings'
+import type { RankingCategory, RankingEntry } from '../../lib/rankings'
+import type {
+  AdminDashboard,
+  EventParticipant,
+  PublicDashboard,
+  RecentEvolution,
+} from '../../lib/dashboard'
+import type { MonsterParams, Rarity } from '../../monster/types'
 import { resolveFeatureFlags, type FeatureFlagValues } from '../../lib/feature-flags'
 import type {
   Mission,
@@ -543,4 +550,64 @@ export function toDashboard(dto: DashboardDto): PublicDashboard {
     rankings,
     recentEvolutions: (dto.recentEvolutions ?? []).map(toRecentEvolution),
   }
+}
+
+export interface MonsterParamsDto {
+  bodyShape?: number
+  eyesType?: number
+  mouthType?: number
+  accessory?: number
+  pattern?: number
+  auraEffect?: number
+  rarity?: { name?: string; color?: string; bgColor?: string }
+  monsterName?: string
+  species?: string
+  epithet?: string
+  fullSpecies?: string
+}
+
+export interface EventParticipantDto {
+  userId: string
+  name: string
+  archetype: Archetype
+  stage: Evolution
+  totalPoints: number
+  monster: MonsterParamsDto
+}
+
+const FALLBACK_RARITY: Rarity = {
+  name: 'Inusual',
+  color: '#8BB9FE',
+  bgColor: '#232D4B',
+}
+
+function toMonsterParams(dto: MonsterParamsDto): MonsterParams {
+  return {
+    bodyShape: dto.bodyShape ?? 1,
+    eyesType: dto.eyesType ?? 1,
+    mouthType: dto.mouthType ?? 1,
+    accessory: dto.accessory ?? 1,
+    pattern: dto.pattern ?? 1,
+    auraEffect: dto.auraEffect ?? 1,
+    rarity: dto.rarity?.name ? {
+      name: dto.rarity.name,
+      color: dto.rarity.color ?? FALLBACK_RARITY.color,
+      bgColor: dto.rarity.bgColor ?? FALLBACK_RARITY.bgColor,
+    } : FALLBACK_RARITY,
+    monsterName: dto.monsterName ?? '',
+    species: dto.species ?? '',
+    epithet: dto.epithet ?? '',
+    fullSpecies: dto.fullSpecies ?? '',
+  }
+}
+
+export function toEventParticipants(dto: EventParticipantDto[]): EventParticipant[] {
+  return dto.map(participant => ({
+    userId: participant.userId,
+    name: participant.name,
+    archetype: participant.archetype,
+    stage: participant.stage,
+    totalPoints: participant.totalPoints,
+    monster: toMonsterParams(participant.monster ?? {}),
+  }))
 }

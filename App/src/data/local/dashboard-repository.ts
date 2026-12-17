@@ -2,6 +2,7 @@ import type { DashboardRepository } from '../ports/dashboard-repository'
 import type {
   AdminDashboard,
   DashboardOptions,
+  EventParticipant,
   PublicDashboard,
   RecentEvolution,
 } from '../../lib/dashboard'
@@ -9,6 +10,7 @@ import type { RankingCategory, RankingEntry } from '../../lib/rankings'
 import type { PlayerMetrics } from '../../lib/metrics'
 import type { User } from '../../auth/types'
 import { getEvolutionStageFromTotal } from '../../lib/evolution'
+import { generateMonster } from '../../monster/generator'
 import { localAchievementsRepository } from './achievements-repository'
 import { localBattlesRepository } from './battles-repository'
 import { localContactsRepository } from './contacts-repository'
@@ -18,6 +20,7 @@ import { localUserRepository } from './user-repository'
 
 const DEFAULT_RANKINGS_LIMIT = 5
 const DEFAULT_EVOLUTIONS_LIMIT = 10
+const DEFAULT_PARTICIPANTS_LIMIT = 60
 const CATEGORIES: RankingCategory[] = ['aura', 'expertise', 'contacts', 'wins']
 
 interface UserAggregate {
@@ -138,7 +141,34 @@ async function getAdminOverview(): Promise<AdminDashboard> {
   }
 }
 
+async function getEventParticipants(limit?: number): Promise<EventParticipant[]> {
+  const max = positiveLimit(limit, DEFAULT_PARTICIPANTS_LIMIT)
+  const users = await localUserRepository.list()
+  const metrics = await Promise.all(users.map(user => localMetricsRepository.get(user.id)))
+
+  const candidates = await Promise.all(users.map(async (user, index) => {
+    const playerMetrics = metrics[index]
+    const totalPoints = playerMetrics.expertise + playerMetrics.auraTech
+    const { params } = await generateMonster(user.email)
+
+    const participant: EventParticipant = {
+      userId: user.id,
+      name: user.name,
+      archetype: user.archetype,
+      stage: getEvolutionStageFromTotal(totalPoints),
+      totalPoints,
+      monster: params,
+    }
+    return participant
+  }))
+
+  return candidates
+    .sort((left, right) => right.totalPoints - left.totalPoints || left.userId.localeCompare(right.userId))
+    .slice(0, max)
+}
+
 export const localDashboardRepository: DashboardRepository = {
   getOverview,
   getAdminOverview,
+  getEventParticipants,
 }

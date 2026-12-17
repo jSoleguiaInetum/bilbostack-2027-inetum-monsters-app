@@ -32,6 +32,15 @@ const adminEmail = 'integ-admin@example.com'
 const userEmail = 'integ-user@example.com'
 const password = 'secreto123'
 
+/**
+ * Contra una BD vacía, el registro de `integ-admin@example.com` recibe rol
+ * admin por ser el primer usuario. Contra una BD con usuarios reales NO, así
+ * que hay que promocionarlo una vez tras el primer registro:
+ * `deno task promote-admin integ-admin@example.com` (desde `server/`), y
+ * relanzar la suite. Al terminar, `deno task purge-test-users --yes` limpia
+ * las cuentas de test.
+ */
+
 const jarAdmin: SessionJar = { cookie: '' }
 const jarUser: SessionJar = { cookie: '' }
 
@@ -261,6 +270,20 @@ describe.skipIf(apiUrl === undefined)('api repositories contra servidor real', (
     const adminOverview = await repositories.dashboard.getAdminOverview()
     expect(adminOverview.stats.totalUsers).toBeGreaterThanOrEqual(2)
     expect(typeof adminOverview.stats.averageExpertise).toBe('number')
+  })
+
+  it('consulta los participantes de la pantalla de evento', async () => {
+    bindSession(jarAdmin)
+
+    const participants = await repositories.dashboard.getEventParticipants(10)
+    expect(participants.length).toBeGreaterThanOrEqual(1)
+    expect(participants[0].userId).toBeTruthy()
+    expect(participants[0].name).toBeTruthy()
+    expect(participants[0].monster.bodyShape).toBeGreaterThanOrEqual(1)
+    expect(participants[0].monster.bodyShape).toBeLessThanOrEqual(16)
+    expect([0, 1, 2, 3]).toContain(participants[0].stage)
+    // El email nunca viaja en el DTO de la pantalla pública.
+    expect(JSON.stringify(participants[0])).not.toContain('@')
   })
 
   it('ejerce el CRUD de admin', async () => {

@@ -23,6 +23,7 @@ const PUBLIC_PAGES: PageCase[] = [
   { name: 'login', path: '/login', heading: 'BILBOSTACK 2027', hasLayout: false, auth: false },
   { name: 'register', path: '/register', heading: 'BilboStack 2027', hasLayout: false, auth: false },
   { name: 'dashboard', path: '/dashboard', heading: 'BilboStack 2027', hasLayout: false, auth: false },
+  { name: 'results', path: '/dashboard-public-results', heading: 'Pantalla del evento', hasLayout: false, auth: false },
 ]
 
 interface ConsoleErrors {
@@ -182,6 +183,39 @@ test.describe('matriz de dispositivos - elementos criticos', () => {
 
     await capture(page, testInfo, 'admin')
   })
+
+  const ADMIN_SECTIONS = [
+    { name: 'admin-usuarios', path: '/admin/users', heading: 'Usuarios registrados' },
+    { name: 'admin-flags', path: '/admin/flags', heading: '🚩 Feature flags' },
+    { name: 'admin-logros', path: '/admin/achievements', heading: '🏅 Logros' },
+    { name: 'admin-objetos', path: '/admin/objects', heading: '📦 Objetos' },
+    { name: 'admin-qrs', path: '/admin/qrs', heading: '🔳 Códigos QR' },
+  ]
+
+  for (const section of ADMIN_SECTIONS) {
+    test(`la sección ${section.name} no desborda en movil`, async ({ page }, testInfo) => {
+      await seedLocalStorage(page)
+      const collected = collectErrors(page)
+
+      await page.goto(section.path)
+      await expect(page.getByRole('heading', { name: section.heading })).toBeVisible()
+
+      const overflow = await measureOverflow(page)
+      expect(
+        overflow.docScroll,
+        `${section.path} desborda horizontalmente en ${testInfo.project.name}`,
+      ).toBeLessThanOrEqual(overflow.docClient + 1)
+      expect(
+        overflow.bodyScroll,
+        `${section.path} desborda horizontalmente (body) en ${testInfo.project.name}`,
+      ).toBeLessThanOrEqual(overflow.bodyClient + 1)
+
+      expect(collected.pageErrors).toEqual([])
+      expect(collected.errors).toEqual([])
+
+      await capture(page, testInfo, section.name)
+    })
+  }
 
   test('la pagina de escaneo no revienta sin camara', async ({ page }, testInfo) => {
     await seedLocalStorage(page)

@@ -24,7 +24,14 @@ const TalkCheckInPage = lazy(() => import('./pages/TalkCheckInPage').then(m => (
 const QrInfoPage = lazy(() => import('./pages/QrInfoPage').then(m => ({ default: m.QrInfoPage })))
 const RankingsPage = lazy(() => import('./pages/RankingsPage').then(m => ({ default: m.RankingsPage })))
 const PublicDashboardPage = lazy(() => import('./pages/PublicDashboardPage').then(m => ({ default: m.PublicDashboardPage })))
+const PublicResultsPage = lazy(() => import('./pages/PublicResultsPage').then(m => ({ default: m.PublicResultsPage })))
 const AdminPage = lazy(() => import('./pages/AdminPage').then(m => ({ default: m.AdminPage })))
+const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage').then(m => ({ default: m.AdminUsersPage })))
+const AdminFlagsPage = lazy(() => import('./pages/AdminFlagsPage').then(m => ({ default: m.AdminFlagsPage })))
+const AdminLayout = lazy(() => import('./components/admin/AdminLayout').then(m => ({ default: m.AdminLayout })))
+const AdminAchievements = lazy(() => import('./components/admin/AdminAchievements').then(m => ({ default: m.AdminAchievements })))
+const AdminObjects = lazy(() => import('./components/admin/AdminObjects').then(m => ({ default: m.AdminObjects })))
+const AdminQrs = lazy(() => import('./components/admin/AdminQrs').then(m => ({ default: m.AdminQrs })))
 const InventoryPage = lazy(() => import('./pages/InventoryPage').then(m => ({ default: m.InventoryPage })))
 const MissionsPage = lazy(() => import('./pages/MissionsPage').then(m => ({ default: m.MissionsPage })))
 const DevSeedPage = lazy(() => import('./pages/DevSeedPage').then(m => ({ default: m.DevSeedPage })))
@@ -50,6 +57,7 @@ export default function App() {
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/register" element={<RegisterPage />} />
                   <Route path="/dashboard" element={<PublicDashboardPage />} />
+                  <Route path="/dashboard-public-results" element={<PublicResultsPage />} />
                   <Route path="/" element={
                     <ProtectedRoute>
                       <Layout><HomePage /></Layout>
@@ -121,9 +129,16 @@ export default function App() {
                   } />
                   <Route path="/admin" element={
                     <AdminRoute>
-                      <AdminPage />
+                      <AdminLayout />
                     </AdminRoute>
-                  } />
+                  }>
+                    <Route index element={<AdminPage />} />
+                    <Route path="users" element={<AdminUsersPage />} />
+                    <Route path="flags" element={<AdminFlagsPage />} />
+                    <Route path="achievements" element={<AdminAchievements />} />
+                    <Route path="objects" element={<AdminObjects />} />
+                    <Route path="qrs" element={<AdminQrs />} />
+                  </Route>
                   <Route path="/dev-seed" element={<DevSeedPage />} />
                   <Route path="/rehearsal" element={<RehearsalPage />} />
                   <Route path="*" element={<Navigate to="/" replace />} />

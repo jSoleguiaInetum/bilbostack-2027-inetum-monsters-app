@@ -1,6 +1,13 @@
 import type { DashboardRepository } from '../ports'
 import type { DashboardOptions } from '../../lib/dashboard'
-import { toAdminDashboard, toDashboard, type AdminDashboardDto, type DashboardDto } from './dto'
+import {
+  toAdminDashboard,
+  toDashboard,
+  toEventParticipants,
+  type AdminDashboardDto,
+  type DashboardDto,
+  type EventParticipantDto,
+} from './dto'
 import type { HttpClient } from './http-client'
 
 export function createApiDashboardRepository(client: HttpClient): DashboardRepository {
@@ -19,5 +26,13 @@ export function createApiDashboardRepository(client: HttpClient): DashboardRepos
     return toAdminDashboard(dto)
   }
 
-  return { getOverview, getAdminOverview }
+  async function getEventParticipants(limit?: number) {
+    const params = new URLSearchParams({ limit: String(limit ?? 60) })
+    const dto = await client.request<EventParticipantDto[]>(
+      `/dashboard/participants?${params.toString()}`,
+    )
+    return toEventParticipants(dto)
+  }
+
+  return { getOverview, getAdminOverview, getEventParticipants }
 }

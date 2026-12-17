@@ -1,4 +1,4 @@
-import type { Archetype, Evolution } from '../monster/types'
+import type { Archetype, Evolution, MonsterParams } from '../monster/types'
 import type { RankingCategory, RankingEntry } from './rankings'
 
 export interface DashboardStats {
@@ -24,6 +24,21 @@ export interface RecentEvolution {
   stage: Evolution
   totalPoints: number
   evolvedAt: string
+}
+
+/**
+ * Participante de la pantalla pública de evento (`/dashboard-public-results`):
+ * datos mínimos para pintar su monstruo en el carrusel sin exponer el email.
+ * El servidor calcula los parámetros del monstruo a partir del email; el
+ * adaptador local usa el generador del cliente.
+ */
+export interface EventParticipant {
+  userId: string
+  name: string
+  archetype: Archetype
+  stage: Evolution
+  totalPoints: number
+  monster: MonsterParams
 }
 
 export interface PublicDashboard {

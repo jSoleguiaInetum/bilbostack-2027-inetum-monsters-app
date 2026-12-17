@@ -73,6 +73,18 @@ async function settle(page: Page, ms = 350): Promise<void> {
   await page.waitForTimeout(ms)
 }
 
+/**
+ * Espera a que los toasts de logro/misión se oculten solos (3 s + 300 ms) para
+ * que no tapen la cabecera en las capturas. Primero deja un margen para que
+ * un toast recién disparado llegue a montarse.
+ */
+async function settleWithoutToasts(page: Page): Promise<void> {
+  await page.waitForTimeout(1_200)
+  const toast = page.locator('text=MISIÓN COMPLETADA').or(page.locator('text=LOGRO DESBLOQUEADO'))
+  await toast.first().waitFor({ state: 'detached', timeout: 10_000 }).catch(() => undefined)
+  await settle(page, 400)
+}
+
 async function capture(
   page: Page,
   folder: string,
@@ -437,6 +449,19 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
       '12-misiones-nuevo-usuario',
       'Misiones de un usuario nuevo',
       'Las 7 misiones base sin progreso.',
+    )
+
+    await page.goto('/dashboard-public-results')
+    await expect(page.getByRole('heading', { name: 'Pantalla del evento', exact: true })).toBeVisible()
+    await expect(page.getByText('👾 Monstruos de los participantes')).toBeVisible()
+    await page.locator('img[src^="/monster-assets/"]').first().waitFor()
+    await settle(page, 800)
+    await capture(
+      page,
+      '01-publico',
+      '13-pantalla-evento',
+      'Pantalla del evento',
+      'Vista para proyector: carrusel de monstruos de los participantes, rankings y hueco del QR público.',
     )
 
     await page.context().close()
@@ -834,24 +859,48 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
     // 3. Panel de administración (misma sesión, rol admin)
     // -------------------------------------------------------------------------
     await test.step('Panel de administración', async () => {
+      // Los toasts de logro/misión del recorrido anterior siguen montados
+      // (se ocultan solos a los 3 s); se espera para que no tapen la cabecera.
+      await settleWithoutToasts(page)
       await spaNavigate(page, '/admin')
       await expect(page.getByRole('heading', { name: 'Panel de administración' })).toBeVisible()
-      await expect(page.getByText('Feature flags')).toBeVisible()
       await settle(page, 600)
       await capture(
         page,
         '03-admin',
-        '01-panel-usuarios',
-        'Admin · usuarios y estadísticas',
-        'Estadísticas del evento, feature flags y listado de usuarios con cambio de rol.',
+        '01-panel-inicio',
+        'Admin · inicio',
+        'Estadísticas del evento y reparto de participantes por arquetipo y por rol.',
       )
 
-      await page.getByRole('button', { name: 'Logros', exact: true }).click()
+      await spaNavigate(page, '/admin/users')
+      await expect(page.getByRole('heading', { name: 'Usuarios registrados' })).toBeVisible()
+      await settle(page, 600)
+      await capture(
+        page,
+        '03-admin',
+        '02-panel-usuarios',
+        'Admin · usuarios',
+        'Listado de usuarios con búsqueda, filtros por rol y arquetipo y cambio de rol.',
+      )
+
+      await spaNavigate(page, '/admin/flags')
+      await expect(page.getByRole('heading', { name: '🚩 Feature flags' })).toBeVisible()
+      await settle(page, 600)
+      await capture(
+        page,
+        '03-admin',
+        '03-panel-flags',
+        'Admin · feature flags',
+        'Interruptores para activar o desactivar funciones sin desplegar.',
+      )
+
+      await spaNavigate(page, '/admin/achievements')
       await expect(page.getByRole('button', { name: 'Nuevo logro' })).toBeVisible()
       await capture(
         page,
         '03-admin',
-        '02-admin-logros',
+        '04-admin-logros',
         'Admin · logros',
         'CRUD de logros con condición, estado y objeto de recompensa.',
       )
@@ -862,7 +911,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
       await capture(
         page,
         '03-admin',
-        '03-admin-logro-formulario',
+        '05-admin-logro-formulario',
         'Admin · nuevo logro',
         'Formulario de alta de un logro con condición declarativa y objeto de recompensa.',
       )
@@ -871,17 +920,17 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
       await capture(
         page,
         '03-admin',
-        '04-admin-logro-creado',
+        '06-admin-logro-creado',
         'Admin · logro creado',
         'El nuevo logro aparece en el listado, listo para activarse o editarse.',
       )
 
-      await page.getByRole('button', { name: 'Objetos', exact: true }).click()
+      await spaNavigate(page, '/admin/objects')
       await expect(page.getByRole('button', { name: 'Nuevo objeto' })).toBeVisible()
       await capture(
         page,
         '03-admin',
-        '05-admin-objetos',
+        '07-admin-objetos',
         'Admin · objetos',
         'Catálogo de objetos con rareza, beneficio y estado.',
       )
@@ -892,7 +941,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
       await capture(
         page,
         '03-admin',
-        '06-admin-objeto-formulario',
+        '08-admin-objeto-formulario',
         'Admin · nuevo objeto',
         'Formulario de alta de objeto con rareza, beneficio, icono y origen.',
       )
@@ -901,17 +950,17 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
       await capture(
         page,
         '03-admin',
-        '07-admin-objeto-creado',
+        '09-admin-objeto-creado',
         'Admin · objeto creado',
         'El objeto creado queda disponible para logros, misiones y QRs.',
       )
 
-      await page.getByRole('button', { name: 'QRs', exact: true }).click()
+      await spaNavigate(page, '/admin/qrs')
       await expect(page.getByRole('button', { name: 'Generar QR' })).toBeVisible()
       await capture(
         page,
         '03-admin',
-        '08-admin-qrs',
+        '10-admin-qrs',
         'Admin · códigos QR',
         'Generador de QR por tipo (charla, NPC, misión, objeto y evento).',
       )
@@ -921,7 +970,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
       await capture(
         page,
         '03-admin',
-        '09-admin-qr-formulario',
+        '11-admin-qr-formulario',
         'Admin · QR de charla',
         'QR de charla con los datos autocompletados desde la referencia.',
       )
@@ -932,7 +981,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
       await capture(
         page,
         '03-admin',
-        '10-admin-qr-generado',
+        '12-admin-qr-generado',
         'Admin · QR generado',
         'QR renderizado y listo para descargar o imprimir.',
       )

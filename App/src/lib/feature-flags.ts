@@ -1,4 +1,4 @@
-export type FeatureFlagKey = 'inventory' | 'missions'
+export type FeatureFlagKey = 'inventory' | 'missions' | 'resultsMonsters' | 'resultsRankings' | 'resultsQr'
 
 export interface FeatureFlagDefinition {
   key: FeatureFlagKey
@@ -19,6 +19,24 @@ export const FEATURE_FLAG_DEFINITIONS: readonly FeatureFlagDefinition[] = [
     name: 'Misiones',
     description: 'Activa las misiones base y sus recompensas automáticas.',
     defaultValue: false,
+  },
+  {
+    key: 'resultsMonsters',
+    name: 'Pantalla de evento · carrusel',
+    description: 'Muestra el carrusel de monstruos de los participantes en /dashboard-public-results.',
+    defaultValue: true,
+  },
+  {
+    key: 'resultsRankings',
+    name: 'Pantalla de evento · rankings',
+    description: 'Muestra los rankings en /dashboard-public-results.',
+    defaultValue: true,
+  },
+  {
+    key: 'resultsQr',
+    name: 'Pantalla de evento · QR',
+    description: 'Reserva el hueco del QR publicable en /dashboard-public-results.',
+    defaultValue: true,
   },
 ]
 

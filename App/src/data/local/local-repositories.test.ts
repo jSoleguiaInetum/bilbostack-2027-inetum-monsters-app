@@ -326,24 +326,39 @@ describe('local missions repository', () => {
 })
 
 describe('local feature flags repository', () => {
-  it('returns the MVP defaults with inventory and missions disabled', async () => {
+  it('returns the defaults with inventory and missions disabled', async () => {
     expect(await localFeatureFlagsRepository.list()).toEqual({
       inventory: false,
       missions: false,
+      resultsMonsters: true,
+      resultsRankings: true,
+      resultsQr: true,
     })
   })
 
   it('persists enabled flags globally', async () => {
     const updated = await localFeatureFlagsRepository.set('inventory', true)
 
-    expect(updated).toEqual({ inventory: true, missions: false })
+    expect(updated).toEqual({
+      inventory: true,
+      missions: false,
+      resultsMonsters: true,
+      resultsRankings: true,
+      resultsQr: true,
+    })
     expect(await localFeatureFlagsRepository.list()).toEqual({
       inventory: true,
       missions: false,
+      resultsMonsters: true,
+      resultsRankings: true,
+      resultsQr: true,
     })
     expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.featureFlags) as string)).toEqual({
       inventory: true,
       missions: false,
+      resultsMonsters: true,
+      resultsRankings: true,
+      resultsQr: true,
     })
   })
 
@@ -353,6 +368,9 @@ describe('local feature flags repository', () => {
     expect(await localFeatureFlagsRepository.list()).toEqual({
       inventory: true,
       missions: false,
+      resultsMonsters: true,
+      resultsRankings: true,
+      resultsQr: true,
     })
   })
 })
@@ -675,6 +693,32 @@ describe('local dashboard repository', () => {
     })
     expect(dashboard.stats.averageExpertise).toBeCloseTo(53 / 3)
     expect(dashboard.stats.averageAuraTech).toBeCloseTo(58 / 3)
+  })
+
+  it('returns event participants sorted by points with resolved monsters', async () => {
+    await seedDashboard()
+
+    const participants = await localDashboardRepository.getEventParticipants()
+
+    expect(participants.map(participant => participant.userId)).toEqual(['bob', 'alice', 'carla'])
+    expect(participants[0]).toMatchObject({
+      name: 'Bob',
+      archetype: 'ux',
+      stage: 2,
+      totalPoints: 81,
+    })
+    expect(participants[0].monster.monsterName).toBeTruthy()
+    expect(participants[0].monster.bodyShape).toBeGreaterThanOrEqual(1)
+    expect(participants[0].monster.bodyShape).toBeLessThanOrEqual(16)
+  })
+
+  it('respects the event participants limit', async () => {
+    await seedDashboard()
+
+    const participants = await localDashboardRepository.getEventParticipants(1)
+
+    expect(participants).toHaveLength(1)
+    expect(participants[0].userId).toBe('bob')
   })
 })
 
