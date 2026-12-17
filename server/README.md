@@ -254,13 +254,26 @@ npx wrangler dev --port 8787
 # frontend apuntando a http://127.0.0.1:8787 (build) o vite dev + CORS
 ```
 
-**Estado (9 de diciembre de 2026): desplegado y verificado en producción.**
+**Estado (17 de diciembre de 2026): desplegado y verificado en producción.**
 
 - URL: `https://bilbostack-2027.bilbostack-2027-server.workers.dev`
 - Secrets: `DATABASE_URL`, `QR_SECRET` (`wrangler secret put`); vars en `wrangler.jsonc`.
-- Verificado: suite de integración 13/13 contra la URL, OG real (PNG ~88 KB),
-  carga 200 VUs con 0 errores, R-02 lecturas p95 ~150 ms y R-03 escrituras
-  p95 ~483 ms. Informes en `App/loadtest/results/prod-workers-*.json`.
+- Verificado: suite de integración **14/14** contra la URL (incluye
+  `GET /dashboard/participants`), OG real (PNG ~88 KB), carga 200 VUs con
+  0 errores, R-02 lecturas p95 ~150 ms y R-03 escrituras p95 ~483 ms.
+  Informes en `App/loadtest/results/prod-workers-*.json`.
+- Redeploy del 17/12/2026: SPA con el admin por páginas, la pantalla pública
+  de evento, `GET /dashboard/participants` (parámetros del monstruo resueltos
+  en servidor, sin exponer emails), flags `results*` (migración `005`) y la
+  identidad textual del monstruo en el server (`MonsterParams` con nombre,
+  especie y epíteto).
+- **Suite de integración contra una BD con usuarios reales:** el registro
+  automático de `integ-admin@example.com` ya no es el primer usuario, así que
+  no recibe rol admin. Promociónalo una vez antes de ejecutar la suite:
+  `deno task promote-admin integ-admin@example.com` (tras el primer registro)
+  y vuelve a lanzarla. Tras terminar, `deno task purge-test-users --yes`
+  devuelve la BD a su estado; las definiciones de objetos de la suite
+  (`origin = 'integration'`) se borran aparte.
 - **Tope PBKDF2 de Workers: 100 000 iteraciones** (WebCrypto en el edge); el
   server usa 100k y el formato embebe las iteraciones, así que un hash
   creado en Deno con más iteraciones solo es verificable en Deno.

@@ -71,11 +71,11 @@ App/
 │   ├── monster/               generator.ts, MonsterCard, RarityBadge, types
 │   ├── qr/                    QRDisplay, QRScanner, qr-codec, types (persona, charla, NPC, misión, objeto, evento)
 │   ├── lib/                   metrics, battle, achievements, evolution, questions, rankings, seed-talks, constants, crypto, MetricsProvider
-│   ├── components/            Layout, MetricsDisplay, EvolutionProgress, Spinner, MonsterSkeleton, AchievementToast, ArchetypeSelector, ErrorBoundary, admin/ (CRUD de logros, objetos y QRs)
-│   └── pages/                 Home, Login, Register, MyMonster, MyQr, UserCard, Scan, QrInfo, Contacts, Battle, Achievements, TalkCheckIn, Rankings, PublicDashboard, Admin, Inventory, Missions, DevSeed
+│   ├── components/            Layout, MetricsDisplay, EvolutionProgress, Spinner, MonsterSkeleton, AchievementToast, ArchetypeSelector, ErrorBoundary, admin/ (AdminLayout + CRUD de logros, objetos y QRs)
+│   └── pages/                 Home, Login, Register, MyMonster, MyQr, UserCard, Scan, QrInfo, Contacts, Battle, Achievements, TalkCheckIn, Rankings, PublicDashboard, PublicResults, Admin (+ AdminUsers, AdminFlags), Inventory, Missions, DevSeed
 ```
 
-Rutas: `/` (Home), `/login`, `/register`, `/dashboard` (pública), `/my-monster`, `/qr`, `/scan`, `/qr-info` (QRs de NPC/misión/objeto/evento), `/user/:id`, `/contacts`, `/battle/:id`, `/achievements`, `/rankings`, `/inventory` (flag), `/missions` (flag), `/talk-checkin`, `/admin` (admin), `/dev-seed`, `/rehearsal` (dev).
+Rutas: `/` (Home), `/login`, `/register`, `/dashboard` y `/dashboard-public-results` (públicas, sin sesión), `/my-monster`, `/qr`, `/scan`, `/qr-info` (QRs de NPC/misión/objeto/evento), `/user/:id`, `/contacts`, `/battle/:id`, `/achievements`, `/rankings`, `/inventory` (flag), `/missions` (flag), `/talk-checkin`, `/admin` + `/admin/users`, `/admin/flags`, `/admin/achievements`, `/admin/objects`, `/admin/qrs` (admin, páginas con menú superior), `/dev-seed`, `/rehearsal` (dev).
 
 ## 5. Estado actual
 
@@ -95,11 +95,12 @@ Rutas: `/` (Home), `/login`, `/register`, `/dashboard` (pública), `/my-monster`
 - `RankingsRepository` con 4 categorías, adaptadores `local`/`api` y tests.
 - Página `/rankings` con 4 tabs, top 20, posición propia y refresco cada 30 s.
 - Dashboard público `/dashboard`: 4 rankings, estadísticas globales y evoluciones recientes, sin autenticación.
+- Pantalla pública de evento `/dashboard-public-results`: vista para proyector/pantalla grande sin autenticación. Carrusel de monstruos de los participantes (rota cada 6 s, datos de `GET /dashboard/participants` con los params del monstruo resueltos en servidor, sin exponer emails), rankings top 5 y hueco reservado para un QR publicable. Cada sección se activa/desactiva desde `/admin/flags` (`resultsMonsters`, `resultsRankings`, `resultsQr`); un flag apagado oculta la sección y evita la petición. Refresco cada 30 s (solo con pestaña visible).
 - Roles de usuario (`participant`, `admin`) con guard `/admin` (`AdminRoute`) y enlace condicional en Mi Criatura. En modo `local`, el primer usuario registrado es admin.
-- Dashboard privado `/admin`: estadísticas (totales + medias de Expertise/Aura), listado de usuarios con búsqueda y filtros por rol/arquetipo, cambio de rol participante ↔ admin, feature flags y CRUD de logros, objetos y QRs. Refresco cada 30 s.
+- Dashboard privado `/admin`: páginas con menú superior (`AdminLayout` + `NavLink`): inicio (`/admin`, estadísticas + reparto por arquetipo/rol), usuarios (`/admin/users`, búsqueda, filtros por rol/arquetipo y cambio de rol participante ↔ admin), feature flags (`/admin/flags`) y CRUD de logros, objetos y QRs (`/admin/achievements`, `/admin/objects`, `/admin/qrs`). Refresco cada 30 s.
 - CRUD de logros: crear/editar/activar/desactivar/eliminar definiciones, condición declarativa y objeto de recompensa. CRUD de objetos: nombre, descripción, rareza, beneficio, icono, origen y estado. CRUD de QRs: generar, descargar PNG, imprimir y eliminar QRs de charla, NPC, misión, objeto y evento.
 - Inventario: 16 objetos seed (`src/lib/objects.ts`), `InventoryRepository` con adaptadores `local`/`api`, página `/inventory` y seed de demo en `/dev-seed`. Detrás del flag `inventory`, apagado por defecto.
-- Feature flags globales: `src/lib/feature-flags.ts`, `FeatureFlagsRepository`, `FeatureFlagsProvider`/`useFeatureFlags`, guard `FeatureFlagRoute` y gestión en `/admin`. Persisten en `bilbostack_feature_flags` (local) o `/feature-flags` (api). `inventory` y `missions` arrancan apagados.
+- Feature flags globales: `src/lib/feature-flags.ts`, `FeatureFlagsRepository`, `FeatureFlagsProvider`/`useFeatureFlags`, guard `FeatureFlagRoute` y gestión en `/admin/flags`. Persisten en `bilbostack_feature_flags` (local) o `/feature-flags` (api). `inventory` y `missions` arrancan apagados. Un flag apagado oculta la funcionalidad en menús/Home **y** bloquea el acceso directo por URL (redirect a `/`).
 - Misiones base: 7 misiones seed (`src/lib/missions.ts`), `MissionsRepository` con `list`/`checkAndComplete`, adaptadores `local`/`api`, evaluación automática en `MetricsProvider`, recompensas de métricas y objetos, toast y página `/missions`. Detrás del flag `missions`.
 - Tarjetas compartibles: PNG generado en cliente con canvas (monstruo, métricas, evolución, logros y branding), descarga, LinkedIn, X y copia de texto desde Mi Criatura y cada logro desbloqueado. OG estáticos en `index.html` + `og-image.png`; OG dinámicos por usuario servidos por el backend en `GET /share/:userId` (+ PNG 1200×630 en `/image`), compartidos en modo `api` como `${API}/share/:userId`.
 - Home real `/`: monstruo, arquetipo, métricas, próxima evolución, 3 logros recientes y accesos de 1 tap a Mi Criatura, Mi QR (`/qr`), Escanear, Contactos, Logros, Rankings, Inventario y Misiones (estos dos según flag).
@@ -107,7 +108,7 @@ Rutas: `/` (Home), `/login`, `/register`, `/dashboard` (pública), `/my-monster`
 
 ### Pendiente
 
-- **Fase 4:** ensayo general, runbook y content freeze pendientes. Ya hechos: PWA (manifest + SW + iconos), detección de navegadores in-app, E2E visual (90 tests, 6 perfiles), prueba de carga local (200 VUs PASS), firma de QR, OG dinámicos, migración a Cloudflare Workers y **deploy real verificado el 9/12/2026** (`https://bilbostack-2027.bilbostack-2027-server.workers.dev`, suite 13/13 contra la URL, R-02 p95 ~150 ms y R-03 p95 ~483 ms). OAuth LinkedIn implementado en código (state HMAC firmado, linking por email, usuarios sin contraseña; pendiente config de secretos/redirect URI y redeploy). Pendiente: R-05 (test de combates simultáneos) y validación OAuth en prod.
+- **Fase 4:** ensayo general, runbook y content freeze pendientes. Ya hechos: PWA (manifest + SW + iconos), detección de navegadores in-app, E2E visual (132 tests, 6 perfiles), prueba de carga local (200 VUs PASS), firma de QR, OG dinámicos, migración a Cloudflare Workers y **deploy real verificado el 9/12/2026 y redeploy el 17/12/2026** (`https://bilbostack-2027.bilbostack-2027-server.workers.dev`, versión `2c154c49`, suite integración 14/14 contra la URL con `GET /dashboard/participants` y flags de la pantalla de evento). OAuth LinkedIn implementado en código (state HMAC firmado, linking por email, usuarios sin contraseña; verificado en local; pendiente: secretos `LINKEDIN_*` en el Worker + redirect URI de prod en la consola de LinkedIn). Pendiente: R-05 (test de combates simultáneos) y validación OAuth en prod.
 - Backend real: `server/` cubre el contrato completo (incluidos `POST /qr/resolve` y los OG dinámicos de `/share/:userId`); adaptadores `api` validados contra el backend real.
 - Documentación: `documentacion/05-stories/fase-2/` solo tiene `README.md`; faltan las stories 11-19 detalladas.
 
@@ -142,9 +143,9 @@ Crear interfaces (puertos) y dos implementaciones por dominio. La UI/providers s
 | `CheckInsRepository` | list, hasCheckedIn, add |
 | `TalksRepository` | listTalks |
 | `RankingsRepository` | getByCategory |
-| `DashboardRepository` | getOverview (stats + rankings + evoluciones recientes), getAdminOverview (stats + medias) |
+| `DashboardRepository` | getOverview (stats + rankings + evoluciones recientes), getAdminOverview (stats + medias), getEventParticipants (monstruos de la pantalla de evento, sin emails) |
 | `MissionsRepository` | list, checkAndComplete (progreso, recompensas y objetos) |
-| `FeatureFlagsRepository` | list, set (flags globales; `inventory` y `missions` apagados por defecto) |
+| `FeatureFlagsRepository` | list, set (flags globales; `inventory` y `missions` apagados por defecto; `resultsMonsters`, `resultsRankings` y `resultsQr` de la pantalla de evento encendidos) |
 | `InventoryRepository` | listDefinitions, listAllDefinitions, createDefinition, updateDefinition, deleteDefinition, listOwned, has, add |
 | `QrRepository` | list, create, delete (QRs de admin por tipo) |
 | `RehearsalRepository` | seed, reset, saveFeedback, listFeedback (utilidad de ensayo, solo en modo `local`) |
@@ -223,6 +224,7 @@ GET    /users/:id/missions
 POST   /users/:id/missions/check
 GET    /rankings?category=expertise|aura|contacts|wins
 GET    /dashboard/public?rankingsLimit=5&evolutionsLimit=10
+GET    /dashboard/participants?limit=60
 GET    /dashboard/admin
 GET    /feature-flags
 PATCH  /feature-flags/:key
@@ -301,7 +303,7 @@ unlayered         ← overrides globales
 ### Recorrido completo con capturas
 
 - `npm run e2e:journey` (`App/playwright.journey.config.ts` + `App/e2e/journey.spec.ts`) recorre la app entera en un único perfil iPhone 14, con `workers: 1` para mantener el orden narrativo: público → onboarding → participante → admin.
-- Genera 55 pantallas en tres carpetas (`01-publico`, `02-participante`, `03-admin`) dentro de `documentacion/app-full-journey/`, más `manifest.json`, `README.md` y `galeria.html`. Cada pantalla lleva su versión `-full` (página completa a `scale: 'css'`, 390 px de ancho) salvo las de overlay (QR a pantalla completa, modales de compartir), que solo tienen viewport.
+- Genera 59 pantallas en tres carpetas (`01-publico`, `02-participante`, `03-admin`) dentro de `documentacion/app-full-journey/`, más `manifest.json`, `README.md` y `galeria.html`. Cada pantalla lleva su versión `-full` (página completa a `scale: 'css'`, 390 px de ancho) salvo las de overlay (QR a pantalla completa, modales de compartir), que solo tienen viewport.
 - Las capturas de viewport salen a 1170 × 2532 px (390 × 844 CSS a DPR 3).
 - Usa el seed `local` (`App/e2e/seed.ts`) y la cámara simulada de Chromium; los QR se resuelven inyectando `location.state` con `spaNavigate`, así que las capturas no dependen de leer un QR real.
 - La carpeta de salida está **ignorada por git**: es un artefacto regenerable. Si se necesita versionar material concreto, copiarlo fuera o quitar la regla de `.gitignore` a propósito.
@@ -317,7 +319,8 @@ unlayered         ← overrides globales
 - El combate es 100% local y simulado; no hay sincronización entre dispositivos.
 - Los QR de admin están firmados (v2 HMAC con `QR_SECRET`, verificados en `POST /qr/resolve` en modo `api`); los QR de persona siguen sin firma (v1) y en modo `local` no se verifica nada: no asumir seguridad anti-falsificación fuera del modo `api`.
 - El service worker solo se registra en producción (`import.meta.env.PROD`): en dev cachearía assets de HMR. Al cambiar la estrategia del SW, subir `VERSION` en `public/sw.js` para forzar la actualización.
-- El inventario y las misiones están apagados por defecto (MVP inicial). Se habilitan desde `/admin` → Feature flags; en modo `local` persisten en `bilbostack_feature_flags`.
+- El inventario y las misiones están apagados por defecto (MVP inicial). Se habilitan desde `/admin/flags` → Feature flags; en modo `local` persisten en `bilbostack_feature_flags`.
+- **Cascada de capas (crítico):** `snes.css` se importa en `@layer(snes)`, que queda **por debajo** del preflight de Tailwind (`@layer(base)`). Por eso el `background-color` de `.snes-button` (`.has-*-color`) nunca se ve (botones sin color) y los pseudo-elementos `::before/::after` del marco pixelado se solapan al encadenar botones. Solución usada: clases propias **sin capa** en `App/src/index.css` (`pixel-panel`, `pixel-button-ocean`, `pixel-button-phantom`). Si se quiere recuperar la paleta de SNES.CSS en toda la app, hay que replicar esos colores en reglas sin capa.
 - Las misiones se evalúan solo si el flag `missions` está activo; si se activa después de que haya actividad, el primer `refreshMetrics` completa las que ya cumplan objetivos.
 
 ## 12. Roadmap inmediato
@@ -328,6 +331,7 @@ unlayered         ← overrides globales
 4. ~~Añadir adaptadores `api` y selector `VITE_DATA_MODE`~~ (hecho).
 5. ~~Añadir tests y runner~~ (hecho).
 6. ~~PWA, endurecimiento~~ (PWA hecha), prueba de carga y deploy.
+7. ~~Ajustes solicitados del 2026-12-16 (ver `TODO.md`): flags que ocultan la funcionalidad, contraste de inputs, Home según el prototipo anterior, reset de datos de usuario en BD, admin por páginas con menú superior y pantalla pública de evento `/dashboard-public-results`~~ (hechos). Queda por definir el contenido del QR publicable de la pantalla de evento.
 
 ## 13. Definition of Done para cambios
 

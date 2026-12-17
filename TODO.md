@@ -23,26 +23,51 @@
 
 ## Siguiente
 
-- [ ] `P0` Validar adaptadores `api` contra el backend real (en cuanto exista) — suite de integración `App/src/data/api/api-repositories.integration.test.ts` (`INTEGRATION_API_URL=...`, 12 tests) lista
-- [ ] `P0` ~~Decidir/implementar contrato de sesión para modo `api`~~ (cookie `credentials: 'include'`, ya en server)
-- [ ] `P1` OAuth LinkedIn (código listo en server+frontend, solo LinkedIn): configurar `LINKEDIN_CLIENT_ID/SECRET` + redirect URI, aplicar migración `004` en prod si falta, redeploy y validar flujo real
+- [x] `P1` ~~Redeploy del Worker (flags `results*`, `GET /dashboard/participants` y nombres del monstruo en `MonsterParams`) y suite de integración contra prod~~ (hecho el 17/12/2026: deploy `2c154c49`, suite **14/14**, BD limpia tras `purge-test-users`; nota: contra una BD no vacía hay que promocionar antes a `integ-admin@example.com` con `deno task promote-admin`).
+- [ ] `P1` OAuth LinkedIn: configurar `LINKEDIN_CLIENT_ID/SECRET` + redirect URI en el Worker, aplicar migración `004` en prod si falta, redeploy y validar flujo real
+  - [x] Migración `004` ya aplicada (la BD de `server/.env` es la misma que prod). Login real verificado en local (`App/.env.development.local` + `deno task dev`).
+  - [ ] Faltan: secretos `LINKEDIN_*` en el Worker y redirect URI de prod (`https://bilbostack-2027.bilbostack-2027-server.workers.dev/auth/oauth/linkedin/callback`) en la consola de LinkedIn.
 - [ ] `P1` R-05: prueba de carga de combates simultáneos (k6) — mín. 10 pares concurrentes (la carga del front estático ya está hecha)
-- [ ] `P1` Validar QR firmado end-to-end en modo `api` (crear QR en `/admin`, escanear y resolver vía `POST /qr/resolve`)
+- [ ] `P1` Validar QR firmado end-to-end en modo `api` (crear QR en `/admin/qrs`, escanear y resolver vía `POST /qr/resolve`)
 - [ ] `P1` Validar OG dinámico end-to-end en modo `api` desplegado (`/share/:id` + `/share/:id/image`) y revisar preview en LinkedIn/X
+- [ ] `P1` Validar en dispositivo físico: nuevo menú del admin, contraste de inputs, login real de LinkedIn en local y `/dashboard-public-results` en pantalla grande
 - [ ] `P1` Borrador de nota de privacidad (R-09, sin calendario fijo aún)
-- [ ] `P2` Desplegar frontend+API en el Worker de Cloudflare y repetir la prueba de carga con `--url https://bilbostack-2027.bilbostack-2027-server.workers.dev` (R-01/R-02/R-03 ya verificados en deploy 9/12/2026; suite integración 13/13 contra esa URL)
-- [ ] `P2` Definir y ejecutar `npm run test:e2e` de humo (cuando aplique)
+- [ ] `P2` Repetir la prueba de carga contra el deploy (`--url https://bilbostack-2027.bilbostack-2027-server.workers.dev`) tras el redeploy (R-01/R-02/R-03 ya verificados en deploy 9/12/2026)
 
-## Estado verificado (sesión 2026-12-15)
+## Ajustes solicitados (2026-12-16)
 
-- Base: `bc26e6e` (rediseño completo) en `origin/backend-w-deno-deploy-neon`; esta sesión añade OAuth (solo LinkedIn) sin commitear.
-- `npm run lint` (App) OK. `npx tsc -p tsconfig.app.json --noEmit` (App) OK. `npm test` (App) OK: 30 files / 166 passed / 13 skipped.
-- `deno task check` (server) OK. `deno task test` (server) OK: 39 passed / 4 ignored (integración sin BD).
-- Migración `004_oauth_password_nullable.sql` aplicada en la BD Neon configurada en `server/.env` local.
-- Flujo LinkedIn verificado en local (modo `api`): `/start` → LinkedIn → `/callback` 302 → sesión creada. Ajuste necesario: usar el mismo hostname (`localhost`) en front y `VITE_API_BASE_URL` para que la cookie `SameSite=Lax` se envíe.
-- E2E no re-ejecutado en esta sesión.
-- BD Neon local depurada (operación puntual, sin cambios en el repo): eliminados todos los usuarios salvo `soleguia@gmail.com` (admin); contactos, combates, inventario, misiones y check-ins a 0 por cascada. No afecta a la BD de prod si difiere.
-- Pendiente fuera de código: configurar redirect URI de prod en LinkedIn, secretos `LINKEDIN_*` en Worker, aplicar migración `004` en BD de prod si difiere, build `VITE_DATA_MODE=api` y redeploy.
+- [x] `P1` Feature flags: si un flag está deshabilitado, no mostrar esa funcionalidad al usuario (ej. inventario apagado → no mostrar opción/panel/enlace; aplicar también a misiones y cualquier otro flag). Alcance confirmado: ocultar en menús/Home **y** bloquear acceso directo por URL (redirect `/` vía `FeatureFlagRoute`).
+- [x] `P1` Inputs: revisar y corregir contraste de texto/placeholder en todos los inputs (reportado en registro: no se ve placeholder ni lo escrito). Revisar login, registro y formularios de admin. Fix global en `App/src/index.css` (`.snes-input`: color/text-fill/caret/placeholder/autofill), cubre login, registro, admin y rehearsal.
+- [x] `P1` Home (`/`): ajustes visuales alineados al prototipo anterior (`documentacion/prototipo-anterior/3-inicio*.png`)
+  - [x] Botón "Mi QR": fondo azul. Requiere clase propia `pixel-button-ocean` (`App/src/index.css`, sin capa): el color de SNES.CSS (`@layer(snes)`) no gana al preflight de Tailwind (`@layer(base)`), que pone `background-color: transparent` en botones.
+  - [x] Más espaciado entre elementos (gap/padding en secciones y grid; `max-w-xs` → `max-w-sm`).
+  - [x] Cajitas "Evolución / Inventario / Historial / Contactos": panel plano con borde fino (clase `pixel-panel`) en vez del marco pixelado de SNES.CSS; valores en amarillo de marca como el prototipo.
+  - [x] Bonus: panel de métricas y valores de EXPERTISE/AURA TECH en el mismo tono del prototipo (`App/src/components/MetricsDisplay.tsx`).
+- [x] `P1` Reset datos usuario `soleguia@gmail.com` en BD: dejarlo como usuario nuevo (conservar cuenta/rol; borrar logros, historial/métricas, contactos, combates, check-ins, inventario, misiones y sesiones). Alcance confirmado: ambas BDs.
+  - [x] Neon reseteada con `server/scripts/reset-user.ts` (la `DATABASE_URL` de `server/.env` apunta a la misma BD usada en local y prod).
+- [x] `P1` Admin: reestructurar en páginas con menú superior.
+  - [x] Inicio admin (`/admin`): estadísticas del evento + reparto por arquetipo y por rol.
+  - [x] Página propia: Feature flags (`/admin/flags`).
+  - [x] Página propia: Usuarios (`/admin/users`) con búsqueda, filtros y cambio de rol.
+  - [x] Página propia: Logros (`/admin/achievements`).
+  - [x] Página propia: Objetos (`/admin/objects`).
+  - [x] Página propia: QRs (`/admin/qrs`).
+  - [x] Menú superior con enlaces reales (`NavLink`) y `AdminLayout` compartido (`App/src/components/admin/AdminLayout.tsx`).
+- [x] `P2` Nuevo dashboard público de evento `/dashboard-public-results` (pantalla grande, acceso por URL propia).
+  - [x] Secciones: carrusel de monstruos de participantes activos (`GET /dashboard/participants`, sin exponer emails; orden por puntos totales, 60 por defecto); rankings (top 5 por categoría); hueco reservado para un QR publicable (placeholder estático).
+  - [x] Configuración de secciones desde `/admin/flags`: flags `resultsMonsters`, `resultsRankings`, `resultsQr` (encendidos por defecto; apagados ocultan la sección y evitan la petición).
+  - [x] Convive con `/dashboard` (este sigue igual).
+  - [x] "Participantes activos" = todos los registrados, ordenados por puntos (criterio fácil de ajustar luego).
+  - [ ] Contenido del QR reservado por definir (p. ej. logro especial al escanear).
+
+## Estado de la última sesión
+
+- **Cerrada:** 2026-12-17
+- **Hecho:** Confirmados los defaults de "Ajustes solicitados (2026-12-16)". (1) Feature flags: `HomePage` oculta panel/enlace de Inventario cuando el flag está apagado (`FeatureFlagRoute` bloquea URL directa con redirect a `/`). (2) Reset `soleguia@gmail.com` ejecutado en la BD Neon de `server/.env` (local=prod) con `server/scripts/reset-user.ts` (cuenta/rol conservados, datos a cero). (3) Contraste de inputs corregido en `App/src/index.css` (regla `.snes-input` + placeholder/autofill/caret). (4) Home alineada con el prototipo anterior (`3-inicio.png`) y verificada con captura real: botón "Mi QR" azul (`pixel-button-ocean`), más espaciado, cajitas planas (`pixel-panel`), valores de métricas en amarillo de marca. (5) **Admin reestructurado en páginas con menú superior**: `/admin` (inicio con estadísticas y reparto por arquetipo/rol), `/admin/users`, `/admin/flags`, `/admin/achievements`, `/admin/objects`, `/admin/qrs`, con `AdminLayout` compartido y `NavLink` reales. (6) **Pantalla pública de evento `/dashboard-public-results`**: carrusel de monstruos (`GET /dashboard/participants`, params resueltos en servidor, sin emails), rankings top 5 y hueco de QR publicable; secciones configurables desde `/admin/flags` (flags `resultsMonsters`/`resultsRankings`/`resultsQr`, ON por defecto, migración `005` aplicada). (7) Login real de LinkedIn en local habilitado con `App/.env.development.local` (solo modo dev; el build de E2E/preview sigue en `local`). (8) **Deploy a prod el 17/12/2026** (versión `2c154c49`): build del front en modo `api` + `wrangler deploy`; verificado `/health`, flags (5 claves), `GET /dashboard/participants`, SPA en `/` y `/dashboard-public-results`; suite de integración **14/14** contra la URL (tras `deno task promote-admin integ-admin@example.com`); BD limpia tras `purge-test-users` y borrado de las definiciones `origin = 'integration'`.
+- **En curso:** ajustes solicitados 2026-12-16 **completados y desplegados**. Queda por definir el contenido del QR reservado de la pantalla de evento.
+- **Bloqueos y decisiones:** Hallazgo: `@layer(snes)` de SNES.CSS queda por debajo del preflight de Tailwind, así que los colores de fondo de `.snes-button` no se aplican (login/registro/admin los muestran sin color) y los marcos pixelados se solapan al encadenar botones. Resuelto con clases propias sin capa (`pixel-panel`, `pixel-button-ocean`, `pixel-button-phantom`) en Home y en el menú del admin. OAuth prod pendiente (secretos Worker + redirect URI en la consola de LinkedIn); la suite de integración contra una BD no vacía requiere promocionar antes a `integ-admin@example.com` (documentado en `server/README.md` y la propia suite).
+- **Primer paso al retomar:** decidir el contenido del QR reservado de `/dashboard-public-results` (p. ej. logro especial al escanear) o reordenar prioridades hacia Fase 4 (ensayo general, runbook).
+- **Siguientes pasos:** (1) secretos `LINKEDIN_*` en el Worker + redirect URI de prod en la consola de LinkedIn y validación del login real; (2) revisar si el fondo de los botones SNES (login/registro/admin) debe recuperar su color de paleta; (3) ensayo general y runbook (Fase 4, historias 29-31).
 
 ## Decisiones / bloqueos
 
