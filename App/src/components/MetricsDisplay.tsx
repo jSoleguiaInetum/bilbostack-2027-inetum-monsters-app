@@ -17,11 +17,13 @@ function MetricBar({
   label,
   value,
   barColor,
+  valueColor,
 }: {
   icon: string
   label: string
   value: number
   barColor: string
+  valueColor: string
 }) {
   return (
     <div className="flex flex-col gap-1">
@@ -29,7 +31,7 @@ function MetricBar({
         <span className="text-[10px] font-bold text-white">
           {icon} {label}
         </span>
-        <span className="text-[12px] font-bold text-accent">{value}</span>
+        <span className="text-[12px] font-bold" style={{ color: valueColor }}>{value}</span>
       </div>
       <div
         className="h-3 w-full overflow-hidden border border-primary bg-background"
@@ -62,10 +64,10 @@ export function MetricsDisplay({ metrics, compact }: MetricsDisplayProps) {
   }
 
   return (
-    <div className="w-full max-w-xs p-3 border border-primary bg-surface" style={{ borderColor: '#4A5A8A' }}>
+    <div className="w-full max-w-sm p-3 border border-primary bg-surface" style={{ borderColor: '#4A5A8A' }}>
       <div className="flex flex-col gap-3">
-        <MetricBar icon="⚡" label="EXPERTISE" value={metrics.expertise} barColor="#00B5FF" />
-        <MetricBar icon="✨" label="AURA TECH" value={metrics.auraTech} barColor="#E20074" />
+        <MetricBar icon="⚡" label="EXPERTISE" value={metrics.expertise} barColor="#00B5FF" valueColor="#F5F340" />
+        <MetricBar icon="✨" label="AURA TECH" value={metrics.auraTech} barColor="#E20074" valueColor="#F5F340" />
       </div>
     </div>
   )

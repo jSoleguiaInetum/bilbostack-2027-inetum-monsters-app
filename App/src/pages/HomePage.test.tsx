@@ -68,15 +68,23 @@ describe('HomePage', () => {
     cleanup()
   })
 
-  it('shows the player header and the four panels', () => {
+  it('shows the player header and the default panels when optional flags are off', () => {
     renderHome()
 
     expect(screen.getByRole('heading', { name: 'Test' })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Mi QR/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Evolución/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Inventario/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Inventario/ })).toBeNull()
     expect(screen.getByRole('button', { name: /Historial/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Contactos/ })).toBeTruthy()
+  })
+
+  it('shows the inventory panel when the inventory flag is enabled', () => {
+    mocks.flags = { isEnabled: (key: string) => key === 'inventory' }
+
+    renderHome()
+
+    expect(screen.getByRole('button', { name: /Inventario/ })).toBeTruthy()
   })
 
   it('opens the evolution panel in place', () => {

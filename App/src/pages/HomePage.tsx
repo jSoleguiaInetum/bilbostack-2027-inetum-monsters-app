@@ -126,12 +126,22 @@ export function HomePage() {
   const evoLabel = `Evo ${evolution}/3`
   const historyRows = buildHistory(user.createdAt, metrics.history)
 
-  const cards: Array<{ key: Panel; icon: string; label: string; value: string }> = [
-    { key: 'evolution', icon: '🧬', label: 'Evolución', value: evoLabel },
-    { key: 'inventory', icon: '🎒', label: 'Inventario', value: `${objects.length} objetos` },
-    { key: 'history', icon: '📜', label: 'Historial', value: `${historyRows.length} eventos` },
-    { key: 'contacts', icon: '🤝', label: 'Contactos', value: `${contacts.length}` },
+  const cards: Array<{ key: Exclude<Panel, null>; icon: string; label: string; value: string; valueClass: string }> = [
+    { key: 'evolution', icon: '🧬', label: 'Evolución', value: evoLabel, valueClass: 'text-accent' },
+    ...(isEnabled('inventory')
+      ? [{
+        key: 'inventory' as const,
+        icon: '🎒',
+        label: 'Inventario',
+        value: `${objects.length} objetos`,
+        valueClass: 'text-accent',
+      }]
+      : []),
+    { key: 'history', icon: '📜', label: 'Historial', value: `${historyRows.length} eventos`, valueClass: 'text-accent' },
+    { key: 'contacts', icon: '🤝', label: 'Contactos', value: `${contacts.length}`, valueClass: 'text-accent' },
   ]
+
+  const activePanel = panel && cards.some(card => card.key === panel) ? panel : null
 
   function togglePanel(key: Panel) {
     setPanel(current => (current === key ? null : key))
@@ -164,8 +174,8 @@ export function HomePage() {
         </div>
       </header>
 
-      <main className="flex flex-col items-center gap-5 px-4 py-5">
-        <section className="flex flex-col items-center gap-3 text-center">
+      <main className="flex flex-col items-center gap-7 px-4 py-6">
+        <section className="flex flex-col items-center gap-4 text-center">
           <MonsterFrame borderColor="#F5F340" size={200}>
             {params ? (
               <MonsterCard params={params} archetype={user.archetype} evolution={evolution} size={164} />
@@ -174,12 +184,12 @@ export function HomePage() {
             )}
           </MonsterFrame>
 
-          <div className="flex flex-col items-center gap-1">
+          <div className="flex flex-col items-center gap-2">
             <p className="text-xl font-bold text-white">{params?.monsterName ?? '…'}</p>
             <p className="text-tech text-[10px]">{params?.fullSpecies ?? '…'}</p>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap justify-center">
+          <div className="flex items-center gap-3 flex-wrap justify-center">
             {params && <RarityBadge rarity={params.rarity} />}
             <span className="text-accent text-[10px] font-bold">{evoLabel}</span>
             <button
@@ -193,16 +203,16 @@ export function HomePage() {
 
         <button
           onClick={() => navigate('/qr')}
-          className="snes-button has-turquoise-color w-full max-w-xs"
+          className="snes-button has-ocean-color pixel-button-ocean w-full max-w-sm"
         >
           🔲 Mi QR
         </button>
 
         <MetricsDisplay metrics={metrics} />
 
-        <section aria-label="Paneles de la criatura" className="w-full max-w-xs grid grid-cols-2 gap-3">
+        <section aria-label="Paneles de la criatura" className="w-full max-w-sm grid grid-cols-2 gap-4">
           {cards.map(card => {
-            const isOpen = panel === card.key
+            const isOpen = activePanel === card.key
             return (
               <button
                 key={card.key}
@@ -211,54 +221,48 @@ export function HomePage() {
                 aria-expanded={isOpen}
                 aria-controls={`panel-${card.key}`}
                 className={[
-                  'snes-blockquote flex flex-col items-center gap-2 p-3 min-h-20 cursor-pointer transition-all',
+                  'pixel-panel flex flex-col items-center justify-center gap-2 px-3 py-4 min-h-24 cursor-pointer transition-all text-center',
                   isOpen ? 'is-selected' : '',
                 ].join(' ')}
               >
                 <span className="text-2xl leading-none">{card.icon}</span>
-                <span className="text-[9px] font-bold text-white">{card.label}</span>
-                <span className="text-[9px] text-accent">{card.value}</span>
+                <span className="text-[10px] font-bold text-white">{card.label}</span>
+                <span className={['text-[9px]', card.valueClass].join(' ')}>{card.value}</span>
               </button>
             )
           })}
         </section>
 
-        {panel === 'evolution' && (
-          <section id="panel-evolution" className="w-full max-w-xs snes-blockquote p-4">
+        {activePanel === 'evolution' && (
+          <section id="panel-evolution" className="w-full max-w-sm pixel-panel p-4">
             <h2 className="text-[10px] font-bold text-white mb-3">Progreso de evolución</h2>
             <EvolutionProgress metrics={metrics} />
           </section>
         )}
 
-        {panel === 'inventory' && (
-          <section id="panel-inventory" className="w-full max-w-xs snes-blockquote p-4">
+        {activePanel === 'inventory' && isEnabled('inventory') && (
+          <section id="panel-inventory" className="w-full max-w-sm pixel-panel p-4">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-[10px] font-bold text-white">Inventario</h2>
-              {isEnabled('inventory') && (
-                <Link to="/inventory" className="text-tech text-[9px]">Ver todo</Link>
-              )}
+              <Link to="/inventory" className="text-tech text-[9px]">Ver todo</Link>
             </div>
-            {isEnabled('inventory') ? (
-              objects.length > 0 ? (
-                <ul className="flex flex-col gap-2">
-                  {objects.slice(0, 4).map(({ definition }) => (
-                    <li key={definition.id} className="flex items-center gap-2">
-                      <img src={definition.iconUrl} alt="" className="w-8 h-8 shrink-0" />
-                      <span className="text-[10px] text-white truncate">{definition.name}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-tech text-[9px]">Todavía no obtuviste objetos.</p>
-              )
+            {objects.length > 0 ? (
+              <ul className="flex flex-col gap-2">
+                {objects.slice(0, 4).map(({ definition }) => (
+                  <li key={definition.id} className="flex items-center gap-2">
+                    <img src={definition.iconUrl} alt="" className="w-8 h-8 shrink-0" />
+                    <span className="text-[10px] text-white truncate">{definition.name}</span>
+                  </li>
+                ))}
+              </ul>
             ) : (
-              <p className="text-tech text-[9px]">El inventario está desactivado.</p>
+              <p className="text-tech text-[9px]">Todavía no obtuviste objetos.</p>
             )}
           </section>
         )}
 
-        {panel === 'history' && (
-          <section id="panel-history" className="w-full max-w-xs snes-blockquote p-4">
+        {activePanel === 'history' && (
+          <section id="panel-history" className="w-full max-w-sm pixel-panel p-4">
             <h2 className="text-[10px] font-bold text-white mb-3">Historial</h2>
             {historyRows.length > 0 ? (
               <ol className="flex flex-col gap-2">
@@ -276,8 +280,8 @@ export function HomePage() {
           </section>
         )}
 
-        {panel === 'contacts' && (
-          <section id="panel-contacts" className="w-full max-w-xs snes-blockquote p-4">
+        {activePanel === 'contacts' && (
+          <section id="panel-contacts" className="w-full max-w-sm pixel-panel p-4">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-[10px] font-bold text-white">Contactos</h2>
               <Link to="/contacts" className="text-tech text-[9px]">Ver todos</Link>
@@ -297,7 +301,7 @@ export function HomePage() {
             {isEnabled('missions') && (
               <Link
                 to="/missions"
-                className="snes-button has-phantom-color w-full mt-3 text-[10px]"
+                className="snes-button has-phantom-color pixel-button-phantom w-full mt-3 text-[10px]"
               >
                 🎯 Misiones
               </Link>
@@ -315,3 +319,4 @@ export function HomePage() {
     </div>
   )
 }
+

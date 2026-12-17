@@ -33,18 +33,36 @@ html, body {
 /*
  * Prototipo anterior: inputs de SNES.CSS en fondo blanco con texto oscuro
  * (login y registro). El marco pixelado lo aporta la propia .snes-input.
+ * Cubre ambos casos: clase en el propio input/select/textarea o en un wrapper.
  */
-.snes-input {
-  background-color: #FFFFFF !important;
-}
+.snes-input,
 .snes-input input,
 .snes-input textarea,
 .snes-input select {
+  background-color: #FFFFFF !important;
   color: #1B223B !important;
+  -webkit-text-fill-color: #1B223B;
+  caret-color: #1B223B;
 }
+.snes-input::placeholder,
 .snes-input input::placeholder,
 .snes-input textarea::placeholder {
   color: #525B6C !important;
+  -webkit-text-fill-color: #525B6C;
+  opacity: 1;
+}
+.snes-input option {
+  color: #1B223B;
+  background-color: #FFFFFF;
+}
+.snes-input:-webkit-autofill,
+.snes-input:-webkit-autofill:hover,
+.snes-input:-webkit-autofill:focus,
+.snes-input input:-webkit-autofill,
+.snes-input input:-webkit-autofill:hover,
+.snes-input input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #1B223B !important;
+  box-shadow: 0 0 0 1000px #FFFFFF inset !important;
 }
 
 /*
@@ -54,6 +72,38 @@ html, body {
  */
 .snes-button {
   word-spacing: 0.35em;
+}
+
+/*
+ * Cajitas del Home (prototipo anterior): panel plano con borde fino claro,
+ * sin el marco pixelado de SNES.CSS. El estado abierto usa el magenta de
+ * marca para el borde.
+ */
+.pixel-panel {
+  background-color: #232D4B;
+  border: 1px solid #4A5A8A;
+}
+.pixel-panel.is-selected {
+  background-color: #2B1840;
+  border-color: #FF2E93;
+}
+
+/*
+ * Botones de Home con color (prototipo anterior): fondo azul en "Mi QR" y
+ * morado en "Misiones". El color de SNES.CSS no se aplica porque
+ * `@layer(snes)` queda por debajo del preflight de Tailwind (`@layer(base)`),
+ * que pone `background-color: transparent` en los botones. Aquí, sin capa,
+ * el fondo sí gana.
+ */
+.pixel-button-ocean {
+  background-color: #4EB6D9;
+  color: #1B223B;
+  padding: 8px 12px;
+}
+.pixel-button-phantom {
+  background-color: #9B5DE5;
+  color: #FFFFFF;
+  padding: 8px 12px;
 }
 
 .snes-blockquote {
