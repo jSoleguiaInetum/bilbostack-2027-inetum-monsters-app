@@ -3,7 +3,7 @@
 // y cache-first para assets estáticos del mismo origen y fuentes de Google Fonts.
 // Subir VERSION al cambiar el precache/estrategia para forzar la actualización.
 
-const VERSION = 'v1'
+const VERSION = 'v3'
 const SHELL_CACHE = `bilbostack-shell-${VERSION}`
 const ASSET_CACHE = `bilbostack-assets-${VERSION}`
 const FONT_CACHE = `bilbostack-fonts-${VERSION}`

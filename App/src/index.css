@@ -1,3 +1,12 @@
+/*
+ * Orden explícito de capas: la base de Tailwind debe ir ANTES de SNES.CSS
+ * (para que no le quite borde/padding a los botones), pero las utilities
+ * deben ir DESPUÉS (para que clases como w-full/text-xs sigan ganando).
+ * Sin esta declaración el build coloca @layer(snes) antes que @layer(base)
+ * y los botones se renderizan sin marco pixelado en producción.
+ */
+@layer theme, base, components, snes, utilities;
+
 @import "snes.css/dist/snes.min.css" layer(snes);
 @import "tailwindcss" important;
 
@@ -70,9 +79,29 @@ html, body {
  * SNES.CSS se colapsan visualmente (p. ej. "Entrar con Google"). Este ajuste
  * separa las palabras sin tocar el layout.
  */
-.snes-button {
+:where(.snes-button) {
   word-spacing: 0.35em;
+  background-color: #4bb244;
+  color: #2c3e50;
 }
+
+/*
+ * Colores de paleta de SNES.CSS para botones. Se redeclaran SIN capa porque
+ * `@layer(snes)` queda por debajo del preflight de Tailwind (`@layer(base)`),
+ * que pone `background-color: transparent` en los botones y anula el color.
+ * :where() mantiene especificidad 0: así la base y las variantes compiten a
+ * igualdad y gana la que va después (las variantes), sin pisar overrides
+ * propios como .pixel-button-ocean/.pixel-button-phantom en Home.
+ */
+:where(.snes-button.has-plumber-color) { background-color: #f22561; }
+:where(.snes-button.has-nature-color) { background-color: #4bb244; }
+:where(.snes-button.has-sunshine-color) { background-color: #f2c019; }
+:where(.snes-button.has-ocean-color) { background-color: #4eb6d9; }
+:where(.snes-button.has-turquoise-color) { background-color: #40e0d0; }
+:where(.snes-button.has-phantom-color) { background-color: #9b5de5; }
+:where(.snes-button.has-rose-color) { background-color: #f784b2; }
+:where(.snes-button.has-galaxy-color) { background-color: #5a7d9a; }
+:where(.snes-button.has-ember-color) { background-color: #ff6f00; }
 
 /*
  * Cajitas del Home (prototipo anterior): panel plano con borde fino claro,
@@ -104,6 +133,12 @@ html, body {
   background-color: #9B5DE5;
   color: #FFFFFF;
   padding: 8px 12px;
+}
+
+/* Deshabilitado va después de todo para ganar también a los overrides de Home. */
+.snes-button:disabled {
+  background-color: #b5ced1;
+  color: #566573;
 }
 
 .snes-blockquote {

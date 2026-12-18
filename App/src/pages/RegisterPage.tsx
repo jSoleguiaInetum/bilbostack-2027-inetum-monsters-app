@@ -149,7 +149,7 @@ export function RegisterPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-3">
-              <button type="button" onClick={() => handleOAuth('linkedin')} disabled={loading} className="snes-button has-turquoise-color w-full text-xs">
+              <button type="button" onClick={() => handleOAuth('linkedin')} disabled={loading} className="snes-button has-ocean-color w-full text-xs">
                 in LinkedIn
               </button>
             </div>

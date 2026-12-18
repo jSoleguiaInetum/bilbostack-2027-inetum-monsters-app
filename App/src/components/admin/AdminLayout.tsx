@@ -11,8 +11,9 @@ interface AdminSection {
 
 /**
  * Secciones del panel de administración. Cada una tiene su propia ruta bajo
- * `/admin` (`/admin`, `/admin/users`, ...) y se navega con enlaces reales
- * para que el menú superior funcione también con teclado y lector de pantalla.
+ * `/admin` (`/admin`, `/admin/users`, ...) salvo "Resultados públicos", que
+ * enlaza con la pantalla de evento. Se navega con enlaces reales para que el
+ * menú superior funcione también con teclado y lector de pantalla.
  */
 const ADMIN_SECTIONS: AdminSection[] = [
   { to: '/admin', label: 'Inicio', icon: '📊', end: true },
@@ -21,6 +22,7 @@ const ADMIN_SECTIONS: AdminSection[] = [
   { to: '/admin/achievements', label: 'Logros', icon: '🏅' },
   { to: '/admin/objects', label: 'Objetos', icon: '📦' },
   { to: '/admin/qrs', label: 'QRs', icon: '🔳' },
+  { to: '/dashboard-public-results', label: 'Resultados públicos', icon: '📺' },
 ]
 
 /**
@@ -51,7 +53,7 @@ export function AdminLayout() {
       </header>
 
       <nav
-        aria-label="Secciones de administración"
+        aria-label="Navegación del panel de administración"
         className="mb-6 mt-3 flex flex-wrap gap-2 md:mb-8"
       >
         {ADMIN_SECTIONS.map(section => (

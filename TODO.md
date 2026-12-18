@@ -32,6 +32,8 @@
 - [ ] `P1` Validar OG dinámico end-to-end en modo `api` desplegado (`/share/:id` + `/share/:id/image`) y revisar preview en LinkedIn/X
 - [ ] `P1` Validar en dispositivo físico: nuevo menú del admin, contraste de inputs, login real de LinkedIn en local y `/dashboard-public-results` en pantalla grande
 - [ ] `P1` Borrador de nota de privacidad (R-09, sin calendario fijo aún)
+- [x] `P2` Botones SNES sin color de paleta (login/registro/admin): declarado el orden de capas `theme, base, components, snes, utilities` en `App/src/index.css` (la base de Tailwind dejaba sin borde/padding a SNES.CSS en el build) y redeclarado fondo/color base y variantes `has-*-color` de `.snes-button` sin capa con `:where()`. El botón de LinkedIn usa `has-ocean-color` (azul de marca) en login y registro. Verificado en local y preview con estilos computados (borde pixelado, padding y color); desplegado el 18/12/2026.
+- [x] `P2` Admin: enlace a `/dashboard-public-results` ("Resultados públicos") en el menú superior de `AdminLayout`, visible desde todas las páginas `/admin/*`. Desplegado el 18/12/2026.
 - [ ] `P2` Repetir la prueba de carga contra el deploy (`--url https://bilbostack-2027.bilbostack-2027-server.workers.dev`) tras el redeploy (R-01/R-02/R-03 ya verificados en deploy 9/12/2026)
 
 ## Ajustes solicitados (2026-12-16)
