@@ -91,7 +91,7 @@ export function BattlePage() {
         submitAnswer(-1)
       }
     }, 100)
-  }, [currentRound]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [currentRound, playerQuestions]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function submitAnswer(answerIndex: number) {
     if (timerRef.current) clearInterval(timerRef.current)

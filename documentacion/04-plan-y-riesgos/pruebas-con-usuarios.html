@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pruebas con usuarios — BilboStack 2027 Monsters App</title>
+  <style>
+    :root {
+      --bg: #1b223b;
+      --surface: #232d4b;
+      --border: #4a5a8a;
+      --text: #ffffff;
+      --muted: #94a3b8;
+      --accent: #e20074;
+      --tech: #94a3b8;
+      --link: #4eb6d9;
+      --pw: #0e7490;
+      --partial: #a16207;
+      --human: #7e22ce;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 32px 16px 64px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+    }
+
+    .page { max-width: 1060px; margin: 0 auto; }
+
+    header {
+      margin-bottom: 40px;
+      padding-bottom: 24px;
+      border-bottom: 2px solid var(--accent);
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 2.25rem;
+      letter-spacing: 0.5px;
+    }
+
+    .meta { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+    h2 {
+      margin-top: 48px;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 1.5rem;
+      color: var(--text);
+    }
+
+    h3 {
+      margin-top: 24px;
+      margin-bottom: 12px;
+      font-size: 1.1rem;
+      color: var(--accent);
+    }
+
+    p { margin: 12px 0; color: var(--text); }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+      color: var(--link);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: rgba(74, 90, 138, 0.35);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    ol, ul { margin: 16px 0; padding-left: 24px; }
+    li { margin: 8px 0; }
+    li::marker { color: var(--accent); }
+
+    label {
+      display: inline-flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    input[type="checkbox"] {
+      margin-top: 4px;
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex: none;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .legend-item {
+      flex: 1 1 280px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    .badge-pw { background: var(--pw); color: #fff; border: 1px solid var(--link); }
+    .badge-partial { background: var(--partial); color: #fff; border: 1px solid #fbbf24; }
+    .badge-human { background: var(--human); color: #fff; border: 1px solid #c084fc; }
+
+    .note {
+      margin: 16px 0;
+      padding: 12px 16px;
+      background: rgba(148, 163, 184, 0.12);
+      border-left: 4px solid var(--link);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .summary {
+      margin-top: 48px;
+      padding: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    @media print {
+      body { background: #fff; color: #000; padding: 0; font-size: 11pt; }
+      h1, h2, h3, p, th, td, li { color: #000; }
+      code { color: #000; }
+      .note, .summary, .legend-item { background: #f5f5f5; border-color: #ccc; }
+      .badge { background: #fff !important; color: #000 !important; border: 1px solid #666; }
+      input[type="checkbox"] { accent-color: #000; }
+      h2 { page-break-after: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <h1>Pruebas con usuarios</h1>
+      <p class="meta">
+        BilboStack 2027 · Monsters App<br />
+        Creado: <time datetime="2026-12-18">18 de diciembre de 2026</time>
+        · Actualizado: <time datetime="2026-12-19">19 de diciembre de 2026</time>
+      </p>
+    </header>
+
+    <p>
+      Este documento define el guion mínimo para validar los flujos funcionales, los roles,
+      los dispositivos y los casos límite del proyecto. “Todos los escenarios posibles”
+      literalmente es infinito, pero este set cubre los recorridos habilitados hoy en producción.
+      Cada paso está clasificado para que no todo dependa de una persona: lo funcional se
+      automatiza con Playwright y lo físico/perceptual se reserva para usuarios reales.
+    </p>
+
+    <h2>1. Cómo leer este documento</h2>
+    <div class="legend">
+      <div class="legend-item">
+        <span class="badge badge-pw">🤖 PW</span>
+        <span><strong>Automatizable con Playwright.</strong> Se cubre con tests E2E usando contextos de navegador aislados, seed local y cámara simulada.</span>
+      </div>
+      <div class="legend-item">
+        <span class="badge badge-partial">🔶 Parcial</span>
+        <span><strong>Automatizable en parte.</strong> Playwright valida la lógica y el layout; la cámara real, la red real o la instalación requieren comprobación humana.</span>
+      </div>
+      <div class="legend-item">
+        <span class="badge badge-human">👤 Humano</span>
+        <span><strong>Requiere usuario real o dispositivo físico.</strong> OAuth real, webviews, PWA instalada, proyector, luz/sonido y percepción de UX.</span>
+      </div>
+    </div>
+    <div class="note">
+      Regla práctica: si una comprobación puede expressarse como una aserción (URL, texto, estado,
+      petición, ausencia de desbordamiento), va a Playwright. Si depende de hardware, de una cuenta
+      externa o de la percepción de una persona, va al ensayo con usuarios. La casilla admite
+      que un mismo paso se marque dos veces: primero con 🤖 PW y después con 👤 Humano.
+    </div>
+
+    <h2>2. Reparto de cobertura</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Bloque</th>
+          <th>Playwright</th>
+          <th>Usuario real</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Guards y rutas</td><td>✅</td><td>—</td></tr>
+        <tr><td>Registro y login con email/contraseña</td><td>✅</td><td>—</td></tr>
+        <tr><td>Monstruo y métricas</td><td>✅</td><td>—</td></tr>
+        <tr><td>Contactos, combates y check-in de charlas</td><td>✅ (QR simulado)</td><td>cámara real</td></tr>
+        <tr><td>Inventario, misiones y feature flags</td><td>✅</td><td>—</td></tr>
+        <tr><td>Rankings y dashboards</td><td>✅</td><td>—</td></tr>
+        <tr><td>Admin CRUD y QRs firmados</td><td>✅</td><td>impresión de QRs</td></tr>
+        <tr><td>Share y tarjetas PNG</td><td>✅</td><td>revisión visual ligera</td></tr>
+        <tr><td>QR con cámara real</td><td>parcial</td><td>✅</td></tr>
+        <tr><td>PWA install / service worker</td><td>parcial</td><td>✅</td></tr>
+        <tr><td>Navegadores in-app</td><td>—</td><td>✅</td></tr>
+        <tr><td>Pantalla grande / proyector</td><td>parcial</td><td>✅</td></tr>
+        <tr><td>UX y legibilidad real</td><td>—</td><td>✅</td></tr>
+      </tbody>
+    </table>
+
+    <h2>3. Perfiles mínimos</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Perfil</th>
+          <th>Para qué sirve</th>
+          <th>Cobertura principal</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>U0 — Visitante sin cuenta</td><td>Validar todo lo público y los guards</td><td><span class="badge badge-pw">🤖 PW</span></td></tr>
+        <tr><td>U1 — Participante con email/contraseña</td><td>Ciclo completo de participante</td><td><span class="badge badge-pw">🤖 PW</span> + cámara</td></tr>
+        <tr><td>U2 — Participante con otro arquetipo</td><td>Contactos, combates y rankings cruzados</td><td><span class="badge badge-pw">🤖 PW</span> (2 contextos)</td></tr>
+        <tr><td>U3 — Participante con LinkedIn</td><td>OAuth y vinculación por email</td><td><span class="badge badge-partial">🔶 Parcial</span> + <span class="badge badge-human">👤 Humano</span></td></tr>
+        <tr><td>U4 — Participante multi-dispositivo</td><td>Sincronización, sesión y PWA</td><td><span class="badge badge-partial">🔶 Parcial</span> + <span class="badge badge-human">👤 Humano</span></td></tr>
+        <tr><td>U5 — Admin</td><td>CRUD, flags, usuarios y QRs</td><td><span class="badge badge-pw">🤖 PW</span></td></tr>
+        <tr><td>U6 — Pantalla pública / proyector</td><td><code>/dashboard-public-results</code> en grande</td><td><span class="badge badge-partial">🔶 Parcial</span> + <span class="badge badge-human">👤 Humano</span></td></tr>
+        <tr><td>U7 — Usuario en navegador in-app</td><td>Instagram/Facebook/LinkedIn/X webview</td><td><span class="badge badge-human">👤 Humano</span></td></tr>
+      </tbody>
+    </table>
+    <p>
+      Si quieres cubrir los 8 arquetipos, añade un participante por arquetipo:
+      <strong>developer</strong>, <strong>ux</strong>, <strong>devops</strong>,
+      <strong>qa</strong>, <strong>product</strong>, <strong>management</strong>,
+      <strong>ia</strong> y <strong>multiclass</strong>. Con Playwright se simulan
+      con ocho contextos; con usuarios reales hace falta una persona por arquetipo.
+    </p>
+
+    <h2>4. U0 — Visitante sin cuenta</h2>
+    <ol>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir <code>/</code> sin sesión.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Ver que se muestra la Home pública.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir <code>/dashboard</code> y <code>/rankings</code>.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Intentar entrar en rutas protegidas: <code>/my-monster</code>, <code>/qr</code>, <code>/scan</code>, <code>/contacts</code>, <code>/achievements</code>, <code>/inventory</code>, <code>/missions</code>, <code>/admin</code>.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Intentar login con credenciales inválidas.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir un enlace compartido <code>/share/:userId</code>.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir <code>/dashboard-public-results</code>.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Comprobar que no hay desbordamiento horizontal a 375 px.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Ver que el nav inferior solo tiene las 5 tabs correctas.</label></li>
+    </ol>
+    <p><strong>Qué valida:</strong> acceso público, guards, links compartibles, dashboard público y layout responsive.</p>
+
+    <h2>5. U1 — Participante estándar (email/contraseña)</h2>
+    <ol>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Registrarse en <code>/register</code> con email válido, contraseña válida y arquetipo seleccionado.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Verificar que se genera una criatura determinista.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Entrar en <code>/my-monster</code>: monster SVG, métricas ⚡/✨, próxima evolución, logros recientes.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Volver a <code>/</code> y comprobar los accesos de 1 tap: Mi Criatura, Mi QR, Escanear, Contactos, Logros, Rankings, Inventario/Misiones solo si el flag está activo.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir <code>/qr</code> y comprobar que se ve el QR personal.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Escanear el QR de otro participante: se añade contacto y aparece en <code>/contacts</code> (payload inyectado en PW; cámara real con usuario).</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Librar un combate: mejor de 3, timer de 10 s, respuesta correcta/incorrecta, recompensas por victoria/derrota/empate, solo un combate por pareja.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Hacer check-in de una charla escaneando su QR: +5 Aura Tech, check-in visible (QR simulado en PW; cámara real con usuario).</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir <code>/achievements</code>: logros desbloqueados, toast de recompensa, objeto entregado si aplica.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir <code>/inventory</code> y <code>/missions</code> solo si los flags están activos.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Descargar la tarjeta PNG y compartirla: descarga y copia de texto en PW; LinkedIn/X reales con usuario.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir <code>/rankings</code>: 4 categorías, top 20, posición propia, refresco cada 30 s.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Cerrar sesión y volver a entrar con el mismo email: misma criatura, mismas métricas, mismos contactos.</label></li>
+    </ol>
+    <p><strong>Qué valida:</strong> onboarding, generación determinista, ciclo de juego, contactos, combates, logros, charlas, rankings, persistencia y compartir.</p>
+
+    <h2>6. U2 — Participante con otro arquetipo</h2>
+    <ol>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Registrarse con un arquetipo distinto.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Repetir el ciclo de U1 al menos hasta añadir contacto con U1, librar combate y hacer check-in de charla.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Comprobar en <code>/contacts</code> los iconos de origen: 🤝 contacto normal, ⚔️👑 victoria, ⚔️💀 derrota, ⚔️🤗 empate.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Verificar en <code>/rankings</code> que ambos usuarios aparecen en sus categorías.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Escanear un QR de objeto y de misión si están habilitados (resolución en PW; cámara real con usuario).</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Verificar que el historial de métricas refleja todas las recompensas.</label></li>
+    </ol>
+    <p><strong>Qué valida:</strong> diferencias por arquetipo, contactos cruzados, combates y recompensas.</p>
+
+    <h2>7. U3 — Participante con LinkedIn</h2>
+    <ol>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Entrar en <code>/login</code> y comprobar que el botón usa el azul de marca.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Pulsar “in LinkedIn”: destino y <code>state</code> firmado verificables con provider mockeado.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Autorizar en LinkedIn con una cuenta real y el redirect URI de producción.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Verificar que se crea la sesión sin pedir contraseña.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Si el email ya existía como participante: comprobar vinculación a la misma cuenta, misma criatura y mismas métricas (mockeable; confirmar con cuenta real).</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Si el email no existía: comprobar cuenta nueva, email correcto y criatura generada (mockeable; confirmar con cuenta real).</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Cerrar sesión y volver a entrar con LinkedIn.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Verificar que el avatar y los datos mostrados son consistentes.</label></li>
+    </ol>
+    <div class="note">
+      Si aún no has configurado <code>LINKEDIN_CLIENT_ID/SECRET</code> en el Worker y el redirect URI de prod,
+      este bloque queda como <strong>pendiente/bloqueado</strong> para la parte <span class="badge badge-human">👤 Humano</span>.
+    </div>
+    <p><strong>Qué valida:</strong> OAuth, vinculación por email, usuarios sin contraseña y persistencia.</p>
+
+    <h2>8. U4 — Participante multi-dispositivo</h2>
+    <ol>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Entrar con la misma cuenta en móvil y escritorio (dos contextos en PW; dispositivos reales en el ensayo).</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Verificar que en ambos contextos se ve misma criatura, mismas métricas, mismos contactos y mismos logros.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Escanear un QR en el móvil (cámara real; payload simulado en PW).</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Refrescar en el escritorio y comprobar que el dato aparece.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Instalar la PWA en móvil real.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Cerrar la PWA y volver a abrirla: sesión persistente y datos correctos.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Activar modo offline: shell cacheado y assets en PW; service worker real en Safari/Chrome móvil con usuario.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Probar a abrir un enlace <code>/share/:userId</code> en ambos dispositivos y revisar el preview de redes.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Probar el flujo en Safari y en Chrome reales.</label></li>
+    </ol>
+    <p><strong>Qué valida:</strong> sincronización, sesión, PWA, offline y consistencia multiplataforma.</p>
+
+    <h2>9. U5 — Admin</h2>
+    <ol>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Entrar con cuenta admin.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Verificar que <code>/admin</code>, <code>/admin/users</code>, <code>/admin/flags</code>, <code>/admin/achievements</code>, <code>/admin/objects</code> y <code>/admin/qrs</code> cargan.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> En <code>/admin/users</code>: buscar por nombre/email, filtrar por rol y arquetipo, cambiar un usuario de participante a admin y volver.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> En <code>/admin/flags</code>: activar/desactivar <code>inventory</code>, <code>missions</code>, <code>resultsMonsters</code>, <code>resultsRankings</code> y <code>resultsQr</code>.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Comprobar que el cambio de flags se refleja en el participante correspondiente y bloquea la URL directa.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> En <code>/admin/achievements</code>: crear logro, editar logro, activar/desactivar, eliminar logro, asignar objeto de recompensa.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> En <code>/admin/objects</code>: crear objeto, editar objeto, activar/desactivar, eliminar objeto.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> En <code>/admin/qrs</code>: generar QR de charla, NPC, misión, objeto y evento; descargar PNG en PW e imprimir con usuario.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir el enlace “Resultados públicos” desde el menú superior del admin.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Verificar que <code>/dashboard-public-results</code> refleja las secciones según flags.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Comprobar que <code>/admin</code> refresca cada 30 s.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Cerrar sesión y verificar que <code>/admin</code> deja de ser accesible.</label></li>
+    </ol>
+    <p><strong>Qué valida:</strong> CRUD completo, flags, guard de admin, QRs firmados y acceso al dashboard público desde admin.</p>
+
+    <h2>10. U6 — Pantalla pública / proyector</h2>
+    <ol>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Abrir <code>/dashboard-public-results</code>: carga y layout en PW; pantalla grande real con usuario.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Verificar que el carrusel de monstruos rota cada 6 s.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Comprobar que no se muestran emails.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Ver rankings top 5.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Ver el hueco del QR publicable.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Apagar <code>resultsMonsters</code> desde <code>/admin/flags</code> y recargar: sección oculta y sin petición.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Apagar <code>resultsRankings</code> y recargar.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Apagar <code>resultsQr</code> y recargar.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Verificar refresco cada 30 s solo con pestaña visible.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Probar en 1080p y en pantalla vertical/horizontal según el dispositivo del evento, y validar legibilidad real a distancia.</label></li>
+    </ol>
+    <p><strong>Qué valida:</strong> pantalla pública, flags de resultados, rotación, refresco y privacidad.</p>
+
+    <h2>11. U7 — Navegador in-app</h2>
+    <ol>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Abrir la app desde un enlace en Instagram, Facebook, LinkedIn o X.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Comprobar que se detecta el navegador in-app.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Intentar login desde el webview.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Abrir <code>/qr</code> y escanear otro QR con la cámara del webview.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Copiar el enlace y abrirlo en Chrome/Safari externo.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Verificar que la sesión no se comporta de forma inesperada.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Comprobar que el escáner pide permiso de cámara correctamente.</label></li>
+    </ol>
+    <p><strong>Qué valida:</strong> webviews, permisos, cámara y detección de navegadores in-app. Playwright no reproduce estos webviews con fidelidad.</p>
+
+    <h2>12. Interacciones cruzadas obligatorias</h2>
+    <p>
+      Playwright puede simularlas con dos <code>browserContext</code> y payloads inyectados;
+      la validación con cámara real y timing humano queda para dos personas.
+    </p>
+    <ol>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> A escanea el QR de B y B escanea el de A.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> A y B libran un combate.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Intentar librar un segundo combate entre los mismos usuarios: debe bloquearse.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Uno de los dos hace check-in de charla.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Un admin genera un QR de objeto y un participante lo escanea y resuelve vía <code>POST /qr/resolve</code>.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Un admin genera un QR de misión y un participante lo escanea.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Un participante desbloquea un logro con objeto de recompensa.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Dos usuarios con arquetipos distintos se añaden como contactos.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Un usuario comparte su tarjeta y otro abre el enlace (preview real de LinkedIn/X con usuario).</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Un usuario abre <code>/rankings</code> y <code>/dashboard</code> mientras otro realiza acciones: los datos deben actualizarse al refresco de 30 s.</label></li>
+    </ol>
+    <p><strong>Qué valida:</strong> contactos mutuos, combates únicos por pareja, QRs firmados, logros con objetos y sincronización de rankings.</p>
+
+    <h2>13. Casos límite</h2>
+    <ol>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Registro con email ya existente.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Registro con contraseña demasiado corta o inválida.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Login con email inexistente.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Login con contraseña incorrecta.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Campos vacíos en login y registro.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Nombre con caracteres especiales o emoji.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Intento de acceso directo a <code>/inventory</code> o <code>/missions</code> con el flag apagado.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Intento de acceso directo a <code>/admin</code> con participante.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Escaneo de un QR inválido o manipulado (payload inyectado en PW; cámara real con usuario).</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Escaneo de un QR ya usado cuando debe ser idempotente.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Pérdida de red durante un combate o al escanear (red simulada en PW; cobertura real en móvil con usuario).</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Refresco de página en mitad de un flujo.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir la app en dos pestañas con la misma sesión.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Cerrar sesión y recargar.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Instalar la PWA y volver a entrar.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Modo offline tras el primer arranque (simulación en PW; SW real en Safari móvil).</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Pantalla a 375 px sin desbordamiento horizontal.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Cámara con poca luz o a distancia corta.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> QR impreso y QR en pantalla.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Refresco de la pantalla pública con pestaña en segundo plano.</label></li>
+    </ol>
+    <p><strong>Qué valida:</strong> errores, guards, idempotencia, offline, cámara y responsive.</p>
+
+    <div class="summary">
+      <h2>14. Criterios para darlo por cubierto</h2>
+      <ol>
+        <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Todos los perfiles anteriores completan su guion sin errores bloqueantes ( PW + ensayo humano).</label></li>
+        <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Cada participante consigue: registrarse o iniciar sesión, ver su criatura, escanear un QR, añadir un contacto, librar un combate, hacer un check-in de charla, ver sus logros y ver su posición en rankings.</label></li>
+        <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> El admin puede gestionar usuarios, flags, logros, objetos y QRs.</label></li>
+        <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Los flags ocultan y bloquean correctamente.</label></li>
+        <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> <code>/dashboard-public-results</code> funciona en pantalla grande con las tres secciones configurables.</label></li>
+        <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> No hay errores de consola ni de página.</label></li>
+        <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> No hay desbordamiento horizontal a 375 px.</label></li>
+        <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> El escáner QR funciona con cámara real.</label></li>
+        <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> La PWA se instala y mantiene sesión.</label></li>
+        <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Los enlaces compartidos muestran la tarjeta correcta y el preview en redes.</label></li>
+      </ol>
+    </div>
+
+    <h2>15. Convertir a tests E2E (recomendación)</h2>
+    <ol>
+      <li>Usa <strong>Playwright</strong> para todo lo funcional y de regresión: guards, registro/login, monstruo y métricas, contactos/combates/charlas, admin, dashboards y casos límite de formularios.</li>
+      <li>Usa <strong>usuarios reales</strong> para lo físico/perceptual: cámara, PWA, navegadores in-app, pantalla grande, legibilidad y flujos sociales reales.</li>
+      <li>Convierte primero los bloques marcados íntegramente como <span class="badge badge-pw">🤖 PW</span>; los <span class="badge badge-partial">🔶 Parcial</span> solo necesitan la mitad automatizable.</li>
+      <li>Reserva el <strong>ensayo general</strong> para lo que Playwright no puede cubrir.</li>
+    </ol>
+
+    <footer>
+      Documento de pruebas generado a partir de la conversación del 18/12/2026 y clasificado por
+      cobertura el 19/12/2026. No sustituye al ensayo general ni a las pruebas automatizadas.
+    </footer>
+  </div>
+</body>
+</html>
