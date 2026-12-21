@@ -23,6 +23,8 @@
 
 ## Feedback de pruebas (2026-12-21, en curso)
 
+> Plan de implementación detallado (lotes, archivos, snippets y criterios de aceptación): `documentacion/04-plan-y-riesgos/plan-feedback-2026-12-21.md`.
+
 - [ ] `P1` FIX — LinkedIn OAuth: al volver del login de LinkedIn la página se ve muy pequeña en el móvil y hay que recargar para que el diseño se ajuste a la pantalla. Revisar `viewport` / layout tras la redirección OAuth (`/auth/oauth/linkedin/callback` → frontend) y reproducir en smartphone real.
 - [ ] `P1` FIX — Home: al tocar los botones inferiores que despliegan contenido (Evolución, Historial, Contactos) el panel se abre fuera de la pantalla. Hacer scroll suave automático para dejar visible el contenido desplegado.
 - [ ] `P1` FIX — Historial de usuario (`soleguia@gmail.com`): aparecen dos eventos y ambos son el nacimiento de la criatura. Comprobar si el evento de nacimiento se duplica para todos los usuarios y corregirlo (dejar uno solo; revisar también datos ya persistidos en la BD de prod si aplica).

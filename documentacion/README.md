@@ -82,6 +82,7 @@
 - [Riesgos y mitigaciones](04-plan-y-riesgos/riesgos-mitigaciones.md) — 20 riesgos especificos con mitigaciones detalladas y mapa de calor
 - [Calidad y operaciones](04-plan-y-riesgos/calidad-operaciones.md) — QA, CI/CD, observabilidad, seguridad, runbooks del dia del evento
 - [Runbook día del evento](04-plan-y-riesgos/runbook-dia-del-evento.md) — operativa de campo T-7/T-1/Día D: checklist, señales a vigilar, incidencias y rollback
+- [Plan feedback 2026-12-21](04-plan-y-riesgos/plan-feedback-2026-12-21.md) — implementación del feedback de pruebas en 6 lotes (Home, combate, ficha, a11y, contactos espejados y sondeo de avisos)
 
 ### 📝 Stories de Desarrollo
 - [Fase 1 stories](05-stories/fase-1/) — 10 stories ejecutadas (setup → types → generator → card → auth → pages → QR → scanner → post-scan → polish)
