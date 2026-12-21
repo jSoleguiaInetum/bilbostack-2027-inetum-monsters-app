@@ -1,0 +1,90 @@
+# Journal — 2026-12-21 (usuarios de prueba, feedback de pruebas y avisos)
+
+## Contexto
+
+- Rama: `backend-w-deno-deploy-neon` (base `c35c6b4`).
+- Sesión de pruebas con usuarios reales sobre el deploy de producción (`https://bilbostack-2027.bilbostack-2027-server.workers.dev`).
+- Objetivo: preparar usuarios de prueba con sus QRs, recoger el feedback que va saliendo durante las pruebas y cerrar el diseño de avisos entre usuarios (contactos/combates).
+
+## Usuarios de prueba
+
+- 8 cuentas de participante, una por arquetipo, creadas en el backend de **producción** vía `POST /auth/register` (rol `participant`).
+- Patrón: email `test-user-<código>@inetum.com` y contraseña `1928ñ<código>`.
+
+| Código | Arquetipo | Email |
+|---|---|---|
+| `dv` | Developer | `test-user-dv@inetum.com` |
+| `ux` | UX / Design | `test-user-ux@inetum.com` |
+| `do` | DevOps / Platform | `test-user-do@inetum.com` |
+| `qa` | QA | `test-user-qa@inetum.com` |
+| `pr` | Product | `test-user-pr@inetum.com` |
+| `mg` | Management | `test-user-mg@inetum.com` |
+| `ia` | IA Engineer | `test-user-ia@inetum.com` |
+| `mc` | Multiclass | `test-user-mc@inetum.com` |
+
+- Verificación: login real OK en las 8 cuentas y `POST /qr/resolve` OK con el contenido de cada QR (devuelve el `userId`/`email` reales de la BD).
+- Listado con credenciales y QR de participante: `documentacion/04-plan-y-riesgos/usuarios-prueba-qr.html`.
+  - HTML autocontenido (8 SVG embebidos, sin recursos externos), apto para abrir sin conexión o imprimir.
+  - Contraseñas retiradas del HTML a petición del usuario (solo quedan email/ID/arquetipo + QR).
+  - Tarjetas en desktop a 4 columnas (8 tarjetas = 2 filas de 4), 2 columnas en tablet y 1 en móvil; QR escalables al ancho de la tarjeta.
+- Al ser `@inetum.com`, `server/scripts/purge-test-users.ts` (que borra `%@example.com`) no las elimina.
+- Los QR de persona son payload v1: `base64(JSON UTF-8)` con `{ type: 'person', userId, name, email, archetype }`.
+
+## Feedback de pruebas recogido (pendiente de implementar)
+
+Todo convertido en tareas `[ ]` en `TODO.md` → «Feedback de pruebas (2026-12-21, en curso)»:
+
+1. LinkedIn OAuth: al volver de LinkedIn la página se ve muy pequeña en el móvil hasta recargar (ajuste de `viewport`/layout tras la redirección).
+2. Home: al desplegar Evolución / Historial / Contactos el panel queda fuera de pantalla; hacer scroll suave hasta el contenido.
+3. Historial (`soleguia@gmail.com`): aparecen dos eventos de nacimiento de la criatura; revisar si se duplica para todos y dejar uno (revisar también datos persistidos en prod).
+4. Botón «Mi QR»: el icono es un cuadro blanco sin significado; usar emoji representativo o SVG sencillo.
+5. Home: dos botones en línea «Mi QR» y «Escanear».
+6. Home: mover el enlace a la tarjeta del monstruo a los enlaces inferiores, después de «Contactos».
+7. Pantalla «Añadir contacto»: reducir tamaño de fuente de botones y aumentar espacio icono-texto.
+8. Combate: marcar en rojo la respuesta errónea seleccionada y en verde la correcta, con colores claramente identificables.
+9. Home › Contactos: «Ver todos» más identificable como botón/enlace.
+10. Home › lista de Contactos: tocar un nombre navega a la ficha de ese contacto.
+11. Ficha de contacto ya añadido: no mostrar los botones «Combatir» ni «Añadido».
+12. Tarjeta «Progreso de evolución»: añadir barra de progreso junto a los números.
+13. Historial: hora a la izquierda e icono a la derecha.
+14. Pantalla de combate: centrar la cabecera con los dos participantes cuando aparecen pregunta y respuestas.
+15. Combate: el mensaje «Se ha añadido el contacto» solo debe salir si el combate es la interacción inicial que añade el contacto (no si ya lo era).
+16. Elegir arquetipo: reducir fuente del botón «Confirmar arquetipo» y aumentar espacio icono-texto por arquetipo.
+17. Revisión transversal de UI y accesibilidad: tamaños de fuente de botones y espaciados (legibilidad, contraste, área táctil mínima ~44 px, WCAG).
+
+## Debate: aviso al oponente cuando A añade a B o combate contra B
+
+### Diagnóstico
+
+- El combate es una simulación en el dispositivo de quien lo lanza. El QR es un contenedor pasivo: no hay canal entre dispositivos.
+- Al combatir A contra B, la app de A guarda solo su registro (`POST /users/:id/battles` → `battles.user_id = A`) y aplica las recompensas a A. El servidor no escribe nada para B y no hay push ni realtime: la app de B solo lee sus propios datos al abrir/refrescar.
+- Igual ocurre con contactos: A añade a B (`POST /users/:id/contacts`), pero la lista de B no gana a A ni recibe recompensa.
+- En modo `local` cada navegador tiene su propio `localStorage`; no hay sincronización posible.
+
+### Modelo confirmado (2026-12-21)
+
+- El combate es **de cada jugador contra el monstruo del otro**, simulado en su propio dispositivo. A y B pueden ganar puntos cada uno con su propio combate.
+- **Contactos: sí se espejan en servidor.** Cuando A añade a B, en `POST /users/:id/contacts`:
+  - se crea también la fila de contacto para B (A aparece en la lista de B),
+  - se aplica a B la recompensa de contacto (+2 Aura, +3 si arquetipo distinto) en servidor (evita doble aplicación desde el cliente),
+  - B ve un aviso con CTA: «A te ha añadido como contacto, puedes iniciar un combate para ganar puntos».
+- **Combates: no se espeja el resultado.** B no recibe el combate resuelto ni los puntos de A; simplemente se le notifica que puede combatir contra A desde su lista de contactos.
+  - «Un combate por par» se mantiene **por dirección**: A tiene su combate contra B y B tiene el suyo contra A. El unique `(user_id, opponent_id)` de la tabla `battles` ya lo garantiza.
+- **Avisos sin push:** sondeo periódico en `MetricsProvider` cada ~30 s (mismo intervalo que rankings/admin/pantalla pública) solo con la pestaña visible, pausado con `visibilitychange`, y refresco al abrir la app o volver a la pestaña.
+  - Con los endpoints actuales basta: se comparan contactos/combates nuevos con una marca de «últimos vistos» del usuario; el volumen por usuario es pequeño.
+  - En modo `local` no hay nada que sondear (un solo dispositivo).
+- **Descartado:**
+  - Combate realtime simultáneo (WebSocket, turnos/timers sincronizados, ambos online): contradice el diseño de oponente simulado y es esfuerzo alto.
+  - Web Push (permisos, VAPID, service worker, soporte irregular en in-app de iOS): coste alto para un evento de un día.
+
+### Decisiones menores pendientes
+
+- `origin`/icono del contacto espejado en la lista de B.
+- Diseño concreto del toast/CTA de aviso (y deep-link al combate desde contactos).
+- Detalle de almacenamiento de la marca de «últimos vistos» respetando la regla de que `localStorage` solo vive en `src/data/local/`.
+
+## Pendiente / próximo foco
+
+- Implementar las tareas del bloque «Feedback de pruebas» y las tres tareas de avisos (contactos espejados, combates por dirección, refresco periódico).
+- Mantener `TODO.md` como fuente operativa; el detalle de las decisiones de avisos queda aquí y en las tareas de `TODO.md`.
+- No se ha tocado código de la app ni del servidor en esta sesión: solo BD de producción (alta de los 8 usuarios de prueba), `TODO.md`, HTML de usuarios y esta documentación.

@@ -90,7 +90,8 @@
 ### 📓 Journals de Desarrollo
 - [Journal Fase 1](06-journals/journal-fase-1.md) — Decisiones, problemas, soluciones, arquitectura CSS, patron de auth mock
 - [Journal Fase 2](06-journals/journal-fase-2.md) — Sistema de metricas, combates, evolucion, logros, code splitting, responsive
-- [Journal Backend Deno + Neon](06-journals/journal-backend-deno-neon.md) — Decision de backend, arquitectura, contrato REST, migraciones, pruebas y deploy
+- [Journal Backend Deno + Neon](06-journals/journal-backend-deno-neon.md) - Decision de backend, arquitectura, contrato REST, migraciones, pruebas y deploy
+- [Journal 2026-12-21](06-journals/2026-12-21-usuarios-prueba-feedback-y-avisos.md) — Usuarios de prueba y QRs, feedback de pruebas y decisión de avisos entre usuarios
 
 ### 🎨 Assets
 - [Monster assets](07-assets/monster-assets/) — 154 SVGs (64 bodies con evoluciones, 16 eyes, 16 mouths, 16 accessories, 16 patterns, 16 auras, 8 badges)
