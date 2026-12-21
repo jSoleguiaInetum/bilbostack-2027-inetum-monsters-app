@@ -496,7 +496,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
     )
 
     await page.getByRole('button', { name: 'Mi QR' }).click()
-    await expect(page.getByRole('heading', { name: '🔲 Mi Código QR', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Mi Código QR', exact: true })).toBeVisible()
     await page.locator('img[alt="Mi QR"]').first().waitFor()
     await capture(
       page,

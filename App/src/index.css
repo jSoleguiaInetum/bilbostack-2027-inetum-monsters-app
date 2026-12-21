@@ -134,6 +134,11 @@ html, body {
   color: #FFFFFF;
   padding: 8px 12px;
 }
+.pixel-button-turquoise {
+  background-color: #40E0D0;
+  color: #1B223B;
+  padding: 8px 12px;
+}
 
 /* Deshabilitado va después de todo para ganar también a los overrides de Home. */
 .snes-button:disabled {

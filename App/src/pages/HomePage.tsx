@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { isAdminRole } from '../auth/roles'
@@ -12,6 +12,7 @@ import { MetricsDisplay } from '../components/MetricsDisplay'
 import { EvolutionProgress } from '../components/EvolutionProgress'
 import { RarityBadge } from '../monster/RarityBadge'
 import { ShareCardModal } from '../components/ShareCardModal'
+import { QrIcon } from '../components/icons/QrIcon'
 import { generateMonster } from '../monster/generator'
 import { getEvolutionStage } from '../lib/evolution'
 import { ARCHETYPES } from '../lib/constants'
@@ -48,10 +49,8 @@ function formatTime(value: string): string {
   return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
 }
 
-function buildHistory(userCreatedAt: string, history: MetricsEntry[]): HistoryRow[] {
-  const rows: HistoryRow[] = [
-    { icon: '🥚', label: 'Nacimiento', time: formatTime(userCreatedAt) },
-  ]
+function buildHistory(history: MetricsEntry[]): HistoryRow[] {
+  const rows: HistoryRow[] = []
   for (const entry of history) {
     const meta = ACTION_META[entry.action] ?? { icon: '📌', label: entry.action }
     rows.push({ icon: meta.icon, label: meta.label, time: formatTime(entry.timestamp) })
@@ -71,6 +70,7 @@ export function HomePage() {
   const [objects, setObjects] = useState<{ owned: UserObject; definition: GameObject }[]>([])
   const [panel, setPanel] = useState<Panel>(null)
   const [shareOpen, setShareOpen] = useState(false)
+  const panelRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     if (!user) return
@@ -124,7 +124,7 @@ export function HomePage() {
   const archetypeInfo = ARCHETYPES.find(archetype => archetype.key === user.archetype)
   const evolution = getEvolutionStage(metrics)
   const evoLabel = `Evo ${evolution}/3`
-  const historyRows = buildHistory(user.createdAt, metrics.history)
+  const historyRows = buildHistory(metrics.history)
 
   const cards: Array<{ key: Exclude<Panel, null>; icon: string; label: string; value: string; valueClass: string }> = [
     { key: 'evolution', icon: '🧬', label: 'Evolución', value: evoLabel, valueClass: 'text-accent' },
@@ -144,7 +144,14 @@ export function HomePage() {
   const activePanel = panel && cards.some(card => card.key === panel) ? panel : null
 
   function togglePanel(key: Panel) {
-    setPanel(current => (current === key ? null : key))
+    const opening = panel !== key
+    setPanel(opening ? key : null)
+    if (opening) {
+      // Deja que React pinte el panel antes de desplazar la vista hasta él.
+      window.setTimeout(() => {
+        panelRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' })
+      }, 60)
+    }
   }
 
   return (
@@ -192,21 +199,27 @@ export function HomePage() {
           <div className="flex items-center gap-3 flex-wrap justify-center">
             {params && <RarityBadge rarity={params.rarity} />}
             <span className="text-accent text-[10px] font-bold">{evoLabel}</span>
-            <button
-              onClick={() => setShareOpen(true)}
-              className="text-tech hover:text-white text-[10px] transition-colors"
-            >
-              📤 Tarjeta
-            </button>
           </div>
         </section>
 
-        <button
-          onClick={() => navigate('/qr')}
-          className="snes-button has-ocean-color pixel-button-ocean w-full max-w-sm"
-        >
-          🔲 Mi QR
-        </button>
+        <div className="grid grid-cols-2 gap-3 w-full max-w-sm">
+          <button
+            type="button"
+            onClick={() => navigate('/qr')}
+            className="snes-button has-ocean-color pixel-button-ocean flex flex-col items-center justify-center gap-3 px-2 py-3 min-h-16 text-[11px]"
+          >
+            <QrIcon size={18} />
+            <span>Mi QR</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/scan')}
+            className="snes-button has-turquoise-color pixel-button-turquoise flex flex-col items-center justify-center gap-3 px-2 py-3 min-h-16 text-[11px]"
+          >
+            <span className="text-lg leading-none" aria-hidden="true">📷</span>
+            <span>Escanear</span>
+          </button>
+        </div>
 
         <MetricsDisplay metrics={metrics} />
 
@@ -231,17 +244,26 @@ export function HomePage() {
               </button>
             )
           })}
+
+          <button
+            type="button"
+            onClick={() => setShareOpen(true)}
+            className="pixel-panel flex flex-col items-center justify-center gap-2 px-3 py-4 min-h-24 cursor-pointer transition-all text-center"
+          >
+            <span className="text-2xl leading-none">📤</span>
+            <span className="text-[10px] font-bold text-white">Tarjeta</span>
+          </button>
         </section>
 
         {activePanel === 'evolution' && (
-          <section id="panel-evolution" className="w-full max-w-sm pixel-panel p-4">
+          <section ref={panelRef} id="panel-evolution" className="w-full max-w-sm pixel-panel p-4">
             <h2 className="text-[10px] font-bold text-white mb-3">Progreso de evolución</h2>
             <EvolutionProgress metrics={metrics} />
           </section>
         )}
 
         {activePanel === 'inventory' && isEnabled('inventory') && (
-          <section id="panel-inventory" className="w-full max-w-sm pixel-panel p-4">
+          <section ref={panelRef} id="panel-inventory" className="w-full max-w-sm pixel-panel p-4">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-[10px] font-bold text-white">Inventario</h2>
               <Link to="/inventory" className="text-tech text-[9px]">Ver todo</Link>
@@ -262,15 +284,15 @@ export function HomePage() {
         )}
 
         {activePanel === 'history' && (
-          <section id="panel-history" className="w-full max-w-sm pixel-panel p-4">
+          <section ref={panelRef} id="panel-history" className="w-full max-w-sm pixel-panel p-4">
             <h2 className="text-[10px] font-bold text-white mb-3">Historial</h2>
             {historyRows.length > 0 ? (
               <ol className="flex flex-col gap-2">
                 {historyRows.map((row, index) => (
                   <li key={index} className="flex items-center gap-2">
-                    <span className="text-base leading-none">{row.icon}</span>
-                    <span className="flex-1 text-[9px] text-white">{row.label}</span>
-                    <span className="text-[8px] text-tech">{row.time}</span>
+                    <span className="text-[8px] text-tech shrink-0">{row.time}</span>
+                    <span className="flex-1 text-[9px] text-white truncate">{row.label}</span>
+                    <span className="text-base leading-none shrink-0">{row.icon}</span>
                   </li>
                 ))}
               </ol>
@@ -281,17 +303,25 @@ export function HomePage() {
         )}
 
         {activePanel === 'contacts' && (
-          <section id="panel-contacts" className="w-full max-w-sm pixel-panel p-4">
+          <section ref={panelRef} id="panel-contacts" className="w-full max-w-sm pixel-panel p-4">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-[10px] font-bold text-white">Contactos</h2>
-              <Link to="/contacts" className="text-tech text-[9px]">Ver todos</Link>
+              <Link to="/contacts" className="text-crystal underline font-bold text-[9px]">
+                Ver todos →
+              </Link>
             </div>
             {contacts.length > 0 ? (
               <ul className="flex flex-col gap-2">
                 {contacts.slice(0, 4).map(contact => (
                   <li key={contact.userId} className="flex items-center gap-2">
                     <span className="text-base leading-none">🤝</span>
-                    <span className="flex-1 text-[9px] text-white truncate">{contact.name}</span>
+                    <Link
+                      to={`/user/${contact.userId}`}
+                      state={{ name: contact.name, email: contact.email, archetype: contact.archetype }}
+                      className="flex-1 text-left text-[9px] text-white truncate hover:underline"
+                    >
+                      {contact.name}
+                    </Link>
                   </li>
                 ))}
               </ul>

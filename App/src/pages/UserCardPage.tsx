@@ -26,12 +26,14 @@ export function UserCardPage() {
 
   const rawPayload = (location.state as { payload?: QRPayload })?.payload
   const payloadFromState = rawPayload?.type === 'person' ? rawPayload : undefined
+  const stateContact = (location.state as { name?: string; email?: string; archetype?: Archetype } | null)
+  const hasStateContact = Boolean(stateContact?.name && stateContact?.email)
 
   const [userFromStore, setUserFromStore] = useState<User | null>(null)
   const [lookupDone, setLookupDone] = useState(false)
-  const targetEmail = payloadFromState?.email ?? userFromStore?.email ?? null
-  const targetName = payloadFromState?.name ?? userFromStore?.name ?? null
-  const targetArchetype = (payloadFromState?.archetype ?? userFromStore?.archetype ?? 'developer') as Archetype
+  const targetEmail = payloadFromState?.email ?? stateContact?.email ?? userFromStore?.email ?? null
+  const targetName = payloadFromState?.name ?? stateContact?.name ?? userFromStore?.name ?? null
+  const targetArchetype = (payloadFromState?.archetype ?? stateContact?.archetype ?? userFromStore?.archetype ?? 'developer') as Archetype
   const targetId = payloadFromState?.userId ?? id ?? null
 
   const [params, setParams] = useState<MonsterParams | null>(null)
@@ -108,7 +110,7 @@ export function UserCardPage() {
     }
   }, [user, targetId, contacts])
 
-  if (!targetId || (!payloadFromState && lookupDone && !userFromStore)) {
+  if (!targetId || (!payloadFromState && !hasStateContact && lookupDone && !userFromStore)) {
     return (
       <div className="bg-background flex flex-col items-center justify-center gap-4 min-h-screen">
         <p className="text-4xl">🔍</p>

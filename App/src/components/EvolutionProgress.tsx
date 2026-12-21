@@ -59,6 +59,24 @@ export function EvolutionProgress({ metrics }: { metrics: PlayerMetrics }) {
         })}
       </div>
 
+      {next && (
+        <div
+          className="w-full h-3 mt-3 border border-primary bg-background"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={next.threshold.totalRequired}
+          aria-valuenow={total}
+          aria-label={`Progreso hacia ${next.threshold.label}`}
+        >
+          <div
+            className="h-full bg-accent transition-all"
+            style={{
+              width: `${Math.min(100, Math.round((total / next.threshold.totalRequired) * 100))}%`,
+            }}
+          />
+        </div>
+      )}
+
       {next ? (
         <p className="text-[9px] text-[#94A3B8] text-center mt-2 leading-relaxed">
           Siguiente: <span className="text-accent">{next.threshold.label}</span>{' '}

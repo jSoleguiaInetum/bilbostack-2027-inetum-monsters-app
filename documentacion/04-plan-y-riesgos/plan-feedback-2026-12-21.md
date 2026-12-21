@@ -5,6 +5,8 @@
 > Las tareas están agrupadas en lotes independientes. Cada lote termina con verificación y (con autorización) su propio commit.
 > **No commitear sin autorización explícita del usuario.** Commits en conventional commits, sin atribución a IA.
 
+> **Estado de ejecución (2026-12-21):** lote A (Home) implementado y verificado. Decisiones finales del lote A: «Tarjeta» es una quinta cajita de una columna dentro de `section aria-label="Paneles de la criatura"` (sin `col-span`, mismo ancho que las demás, tras Contactos); «Mi QR» y «Escanear» van en dos botones con icono encima del texto (`flex-col`, `gap-3`); el historial sale solo de `metrics.history` (sin fila sintética); la barra de evolución usa `role="progressbar"` y no se pinta en evolución máxima. Lotes B–F pendientes.
+
 ---
 
 ## 0. Reglas de oro (leer antes de tocar código)
@@ -119,7 +121,7 @@ En `App/src/index.css`, junto a `.pixel-button-ocean`/`.pixel-button-phantom` (s
      <span className="text-[10px] font-bold text-white">Tarjeta</span>
    </button>
    ```
-   (Alternativa aceptada: convertirlo en quinta cajita de la rejilla con `col-span-2`. Elegir una y ser coherente en los tests.)
+   (Alternativa aceptada: convertirlo en quinta cajita de la rejilla con `col-span-2`. **Decisión final implementada:** quinta cajita de una columna dentro de la sección, sin `col-span`, mismo ancho y estilo que las demás.)
 
 **Aceptación:** ya no hay botón «Tarjeta» junto al monstruo; el nuevo botón abre el mismo `ShareCardModal` desde la zona inferior, después de Contactos.
 

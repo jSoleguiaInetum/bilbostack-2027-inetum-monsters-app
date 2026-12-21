@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { HomePage } from './HomePage'
+import type { MetricsEntry } from '../lib/metrics'
 
 const mocks = vi.hoisted(() => {
   const listContacts = vi.fn()
@@ -20,7 +21,7 @@ const mocks = vi.hoisted(() => {
       role: 'participant',
       createdAt: '2026-01-01T00:00:00.000Z',
     },
-    metrics: { expertise: 25, auraTech: 10, history: [] },
+    metrics: { expertise: 25, auraTech: 10, history: [] as MetricsEntry[] },
     flags: { isEnabled: (_key: string): boolean => false },
     repositories: {
       contacts: { list: listContacts },
@@ -59,6 +60,7 @@ describe('HomePage', () => {
     mocks.listDefinitions.mockReset()
     mocks.listOwned.mockReset()
     mocks.flags = { isEnabled: () => false }
+    mocks.metrics = { expertise: 25, auraTech: 10, history: [] }
     mocks.listContacts.mockResolvedValue([])
     mocks.listDefinitions.mockResolvedValue([])
     mocks.listOwned.mockResolvedValue([])
@@ -72,7 +74,10 @@ describe('HomePage', () => {
     renderHome()
 
     expect(screen.getByRole('heading', { name: 'Test' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Mi QR/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Mi QR' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Escanear' })).toBeTruthy()
+    const panels = screen.getByRole('region', { name: 'Paneles de la criatura' })
+    expect(within(panels).getByRole('button', { name: /Tarjeta/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Evolución/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Inventario/ })).toBeNull()
     expect(screen.getByRole('button', { name: /Historial/ })).toBeTruthy()
@@ -103,5 +108,41 @@ describe('HomePage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Contactos/ }))
 
     expect(screen.getByRole('link', { name: /Misiones/ }).getAttribute('href')).toBe('/missions')
+  })
+
+  it('muestra un solo Nacimiento en el historial (sin fila sintética duplicada)', () => {
+    mocks.metrics = {
+      expertise: 25,
+      auraTech: 10,
+      history: [
+        { action: 'register', expertise: 0, auraTech: 0, timestamp: '2026-01-01T10:15:00.000Z' },
+      ],
+    }
+
+    renderHome()
+
+    fireEvent.click(screen.getByRole('button', { name: /Historial/ }))
+
+    expect(screen.getAllByText('Nacimiento')).toHaveLength(1)
+  })
+
+  it('enlaza el nombre de cada contacto de la Home con su ficha', async () => {
+    mocks.listContacts.mockResolvedValue([
+      {
+        userId: 'user-2',
+        name: 'Grace',
+        email: 'grace@example.com',
+        archetype: 'ux',
+        connectedAt: '2026-01-01T10:15:00.000Z',
+        origin: 'contact',
+      },
+    ])
+
+    renderHome()
+
+    fireEvent.click(screen.getByRole('button', { name: /Contactos/ }))
+    const link = await screen.findByRole('link', { name: 'Grace' })
+
+    expect(link.getAttribute('href')).toBe('/user/user-2')
   })
 })

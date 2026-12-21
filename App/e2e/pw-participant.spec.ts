@@ -157,10 +157,13 @@ test.describe('U1 — Participante estándar', () => {
     const nav = page.locator('nav').first()
     await expect(nav.getByRole('button', { name: /Monstruo/ })).toHaveAttribute('aria-current', 'page')
 
-    // Mi QR
-    await page.getByRole('button', { name: '🔲 Mi QR' }).click()
+    // Mi QR y Escanear en la Home (el botón de Escanear también existe en el nav inferior)
+    const homeMain = page.locator('main')
+    await expect(homeMain.getByRole('button', { name: 'Mi QR', exact: true })).toBeVisible()
+    await expect(homeMain.getByRole('button', { name: 'Escanear', exact: true })).toBeVisible()
+    await homeMain.getByRole('button', { name: 'Mi QR', exact: true }).click()
     await expect(page).toHaveURL(/\/qr$/)
-    await expect(page.getByRole('heading', { name: '🔲 Mi Código QR' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Mi Código QR' })).toBeVisible()
 
     // Paneles de la criatura con flags activos
     await nav.getByRole('button', { name: /Monstruo/ }).click()
@@ -208,7 +211,7 @@ test.describe('U1 — Participante estándar', () => {
     const errors = collectErrors(page)
 
     await page.goto('/qr')
-    await expect(page.getByRole('heading', { name: '🔲 Mi Código QR' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Mi Código QR' })).toBeVisible()
     await expect(page.getByText('Muestra este código para interactuar')).toBeVisible()
     const qr = page.getByRole('img', { name: 'Mi QR' })
     await expect(qr).toBeVisible()
@@ -765,7 +768,7 @@ test.describe('Criterios para darlo por cubierto', () => {
 
     const pages: Array<{ path: string; heading: string }> = [
       { path: '/', heading: 'Ada E2E' },
-      { path: '/qr', heading: '🔲 Mi Código QR' },
+      { path: '/qr', heading: 'Mi Código QR' },
       { path: '/contacts', heading: 'Contactos' },
       { path: '/achievements', heading: '🏆 Logros' },
       { path: '/rankings', heading: '📊 Rankings' },
@@ -807,7 +810,7 @@ test.describe('Criterios para darlo por cubierto', () => {
 
     const pages: Array<{ path: string; heading: string; layout: boolean }> = [
       { path: '/', heading: 'Ada E2E', layout: true },
-      { path: '/qr', heading: '🔲 Mi Código QR', layout: true },
+      { path: '/qr', heading: 'Mi Código QR', layout: true },
       { path: '/contacts', heading: 'Contactos', layout: true },
       { path: '/achievements', heading: '🏆 Logros', layout: true },
       { path: '/rankings', heading: '📊 Rankings', layout: true },

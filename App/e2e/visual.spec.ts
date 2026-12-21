@@ -11,7 +11,7 @@ interface PageCase {
 
 const AUTHENTICATED_PAGES: PageCase[] = [
   { name: 'home', path: '/', heading: 'Ada E2E', hasLayout: true, auth: true },
-  { name: 'qr', path: '/qr', heading: '🔲 Mi Código QR', hasLayout: true, auth: true },
+  { name: 'qr', path: '/qr', heading: 'Mi Código QR', hasLayout: true, auth: true },
   { name: 'rankings', path: '/rankings', heading: '📊 Rankings', hasLayout: true, auth: true },
   { name: 'achievements', path: '/achievements', heading: '🏆 Logros', hasLayout: true, auth: true },
   { name: 'contacts', path: '/contacts', heading: 'Contactos', hasLayout: true, auth: true },

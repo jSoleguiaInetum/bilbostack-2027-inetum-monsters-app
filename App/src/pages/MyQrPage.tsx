@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { QRDisplay } from '../qr/QRDisplay'
+import { QrIcon } from '../components/icons/QrIcon'
 import { ARCHETYPES } from '../lib/constants'
 
 export function MyQrPage() {
@@ -20,7 +21,9 @@ export function MyQrPage() {
   return (
     <div className="bg-background flex flex-col">
       <header className="page-header flex items-center justify-between px-6 py-4">
-        <h1 className="text-lg font-bold text-white">🔲 Mi Código QR</h1>
+        <h1 className="text-lg font-bold text-white flex items-center gap-2">
+          <QrIcon size={18} /> Mi Código QR
+        </h1>
         <Link to="/" className="text-tech hover:text-white text-sm transition-colors">
           Inicio
         </Link>

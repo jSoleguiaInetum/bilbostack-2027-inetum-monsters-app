@@ -83,8 +83,22 @@ Todo convertido en tareas `[ ]` en `TODO.md` → «Feedback de pruebas (2026-12-
 - Diseño concreto del toast/CTA de aviso (y deep-link al combate desde contactos).
 - Detalle de almacenamiento de la marca de «últimos vistos» respetando la regla de que `localStorage` solo vive en `src/data/local/`.
 
+## Lote A (Home) — implementado (2026-12-21)
+
+- **Archivos:** `App/src/pages/HomePage.tsx`, `App/src/components/EvolutionProgress.tsx`, `App/src/pages/MyQrPage.tsx`, `App/src/pages/UserCardPage.tsx`, `App/src/components/icons/QrIcon.tsx` (nuevo), `App/src/index.css` (`.pixel-button-turquoise`), `App/src/pages/HomePage.test.tsx`, specs `App/e2e/{pw-participant,visual,journey}.spec.ts`, `TODO.md`, este journal y `AGENTS.md`.
+- **Cambios:**
+  - Scroll suave al abrir paneles (`panelRef` + `scrollIntoView` a 60 ms).
+  - Icono SVG propio `QrIcon` (24×24, `currentColor`, `aria-hidden`) en «Mi QR» y en la cabecera de `MyQrPage` («Mi Código QR», sin `🔲`).
+  - Dos botones en línea «Mi QR» y «Escanear» (`gap-3`, `min-h-16`), cada uno con su icono encima del texto (`flex-col`); el emoji 📷 va con `aria-hidden` para que el nombre accesible sea «Escanear».
+  - «Tarjeta» sale de junto al monstruo y pasa a ser la quinta cajita (`pixel-panel`, mismo `min-h-24` y estructura icono+texto) dentro de `section aria-label="Paneles de la criatura"`, después de Contactos y sin `col-span`; abre `ShareCardModal`.
+  - Historial: hora a la izquierda, etiqueta en medio, icono a la derecha; `buildHistory` ya no añade fila sintética de nacimiento (solo `metrics.history`, sin duplicar `register`).
+  - Contactos: «Ver todos →» destacado como enlace (`text-crystal underline font-bold`); cada nombre es un `Link` a `/user/:id` con `state` `{ name, email, archetype }` (soportado como fallback en `UserCardPage`).
+  - `EvolutionProgress`: barra `role="progressbar"` con `aria-valuemin/max/now`, ancho proporcional y color `accent`; no se pinta en evolución máxima.
+- **Tests:** nuevos unitarios en `HomePage.test.tsx` (botones nuevos, «Tarjeta» dentro de la región de paneles, un solo «Nacimiento», enlace de contacto). Specs PW ajustados a «Mi Código QR» y a los botones de Home.
+- **Verificación:** `npm run lint`, `tsc` app/e2e, `npm test` (204 passed, 14 skipped) y suite PW `iphone-14` (63/63; `pw-participant` 30/30 tras las correcciones finales de layout).
+
 ## Pendiente / próximo foco
 
-- Implementar las tareas del bloque «Feedback de pruebas» y las tres tareas de avisos (contactos espejados, combates por dirección, refresco periódico).
+- Implementar los lotes B–F restantes de `documentacion/04-plan-y-riesgos/plan-feedback-2026-12-21.md` (combate, ficha/registro, a11y/OAuth, espejo de contactos en servidor y sondeo/avisos).
 - Mantener `TODO.md` como fuente operativa; el detalle de las decisiones de avisos queda aquí y en las tareas de `TODO.md`.
-- No se ha tocado código de la app ni del servidor en esta sesión: solo BD de producción (alta de los 8 usuarios de prueba), `TODO.md`, HTML de usuarios y esta documentación.
+- El lote A no tocó el servidor; en esta sesión solo se modificó código de la app (Home y componentes asociados) y documentación.
