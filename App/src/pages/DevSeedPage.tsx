@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+﻿import { useState, useEffect } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { useRepositories } from '../data/DataProvider'
 import { QRDisplay } from '../qr/QRDisplay'
@@ -46,7 +46,7 @@ export function DevSeedPage() {
   return (
     <div className="min-h-screen bg-background px-4 py-6">
       <h1 className="text-white font-bold text-lg mb-2 text-center">QR Charlas (Dev)</h1>
-      <p className="text-gray-500 text-xs text-center mb-6">Escanea estos QR para hacer check-in de charlas</p>
+      <p className="text-tech text-xs text-center mb-6">Escanea estos QR para hacer check-in de charlas</p>
 
       <div className="grid grid-cols-2 gap-4 max-w-lg mx-auto">
         {items.map(talk => (
@@ -70,7 +70,7 @@ export function DevSeedPage() {
             )}
           </>
         ) : (
-          <p className="text-gray-500 text-[10px]">Inicia sesión para otorgar objetos.</p>
+          <p className="text-tech text-[10px]">Inicia sesión para otorgar objetos.</p>
         )}
       </div>
     </div>

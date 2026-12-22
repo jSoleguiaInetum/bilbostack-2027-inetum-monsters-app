@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { useRepositories } from '../data/DataProvider'
 import { useMetrics } from '../lib/MetricsProvider'
@@ -53,11 +53,11 @@ function MissionCard({
         <div className="flex-1">
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-bold text-white">{mission.name}</p>
-            <span className={`text-[10px] ${completed ? 'text-nature' : 'text-gray-500'}`}>
+            <span className={`text-[10px] ${completed ? 'text-nature' : 'text-tech'}`}>
               {completed ? 'Completada' : 'En curso'}
             </span>
           </div>
-          <p className="text-[10px] text-gray-500 mt-1">{mission.description}</p>
+          <p className="text-[10px] text-tech mt-1">{mission.description}</p>
           <div className="flex items-center gap-2 mt-2">
             <div className="flex-1 h-2 bg-surface rounded overflow-hidden">
               <div
@@ -141,14 +141,14 @@ export function MissionsPage() {
     <div className="bg-background flex flex-col">
       <header className="flex justify-between items-center px-6 py-4 border-b border-primary">
         <h1 className="text-lg font-bold text-white">Misiones</h1>
-        <span className="text-gray-500 text-sm">
+        <span className="text-tech text-sm">
           {completedMissions.length}/{progress.length}
         </span>
       </header>
 
       <main className="flex-1 px-4 py-4">
         {loading && (
-          <p className="text-gray-500 text-xs text-center py-8">Cargando misiones...</p>
+          <p className="text-tech text-xs text-center py-8">Cargando misiones...</p>
         )}
 
         {!loading && error && (
@@ -165,7 +165,7 @@ export function MissionsPage() {
         )}
 
         {!loading && !error && progress.length === 0 && (
-          <p className="text-gray-500 text-xs text-center py-8">
+          <p className="text-tech text-xs text-center py-8">
             No hay misiones disponibles.
           </p>
         )}

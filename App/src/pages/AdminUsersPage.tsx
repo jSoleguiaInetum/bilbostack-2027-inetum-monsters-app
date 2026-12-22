@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { useRepositories } from '../data/DataProvider'
 import { roleInfo } from '../auth/roles'
@@ -114,7 +114,7 @@ export function AdminUsersPage() {
       <div className="py-12 text-center">
         <p className="mb-4 text-4xl">📡</p>
         <p className="mb-2 font-bold text-white">No se pudieron cargar los usuarios</p>
-        <p className="mb-6 text-xs text-gray-500">Revisa tu conexión e intenta de nuevo.</p>
+        <p className="mb-6 text-xs text-tech">Revisa tu conexión e intenta de nuevo.</p>
         <button onClick={() => setReloadKey(key => key + 1)} className="snes-button has-rose-color">
           Reintentar
         </button>
@@ -128,7 +128,7 @@ export function AdminUsersPage() {
   return (
     <>
       <section aria-label="Filtros de usuarios" className="mb-4 grid gap-3 md:mb-6 md:grid-cols-3">
-        <label className="flex flex-col gap-2 text-[9px] text-gray-500">
+        <label className="flex flex-col gap-2 text-[9px] text-tech">
           Buscar
           <input
             type="search"
@@ -138,7 +138,7 @@ export function AdminUsersPage() {
             className="snes-input w-full"
           />
         </label>
-        <label className="flex flex-col gap-2 text-[9px] text-gray-500">
+        <label className="flex flex-col gap-2 text-[9px] text-tech">
           Rol
           <select
             value={roleFilter}
@@ -150,7 +150,7 @@ export function AdminUsersPage() {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-2 text-[9px] text-gray-500">
+        <label className="flex flex-col gap-2 text-[9px] text-tech">
           Arquetipo
           <select
             value={archetypeFilter}
@@ -168,7 +168,7 @@ export function AdminUsersPage() {
       <section aria-label="Usuarios" className="rounded-lg border border-primary bg-surface">
         <header className="flex flex-col gap-1 border-b border-primary px-4 py-3 md:flex-row md:items-center md:justify-between">
           <h2 className="text-[11px] font-bold text-accent">👥 Usuarios registrados</h2>
-          <p className="text-[9px] text-gray-500">
+          <p className="text-[9px] text-tech">
             {filteredUsers.length} de {users?.length ?? 0} · {adminCount} admin · {participantCount} participantes
           </p>
         </header>
@@ -178,7 +178,7 @@ export function AdminUsersPage() {
         )}
 
         {filteredUsers.length === 0 ? (
-          <p className="px-4 py-8 text-center text-[9px] text-gray-500">
+          <p className="px-4 py-8 text-center text-[9px] text-tech">
             No hay usuarios que coincidan con los filtros.
           </p>
         ) : (
@@ -199,7 +199,7 @@ export function AdminUsersPage() {
                       {candidate.name}
                       {isSelf && <span className="ml-2 text-[8px] text-accent">Tú</span>}
                     </p>
-                    <p className="truncate text-[8px] text-gray-500">
+                    <p className="truncate text-[8px] text-tech">
                       {candidate.email} · {archetype?.name ?? candidate.archetype}
                     </p>
                   </div>
@@ -234,7 +234,7 @@ export function AdminUsersPage() {
         )}
       </section>
 
-      <p className="mt-6 rounded-lg border border-primary bg-surface px-4 py-3 text-[9px] text-gray-500">
+      <p className="mt-6 rounded-lg border border-primary bg-surface px-4 py-3 text-[9px] text-tech">
         Los cambios de rol se aplican al instante y persisten según el modo de datos activo.
       </p>
     </>

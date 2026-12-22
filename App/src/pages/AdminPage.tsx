@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { useRepositories } from '../data/DataProvider'
 import { Spinner } from '../components/Spinner'
 import { ARCHETYPES } from '../lib/constants'
@@ -14,7 +14,7 @@ function formatAverage(value: number): string {
 function StatCard({ icon, label, value }: { icon: string; label: string; value: string | number }) {
   return (
     <div className="rounded-lg border border-primary bg-surface px-4 py-3">
-      <p className="text-[9px] text-gray-500">{icon} {label}</p>
+      <p className="text-[9px] text-tech">{icon} {label}</p>
       <p className="mt-2 text-xl font-bold text-tech md:text-2xl">{value}</p>
     </div>
   )
@@ -25,7 +25,7 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
     <div className="py-12 text-center">
       <p className="mb-4 text-4xl">📡</p>
       <p className="mb-2 font-bold text-white">No se pudo cargar el panel</p>
-      <p className="mb-6 text-xs text-gray-500">Revisa tu conexión e intenta de nuevo.</p>
+      <p className="mb-6 text-xs text-tech">Revisa tu conexión e intenta de nuevo.</p>
       <button onClick={onRetry} className="snes-button has-rose-color">
         Reintentar
       </button>
@@ -144,7 +144,7 @@ export function AdminPage() {
               ))}
             </ul>
           ) : (
-            <p className="text-[9px] text-gray-500">Todavía no hay participantes registrados.</p>
+            <p className="text-[9px] text-tech">Todavía no hay participantes registrados.</p>
           )}
         </section>
 
@@ -165,7 +165,7 @@ export function AdminPage() {
         </section>
       </div>
 
-      <p className="mt-6 rounded-lg border border-primary bg-surface px-4 py-3 text-[9px] text-gray-500">
+      <p className="mt-6 rounded-lg border border-primary bg-surface px-4 py-3 text-[9px] text-tech">
         Los datos se refrescan cada 30 segundos. Las secciones de usuarios, feature flags, logros,
         objetos y QRs tienen su propia página en el menú superior.
       </p>

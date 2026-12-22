@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { useRepositories } from '../data/DataProvider'
 import { REHEARSAL_FEEDBACK_FLOWS, REHEARSAL_STEPS } from '../lib/rehearsal-checklist'
@@ -116,7 +116,7 @@ export function RehearsalPage() {
   return (
     <div className="min-h-screen bg-background px-4 py-6 pb-24">
       <h1 className="text-white font-bold text-lg mb-2 text-center">Ensayo general (Dev)</h1>
-      <p className="text-gray-500 text-xs text-center mb-6">
+      <p className="text-tech text-xs text-center mb-6">
         Datos de ensayo, checklist y feedback. Solo funciona en modo local.
       </p>
 
@@ -196,7 +196,7 @@ export function RehearsalPage() {
             <select
               value={flow}
               onChange={(event) => setFlow(event.target.value)}
-              className="snes-input text-[9px]"
+              className="snes-input"
             >
               {REHEARSAL_FEEDBACK_FLOWS.map((option) => (
                 <option key={option} value={option}>
@@ -213,7 +213,7 @@ export function RehearsalPage() {
               value={device}
               onChange={(event) => setDevice(event.target.value)}
               placeholder="iPhone SE, Galaxy A..."
-              className="snes-input text-[9px]"
+              className="snes-input"
             />
             <div className="flex flex-wrap gap-1 mt-1">
               {DEVICE_SUGGESTIONS.map((suggestion) => (
@@ -235,7 +235,7 @@ export function RehearsalPage() {
               onChange={(event) => setComment(event.target.value)}
               rows={3}
               placeholder="Que fallo, que confunde, que delight..."
-              className="snes-input text-[9px]"
+              className="snes-input"
             />
           </label>
 

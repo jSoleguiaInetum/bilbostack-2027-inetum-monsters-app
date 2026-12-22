@@ -173,7 +173,7 @@ export function HomePage() {
             )}
             <button
               onClick={() => signOut().then(() => navigate('/login'))}
-              className="text-tech hover:text-white text-[9px] transition-colors"
+              className="text-tech hover:text-white text-[9px] transition-colors inline-flex items-center min-h-[44px] px-1"
             >
               Salir
             </button>

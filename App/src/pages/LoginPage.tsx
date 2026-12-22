@@ -1,4 +1,4 @@
-﻿import { useState, type FormEvent } from 'react'
+﻿import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { getOAuthStartUrl } from '../data/api/oauth'
@@ -14,6 +14,11 @@ export function LoginPage() {
     return msg ? decodeURIComponent(msg) : ''
   })
   const [loading, setLoading] = useState(false)
+
+  // Evita restauraciones de scroll raras al volver del callback de OAuth.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
 
   if (user) {
     navigate('/', { replace: true })

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import { useRepositories } from '../data/DataProvider'
 import { API_BASE_URL, DATA_MODE } from '../data/config'
 import { generateMonster } from '../monster/generator'
@@ -177,7 +177,7 @@ export function ShareCardModal({
             <h2 id="share-card-title" className="text-sm font-bold text-white">📤 Tarjeta compartible</h2>
             <p className="mt-2 text-[9px] text-tech">Comparte tu monstruo en redes sociales</p>
           </div>
-          <button onClick={onClose} className="text-tech hover:text-white text-xs">
+          <button onClick={onClose} className="text-tech hover:text-white text-xs min-h-[44px] min-w-[44px] px-2 -mr-2">
             Cerrar
           </button>
         </header>
@@ -188,7 +188,7 @@ export function ShareCardModal({
           <div className="py-16 text-center">
             <p className="mb-3 text-3xl">📡</p>
             <p className="text-sm text-white">No se pudo generar la tarjeta.</p>
-            <p className="mt-2 text-[10px] text-gray-500">Inténtalo de nuevo en unos segundos.</p>
+            <p className="mt-2 text-[10px] text-tech">Inténtalo de nuevo en unos segundos.</p>
           </div>
         ) : model ? (
           <>

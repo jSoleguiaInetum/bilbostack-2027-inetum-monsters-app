@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+﻿import { useState, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { useMetrics } from '../lib/MetricsProvider'
@@ -39,7 +39,7 @@ export function TalkCheckInPage() {
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 px-6">
         <p className="text-4xl">📋</p>
         <p className="text-white font-bold">Charla no encontrada</p>
-        <button onClick={() => navigate('/my-monster')} className="text-tech hover:text-white text-sm">
+        <button onClick={() => navigate('/my-monster')} className="text-tech hover:text-white text-sm inline-flex items-center min-h-[44px]">
           ← Volver
         </button>
       </div>
@@ -87,7 +87,7 @@ export function TalkCheckInPage() {
 
       <button
         onClick={() => navigate('/my-monster')}
-        className="text-gray-500 hover:text-white text-sm transition-colors mt-4"
+        className="text-tech hover:text-white text-sm transition-colors mt-4 inline-flex items-center min-h-[44px]"
       >
         ← Volver
       </button>

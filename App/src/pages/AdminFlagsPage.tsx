@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { useFeatureFlags } from '../lib/FeatureFlagsProvider'
 import { FEATURE_FLAG_DEFINITIONS } from '../lib/feature-flags'
 import type { FeatureFlagKey } from '../lib/feature-flags'
@@ -37,7 +37,7 @@ export function AdminFlagsPage() {
       <section aria-label="Feature flags" className="rounded-lg border border-primary bg-surface">
         <header className="border-b border-primary px-4 py-3">
           <h2 className="text-[11px] font-bold text-accent">🚩 Feature flags</h2>
-          <p className="mt-1 text-[9px] text-gray-500">
+          <p className="mt-1 text-[9px] text-tech">
             Funciones que se pueden activar sin desplegar. En el MVP inicial el inventario
             permanece deshabilitado.
           </p>
@@ -62,14 +62,14 @@ export function AdminFlagsPage() {
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-[11px] font-bold text-white">{definition.name}</p>
-                  <p className="text-[8px] text-gray-500">{definition.description}</p>
+                  <p className="text-[8px] text-tech">{definition.description}</p>
                 </div>
                 <span
                   className={[
                     'w-fit rounded-full border px-2 py-1 text-[8px] font-bold',
                     enabled
                       ? 'border-secondary text-secondary'
-                      : 'border-primary text-gray-500',
+                      : 'border-primary text-tech',
                   ].join(' ')}
                 >
                   {enabled ? 'Habilitado' : 'Deshabilitado'}
@@ -95,7 +95,7 @@ export function AdminFlagsPage() {
         </ul>
       </section>
 
-      <p className="mt-6 rounded-lg border border-primary bg-surface px-4 py-3 text-[9px] text-gray-500">
+      <p className="mt-6 rounded-lg border border-primary bg-surface px-4 py-3 text-[9px] text-tech">
         Un flag deshabilitado oculta la funcionalidad al usuario y bloquea el acceso directo por
         URL. El cambio se aplica al instante.
       </p>

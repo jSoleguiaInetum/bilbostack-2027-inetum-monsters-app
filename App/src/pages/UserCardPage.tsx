@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+﻿import { useState, useEffect } from 'react'
 import { useParams, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { useMetrics } from '../lib/MetricsProvider'
@@ -198,7 +198,7 @@ export function UserCardPage() {
                 onClick={() => navigate(`/battle/${targetId}`, {
                   state: { name: targetName, email: targetEmail, archetype: targetArchetype }
                 })}
-                className="snes-button has-rose-color flex flex-col items-center justify-center gap-3 py-3 min-h-11 text-[11px]"
+                className="snes-button has-rose-color flex flex-col items-center justify-center gap-3 py-3 min-h-[44px] text-[11px]"
               >
                 <span className="text-2xl leading-none">⚔️</span>
                 <span>Combatir</span>
@@ -208,7 +208,7 @@ export function UserCardPage() {
             {!connected && (
               <button
                 onClick={handleConnect}
-                className="snes-button has-turquoise-color flex flex-col items-center justify-center gap-3 py-3 min-h-11 text-[11px]"
+                className="snes-button has-turquoise-color flex flex-col items-center justify-center gap-3 py-3 min-h-[44px] text-[11px]"
               >
                 <span className="text-2xl leading-none">🤝</span>
                 <span>Añadir contacto</span>

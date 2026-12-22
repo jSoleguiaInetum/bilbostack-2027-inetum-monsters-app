@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react'
+﻿import { type ReactNode } from 'react'
 import { useNavigate, useLocation } from 'react-router'
 import { InAppBrowserBanner } from './InAppBrowserBanner'
 
@@ -44,7 +44,7 @@ export function Layout({ children }: { children: ReactNode }) {
               onClick={() => navigate(tab.path)}
               aria-current={isActive ? 'page' : undefined}
               className={[
-                'flex flex-1 min-w-0 flex-col items-center gap-1 px-1 py-1 transition-colors relative cursor-pointer',
+                'flex flex-1 min-w-0 flex-col items-center justify-center gap-1 px-1 py-1 min-h-[44px] transition-colors relative cursor-pointer',
                 isActive ? 'text-[#FF2E93]' : 'text-[#94A3B8] hover:text-white',
               ].join(' ')}
             >

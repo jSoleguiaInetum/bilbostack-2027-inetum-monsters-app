@@ -1,4 +1,4 @@
-﻿import { useState, type FormEvent } from 'react'
+﻿import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { ArchetypeSelector } from '../components/ArchetypeSelector'
@@ -20,6 +20,11 @@ export function RegisterPage() {
   const [archetype, setArchetype] = useState<Archetype | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  // Evita restauraciones de scroll raras al volver del callback de OAuth.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
 
   if (user) {
     navigate('/', { replace: true })
@@ -171,7 +176,7 @@ export function RegisterPage() {
           </>
         )}
 
-        <p className="text-center text-gray-500 text-sm mt-6">
+        <p className="text-center text-tech text-sm mt-6">
           ¿Ya tienes cuenta?{' '}
           <Link to="/login" className="snes-link text-ocean-color">Inicia sesión</Link>
         </p>

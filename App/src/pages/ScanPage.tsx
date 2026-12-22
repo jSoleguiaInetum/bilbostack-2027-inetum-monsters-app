@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+﻿import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { useRepositories } from '../data/DataProvider'
@@ -62,7 +62,7 @@ export function ScanPage() {
         <h1 className="text-lg font-bold text-white">📷 Escanear QR</h1>
         <button
           onClick={() => navigate('/')}
-          className="text-tech hover:text-white text-sm transition-colors"
+          className="text-tech hover:text-white text-sm transition-colors inline-flex items-center min-h-[44px]"
         >
           ← Volver
         </button>
@@ -82,14 +82,14 @@ export function ScanPage() {
         ) : verifying ? (
           <div className="flex flex-col items-center gap-3 py-8">
             <Spinner size={48} />
-            <p className="text-gray-500 text-sm">Verificando QR...</p>
+            <p className="text-tech text-sm">Verificando QR...</p>
           </div>
         ) : (
           <div className="w-full max-w-sm">
             {!cameraReady && (
               <div className="flex flex-col items-center gap-3 py-8">
                 <Spinner size={48} />
-                <p className="text-gray-500 text-sm">Iniciando cámara...</p>
+                <p className="text-tech text-sm">Iniciando cámara...</p>
               </div>
             )}
             <QRScanner

@@ -177,7 +177,7 @@ export function RankingsPage() {
               aria-controls="rankings-panel"
               onClick={() => setCategory(tab.category)}
               className={[
-                'flex-1 min-w-0 px-1 py-3 text-[9px] max-[359px]:text-[8px] font-bold transition-colors border-b-2 -mb-px',
+                'flex flex-1 min-w-0 items-center justify-center px-1 py-3 min-h-[44px] text-[9px] max-[359px]:text-[8px] font-bold transition-colors border-b-2 -mb-px',
                 isActive
                   ? 'border-[#FF2E93] text-[#FF2E93]'
                   : 'border-transparent text-tech hover:text-white',

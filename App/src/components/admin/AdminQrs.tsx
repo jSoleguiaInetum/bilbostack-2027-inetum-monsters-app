@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+﻿import { useEffect, useState, type FormEvent } from 'react'
 import QRCode from 'qrcode'
 import { useRepositories } from '../../data/DataProvider'
 import { MISSION_DEFINITIONS } from '../../lib/missions'
@@ -93,7 +93,7 @@ function AdminQrCard({ qr, onDelete }: { qr: AdminQr; onDelete: (qr: AdminQr) =>
       )}
       <div className="min-w-0 flex-1">
         <p className="text-[11px] font-bold text-white">{qr.label}</p>
-        <p className="text-[8px] text-gray-500">
+        <p className="text-[8px] text-tech">
           {QR_TYPE_LABELS[qr.type]} · {new Date(qr.createdAt).toLocaleString('es-ES')}
         </p>
       </div>
@@ -243,7 +243,7 @@ export function AdminQrs() {
     <section aria-label="Códigos QR" className="rounded-lg border border-primary bg-surface">
       <header className="border-b border-primary px-4 py-3">
         <h2 className="text-[11px] font-bold text-accent">🔳 Códigos QR</h2>
-        <p className="mt-1 text-[9px] text-gray-500">
+        <p className="mt-1 text-[9px] text-tech">
           Genera, descarga e imprime QR de charla, NPC, misión, objeto y evento.
         </p>
       </header>
@@ -253,7 +253,7 @@ export function AdminQrs() {
       )}
 
       <form onSubmit={event => void submit(event)} className="grid gap-3 border-b border-primary px-4 py-4 md:grid-cols-2">
-        <label className="flex min-w-0 flex-col gap-1 text-[9px] text-gray-500">
+        <label className="flex min-w-0 flex-col gap-1 text-[9px] text-tech">
           Tipo
           <select
             value={form.type}
@@ -267,7 +267,7 @@ export function AdminQrs() {
         </label>
 
         {referenceOptions.length > 0 ? (
-          <label className="flex min-w-0 flex-col gap-1 text-[9px] text-gray-500">
+          <label className="flex min-w-0 flex-col gap-1 text-[9px] text-tech">
             Referencia
             <select
               value={form.referenceId}
@@ -281,7 +281,7 @@ export function AdminQrs() {
             </select>
           </label>
         ) : (
-          <label className="flex min-w-0 flex-col gap-1 text-[9px] text-gray-500">
+          <label className="flex min-w-0 flex-col gap-1 text-[9px] text-tech">
             Identificador
             <input
               value={form.referenceId}
@@ -292,7 +292,7 @@ export function AdminQrs() {
           </label>
         )}
 
-        <label className="flex min-w-0 flex-col gap-1 text-[9px] text-gray-500">
+        <label className="flex min-w-0 flex-col gap-1 text-[9px] text-tech">
           Etiqueta
           <input
             value={form.label}
@@ -303,7 +303,7 @@ export function AdminQrs() {
         </label>
 
         {form.type === 'talk' && (
-          <label className="flex min-w-0 flex-col gap-1 text-[9px] text-gray-500">
+          <label className="flex min-w-0 flex-col gap-1 text-[9px] text-tech">
             Ponente
             <input
               value={form.speaker}
@@ -314,7 +314,7 @@ export function AdminQrs() {
           </label>
         )}
 
-        <label className="flex min-w-0 flex-col gap-1 text-[9px] text-gray-500 md:col-span-2">
+        <label className="flex min-w-0 flex-col gap-1 text-[9px] text-tech md:col-span-2">
           Descripción
           <input
             value={form.description}
@@ -332,9 +332,9 @@ export function AdminQrs() {
       </form>
 
       {loading ? (
-        <p className="px-4 py-8 text-center text-[9px] text-gray-500">Cargando QR...</p>
+        <p className="px-4 py-8 text-center text-[9px] text-tech">Cargando QR...</p>
       ) : qrs.length === 0 ? (
-        <p className="px-4 py-8 text-center text-[9px] text-gray-500">
+        <p className="px-4 py-8 text-center text-[9px] text-tech">
           Todavía no hay QR generados.
         </p>
       ) : (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { useRepositories } from '../data/DataProvider'
 import { Spinner } from '../components/Spinner'
 import { ARCHETYPES } from '../lib/constants'
@@ -33,7 +33,7 @@ function formatTime(iso: string): string {
 function StatCard({ icon, label, value }: { icon: string; label: string; value: number }) {
   return (
     <div className="rounded-lg border border-primary bg-surface px-4 py-3">
-      <p className="text-[9px] text-gray-500">{icon} {label}</p>
+      <p className="text-[9px] text-tech">{icon} {label}</p>
       <p className="mt-2 text-2xl font-bold text-tech md:text-3xl">{value}</p>
     </div>
   )
@@ -66,7 +66,7 @@ function RankingPanel({
           })}
         </ol>
       ) : (
-        <p className="text-[9px] text-gray-500">Sin datos todavía</p>
+        <p className="text-[9px] text-tech">Sin datos todavía</p>
       )}
     </section>
   )
@@ -93,7 +93,7 @@ function EvolutionFeed({ evolutions }: { evolutions: RecentEvolution[] }) {
                 <span className="text-sm">{archetype?.icon ?? '🐾'}</span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[10px] font-bold text-white">{evolution.name}</p>
-                  <p className="text-[8px] text-gray-500">
+                  <p className="text-[8px] text-tech">
                     {stageLabel} · {evolution.totalPoints} pts
                   </p>
                 </div>
@@ -103,7 +103,7 @@ function EvolutionFeed({ evolutions }: { evolutions: RecentEvolution[] }) {
           })}
         </ul>
       ) : (
-        <p className="text-[9px] text-gray-500">Aún no hay evoluciones registradas</p>
+        <p className="text-[9px] text-tech">Aún no hay evoluciones registradas</p>
       )}
     </section>
   )
@@ -114,7 +114,7 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
     <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
       <p className="mb-4 text-4xl">📡</p>
       <p className="mb-2 font-bold text-white">No se pudo cargar el dashboard</p>
-      <p className="mb-6 text-xs text-gray-500">Revisa la conexión e intenta de nuevo.</p>
+      <p className="mb-6 text-xs text-tech">Revisa la conexión e intenta de nuevo.</p>
       <button onClick={onRetry} className="snes-button has-rose-color">
         Reintentar
       </button>
@@ -197,7 +197,7 @@ export function PublicDashboardPage() {
       <header className="mb-6 flex flex-col gap-3 md:mb-8 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="text-xl font-bold text-white md:text-3xl">BilboStack 2027</h1>
-          <p className="mt-2 text-[10px] text-gray-500 md:text-xs">
+          <p className="mt-2 text-[10px] text-tech md:text-xs">
             Dashboard público · rankings, estadísticas y evoluciones en directo
           </p>
         </div>

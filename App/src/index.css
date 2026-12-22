@@ -52,6 +52,8 @@ html, body {
   color: #1B223B !important;
   -webkit-text-fill-color: #1B223B;
   caret-color: #1B223B;
+  /* Evita el auto-zoom de iOS al enfocar inputs (mínimo 16 px). */
+  font-size: 16px;
 }
 .snes-input::placeholder,
 .snes-input input::placeholder,
@@ -83,6 +85,14 @@ html, body {
   word-spacing: 0.35em;
   background-color: #4bb244;
   color: #2c3e50;
+}
+
+/*
+ * Accesibilidad táctil: los botones SNES.CSS miden ~37 px de alto; el mínimo
+ * recomendado es 44 px. Se usa px (no rem) porque SNES.CSS fija el root a 12 px.
+ */
+.snes-button {
+  min-height: 44px;
 }
 
 /*

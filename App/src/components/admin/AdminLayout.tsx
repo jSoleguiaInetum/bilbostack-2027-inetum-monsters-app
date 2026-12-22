@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet } from 'react-router'
+﻿import { Link, NavLink, Outlet } from 'react-router'
 import { useAuth } from '../../auth/AuthProvider'
 import { roleInfo } from '../../auth/roles'
 
@@ -37,7 +37,7 @@ export function AdminLayout() {
       <header className="mb-4 flex flex-col gap-3 md:mb-6 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="text-xl font-bold text-white md:text-3xl">Panel de administración</h1>
-          <p className="mt-2 text-[10px] text-gray-500 md:text-xs">
+          <p className="mt-2 text-[10px] text-tech md:text-xs">
             {user?.name} · {roleInfo(user?.role ?? 'participant')?.name ?? 'Participante'}
           </p>
         </div>

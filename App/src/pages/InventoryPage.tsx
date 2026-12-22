@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+﻿import { useState, useEffect } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { useRepositories } from '../data/DataProvider'
 import { RarityBadge } from '../monster/RarityBadge'
@@ -69,12 +69,12 @@ export function InventoryPage() {
     <div className="bg-background flex flex-col">
       <header className="flex justify-between items-center px-6 py-4 border-b border-primary">
         <h1 className="text-lg font-bold text-white">Inventario</h1>
-        <span className="text-gray-500 text-sm">{entries.length} objetos</span>
+        <span className="text-tech text-sm">{entries.length} objetos</span>
       </header>
 
       <main className="flex-1 px-4 py-4">
         {loading && (
-          <p className="text-gray-500 text-xs text-center py-8">Cargando inventario...</p>
+          <p className="text-tech text-xs text-center py-8">Cargando inventario...</p>
         )}
 
         {!loading && error && (
@@ -120,7 +120,7 @@ export function InventoryPage() {
                       <span className="text-[10px] text-gray-400">
                         {SOURCE_LABELS[item.source]}
                       </span>
-                      <span className="text-[10px] text-gray-600">{obtainedAt}</span>
+                      <span className="text-[10px] text-tech">{obtainedAt}</span>
                     </div>
                   </div>
                 </div>

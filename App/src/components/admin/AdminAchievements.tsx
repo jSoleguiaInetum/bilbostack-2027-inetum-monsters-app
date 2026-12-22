@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+﻿import { useEffect, useState, type FormEvent } from 'react'
 import { useRepositories } from '../../data/DataProvider'
 import {
   ACHIEVEMENT_CONDITION_TYPES,
@@ -171,7 +171,7 @@ export function AdminAchievements() {
       <header className="flex flex-col gap-2 border-b border-primary px-4 py-3 md:flex-row md:items-center md:justify-between">
         <div>
           <h2 className="text-[11px] font-bold text-accent">🏅 Logros</h2>
-          <p className="mt-1 text-[9px] text-gray-500">
+          <p className="mt-1 text-[9px] text-tech">
             {definitions.length} definiciones · {definitions.filter(item => item.isActive !== false).length} activos
           </p>
         </div>
@@ -186,7 +186,7 @@ export function AdminAchievements() {
 
       {showForm && (
         <form onSubmit={event => void submit(event)} className="grid gap-3 border-b border-primary px-4 py-4 md:grid-cols-2">
-          <label className="flex flex-col gap-1 text-[9px] text-gray-500">
+          <label className="flex flex-col gap-1 text-[9px] text-tech">
             Nombre
             <input
               value={form.name}
@@ -195,7 +195,7 @@ export function AdminAchievements() {
               placeholder="Nombre del logro"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[9px] text-gray-500">
+          <label className="flex flex-col gap-1 text-[9px] text-tech">
             Icono
             <input
               value={form.icon}
@@ -204,7 +204,7 @@ export function AdminAchievements() {
               placeholder="🏅"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[9px] text-gray-500 md:col-span-2">
+          <label className="flex flex-col gap-1 text-[9px] text-tech md:col-span-2">
             Descripción
             <input
               value={form.description}
@@ -213,7 +213,7 @@ export function AdminAchievements() {
               placeholder="Cómo se consigue"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[9px] text-gray-500">
+          <label className="flex flex-col gap-1 text-[9px] text-tech">
             Condición
             <select
               value={form.conditionType}
@@ -228,7 +228,7 @@ export function AdminAchievements() {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-[9px] text-gray-500">
+          <label className="flex flex-col gap-1 text-[9px] text-tech">
             Objetivo
             <input
               type="number"
@@ -238,7 +238,7 @@ export function AdminAchievements() {
               className="snes-input"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[9px] text-gray-500">
+          <label className="flex flex-col gap-1 text-[9px] text-tech">
             Objeto de recompensa
             <select
               value={form.objectId}
@@ -281,9 +281,9 @@ export function AdminAchievements() {
       )}
 
       {loading ? (
-        <p className="px-4 py-8 text-center text-[9px] text-gray-500">Cargando logros...</p>
+        <p className="px-4 py-8 text-center text-[9px] text-tech">Cargando logros...</p>
       ) : definitions.length === 0 ? (
-        <p className="px-4 py-8 text-center text-[9px] text-gray-500">No hay logros definidos.</p>
+        <p className="px-4 py-8 text-center text-[9px] text-tech">No hay logros definidos.</p>
       ) : (
         <ul className="divide-y divide-primary">
           {definitions.map(definition => (
@@ -294,7 +294,7 @@ export function AdminAchievements() {
                   {definition.name}
                   {definition.hidden && <span className="ml-2 text-[8px] text-accent">Oculto</span>}
                 </p>
-                <p className="text-[8px] text-gray-500">{definition.description}</p>
+                <p className="text-[8px] text-tech">{definition.description}</p>
                 <p className="mt-1 text-[8px] text-tech">{conditionLabel(definition)}</p>
               </div>
               <span
@@ -302,7 +302,7 @@ export function AdminAchievements() {
                   'w-fit rounded-full border px-2 py-1 text-[8px] font-bold',
                   definition.isActive !== false
                     ? 'border-secondary text-secondary'
-                    : 'border-primary text-gray-500',
+                    : 'border-primary text-tech',
                 ].join(' ')}
               >
                 {definition.isActive !== false ? 'Activo' : 'Inactivo'}

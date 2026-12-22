@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+﻿import { useEffect, useState, type FormEvent } from 'react'
 import { useRepositories } from '../../data/DataProvider'
 import { OBJECTS_BASE_PATH } from '../../lib/constants'
 import {
@@ -164,7 +164,7 @@ export function AdminObjects() {
       <header className="flex flex-col gap-2 border-b border-primary px-4 py-3 md:flex-row md:items-center md:justify-between">
         <div>
           <h2 className="text-[11px] font-bold text-accent">📦 Objetos</h2>
-          <p className="mt-1 text-[9px] text-gray-500">
+          <p className="mt-1 text-[9px] text-tech">
             {definitions.length} definiciones · {definitions.filter(item => item.isActive).length} activos
           </p>
         </div>
@@ -179,7 +179,7 @@ export function AdminObjects() {
 
       {showForm && (
         <form onSubmit={event => void submit(event)} className="grid gap-3 border-b border-primary px-4 py-4 md:grid-cols-2">
-          <label className="flex flex-col gap-1 text-[9px] text-gray-500">
+          <label className="flex flex-col gap-1 text-[9px] text-tech">
             Nombre
             <input
               value={form.name}
@@ -188,7 +188,7 @@ export function AdminObjects() {
               placeholder="Nombre del objeto"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[9px] text-gray-500">
+          <label className="flex flex-col gap-1 text-[9px] text-tech">
             Origen
             <input
               value={form.origin}
@@ -197,7 +197,7 @@ export function AdminObjects() {
               placeholder="BilboStack"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[9px] text-gray-500 md:col-span-2">
+          <label className="flex flex-col gap-1 text-[9px] text-tech md:col-span-2">
             Descripción
             <input
               value={form.description}
@@ -206,7 +206,7 @@ export function AdminObjects() {
               placeholder="Qué hace o representa"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[9px] text-gray-500">
+          <label className="flex flex-col gap-1 text-[9px] text-tech">
             Rareza
             <select
               value={form.rarity}
@@ -218,7 +218,7 @@ export function AdminObjects() {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-[9px] text-gray-500">
+          <label className="flex flex-col gap-1 text-[9px] text-tech">
             Tipo de beneficio
             <select
               value={form.benefitType}
@@ -233,7 +233,7 @@ export function AdminObjects() {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-[9px] text-gray-500">
+          <label className="flex flex-col gap-1 text-[9px] text-tech">
             Beneficio
             <input
               value={form.benefit}
@@ -242,7 +242,7 @@ export function AdminObjects() {
               placeholder="+1 Expertise al equiparlo"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[9px] text-gray-500">
+          <label className="flex flex-col gap-1 text-[9px] text-tech">
             Valor del beneficio
             <input
               type="number"
@@ -252,7 +252,7 @@ export function AdminObjects() {
               className="snes-input"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[9px] text-gray-500 md:col-span-2">
+          <label className="flex flex-col gap-1 text-[9px] text-tech md:col-span-2">
             URL del icono
             <input
               value={form.iconUrl}
@@ -283,9 +283,9 @@ export function AdminObjects() {
       )}
 
       {loading ? (
-        <p className="px-4 py-8 text-center text-[9px] text-gray-500">Cargando objetos...</p>
+        <p className="px-4 py-8 text-center text-[9px] text-tech">Cargando objetos...</p>
       ) : definitions.length === 0 ? (
-        <p className="px-4 py-8 text-center text-[9px] text-gray-500">No hay objetos definidos.</p>
+        <p className="px-4 py-8 text-center text-[9px] text-tech">No hay objetos definidos.</p>
       ) : (
         <ul className="divide-y divide-primary">
           {definitions.map(definition => (
@@ -299,7 +299,7 @@ export function AdminObjects() {
               />
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-bold text-white">{definition.name}</p>
-                <p className="text-[8px] text-gray-500">{definition.description}</p>
+                <p className="text-[8px] text-tech">{definition.description}</p>
                 <p className="mt-1 text-[8px] text-tech">
                   {definition.rarity} · {definition.benefitType}
                   {definition.benefitValue > 0 ? ` +${definition.benefitValue}` : ''}
@@ -310,7 +310,7 @@ export function AdminObjects() {
                   'w-fit rounded-full border px-2 py-1 text-[8px] font-bold',
                   definition.isActive
                     ? 'border-secondary text-secondary'
-                    : 'border-primary text-gray-500',
+                    : 'border-primary text-tech',
                 ].join(' ')}
               >
                 {definition.isActive ? 'Activo' : 'Inactivo'}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { useRepositories } from '../data/DataProvider'
@@ -84,7 +84,7 @@ export function QrInfoPage() {
         <button
           type="button"
           onClick={() => navigate('/scan')}
-          className="text-sm text-gray-500 transition-colors hover:text-white"
+          className="text-sm text-tech transition-colors hover:text-white"
         >
           Volver
         </button>

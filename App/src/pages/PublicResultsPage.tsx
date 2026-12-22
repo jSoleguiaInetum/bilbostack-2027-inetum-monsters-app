@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { useRepositories } from '../data/DataProvider'
 import { useFeatureFlags } from '../lib/FeatureFlagsProvider'
 import { Spinner } from '../components/Spinner'
@@ -41,7 +41,7 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
     <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
       <p className="mb-4 text-4xl">📡</p>
       <p className="mb-2 font-bold text-white">No se pudo cargar la pantalla del evento</p>
-      <p className="mb-6 text-xs text-gray-500">Revisa tu conexión e intenta de nuevo.</p>
+      <p className="mb-6 text-xs text-tech">Revisa tu conexión e intenta de nuevo.</p>
       <button onClick={onRetry} className="snes-button has-rose-color">
         Reintentar
       </button>
@@ -70,7 +70,7 @@ function MonsterCarousel({ participants }: { participants: EventParticipant[] })
 
   if (participants.length === 0) {
     return (
-      <p className="text-[10px] text-gray-500">
+      <p className="text-[10px] text-tech">
         Todavía no hay participantes registrados.
       </p>
     )
@@ -157,7 +157,7 @@ function RankingPanel({
           })}
         </ol>
       ) : (
-        <p className="text-[9px] text-gray-500">Sin datos todavía</p>
+        <p className="text-[9px] text-tech">Sin datos todavía</p>
       )}
     </section>
   )
@@ -168,11 +168,11 @@ function ReservedQrPanel() {
     <section className="pixel-panel flex flex-col items-center gap-3 p-6 text-center">
       <h2 className="text-[11px] font-bold text-accent">🔳 QR del evento</h2>
       <div className="flex h-40 w-40 items-center justify-center border-2 border-dashed border-primary">
-        <span className="px-4 text-center text-[9px] text-gray-500">
+        <span className="px-4 text-center text-[9px] text-tech">
           Hueco reservado para el QR publicable (contenido por definir)
         </span>
       </div>
-      <p className="text-[8px] text-gray-500">
+      <p className="text-[8px] text-tech">
         Se configura desde el panel de administración.
       </p>
     </section>
@@ -267,7 +267,7 @@ export function PublicResultsPage() {
         <header className="mb-6 flex flex-col gap-3 md:mb-8 md:flex-row md:items-end md:justify-between">
           <div>
             <h1 className="text-xl font-bold text-white md:text-3xl">Pantalla del evento</h1>
-            <p className="mt-2 text-[10px] text-gray-500 md:text-xs">
+            <p className="mt-2 text-[10px] text-tech md:text-xs">
               BilboStack 2027 · monstruos, rankings y actividad en directo
             </p>
           </div>
@@ -287,7 +287,7 @@ export function PublicResultsPage() {
           <section aria-label="Monstruos de los participantes" className="mb-6 md:mb-8">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-[12px] font-bold text-accent">👾 Monstruos de los participantes</h2>
-              <p className="text-[9px] text-gray-500">
+              <p className="text-[9px] text-tech">
                 {participants?.length ?? 0} participantes
               </p>
             </div>
