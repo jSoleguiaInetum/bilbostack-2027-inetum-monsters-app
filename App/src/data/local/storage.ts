@@ -13,6 +13,7 @@ export const STORAGE_KEYS = {
   inventory: 'bilbostack_inventory',
   missions: 'bilbostack_missions',
   featureFlags: 'bilbostack_feature_flags',
+  seenState: 'bilbostack_seen_state',
 } as const
 
 export function readJson<T>(key: string, fallback: T): T {

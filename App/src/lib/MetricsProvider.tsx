@@ -4,8 +4,11 @@ import type { AchievementContext, UnlockedAchievement } from './achievements'
 import type { Mission } from './missions'
 import { AchievementToast } from '../components/AchievementToast'
 import { MissionToast } from '../components/MissionToast'
+import { ContactNoticeToast, type ContactNotice } from '../components/ContactNoticeToast'
 import { useAuth } from '../auth/AuthProvider'
 import { useRepositories } from '../data/DataProvider'
+import { DATA_MODE } from '../data/config'
+import { getSeenAt, setSeenAt } from '../data/local/seen-state'
 import { useFeatureFlags } from './FeatureFlagsProvider'
 import { generateMonster } from '../monster/generator'
 import type { Archetype } from '../monster/types'
@@ -19,6 +22,7 @@ interface MetricsContextValue {
 const MetricsContext = createContext<MetricsContextValue | null>(null)
 
 const MAX_ACHIEVEMENT_PASSES = 12
+const CONTACT_POLL_MS = 30_000
 
 export function MetricsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
@@ -36,10 +40,14 @@ export function MetricsProvider({ children }: { children: ReactNode }) {
   const [currentToast, setCurrentToast] = useState<UnlockedAchievement | null>(null)
   const [missionQueue, setMissionQueue] = useState<Mission[]>([])
   const [currentMission, setCurrentMission] = useState<Mission | null>(null)
+  const [noticeQueue, setNoticeQueue] = useState<ContactNotice[]>([])
+  const [currentNotice, setCurrentNotice] = useState<ContactNotice | null>(null)
 
   useEffect(() => {
     if (!user) {
       setMetrics(emptyMetrics())
+      setNoticeQueue([])
+      setCurrentNotice(null)
       return
     }
 
@@ -75,6 +83,13 @@ export function MetricsProvider({ children }: { children: ReactNode }) {
       setMissionQueue(q => q.slice(1))
     }
   }, [currentMission, missionQueue])
+
+  useEffect(() => {
+    if (!currentNotice && noticeQueue.length > 0) {
+      setCurrentNotice(noticeQueue[0])
+      setNoticeQueue(q => q.slice(1))
+    }
+  }, [currentNotice, noticeQueue])
 
   const handleAchievementCheck = useCallback(async (
     updatedMetrics: PlayerMetrics,
@@ -157,6 +172,55 @@ export function MetricsProvider({ children }: { children: ReactNode }) {
     return handleProgressCheck(updated)
   }, [user, metrics, metricsRepository, handleProgressCheck])
 
+  // Sondeo de contactos espejados (solo modo api y con la pestaña visible):
+  // avisa al receptor de que le han añadido y sincroniza la recompensa que el
+  // servidor ya le ha aplicado.
+  useEffect(() => {
+    if (!user || DATA_MODE !== 'api') return
+
+    let cancelled = false
+
+    const check = async () => {
+      if (document.visibilityState !== 'visible') return
+      try {
+        const list = await contactsRepository.list(user.id)
+        if (cancelled) return
+
+        const seen = getSeenAt(user.id)
+        if (seen === null) {
+          // Primera vez en este dispositivo: fijar base sin anunciar nada antiguo.
+          setSeenAt(user.id, new Date().toISOString())
+          return
+        }
+        const unseen = list
+          .filter(contact => contact.origin === 'mirror' && contact.connectedAt > seen)
+          .sort((a, b) => a.connectedAt.localeCompare(b.connectedAt))
+        if (unseen.length === 0) return
+
+        setSeenAt(user.id, unseen[unseen.length - 1].connectedAt)
+        setNoticeQueue(q => [
+          ...q,
+          ...unseen.map(contact => ({ userId: contact.userId, name: contact.name })),
+        ])
+        void refreshMetrics()
+      } catch {
+        /* red/BD no disponibles: reintentar en el siguiente tick */
+      }
+    }
+
+    void check()
+    const interval = window.setInterval(() => { void check() }, CONTACT_POLL_MS)
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void check()
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      cancelled = true
+      window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [user, contactsRepository, refreshMetrics])
+
   return (
     <MetricsContext value={{ metrics, addMetricsReward: addMetricsRewardCb, refreshMetrics }}>
       {children}
@@ -168,6 +232,12 @@ export function MetricsProvider({ children }: { children: ReactNode }) {
         mission={currentToast || toastQueue.length > 0 ? null : currentMission}
         onDismiss={() => setCurrentMission(null)}
       />
+      {currentNotice && (
+        <ContactNoticeToast
+          notice={currentNotice}
+          onDismiss={() => setCurrentNotice(null)}
+        />
+      )}
     </MetricsContext>
   )
 }
