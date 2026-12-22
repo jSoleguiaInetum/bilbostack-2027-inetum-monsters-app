@@ -21,6 +21,7 @@ import type {
 } from '../../lib/dashboard'
 import type { MonsterParams, Rarity } from '../../monster/types'
 import { resolveFeatureFlags, type FeatureFlagValues } from '../../lib/feature-flags'
+import { resolveAppSettings, type AppSettings } from '../../lib/settings'
 import type {
   Mission,
   MissionCheckResult,
@@ -301,6 +302,12 @@ export type FeatureFlagsDto = Record<string, boolean>
 
 export function toFeatureFlags(dto: FeatureFlagsDto | null | undefined): FeatureFlagValues {
   return resolveFeatureFlags(dto)
+}
+
+export type AppSettingsDto = { pageSize?: number }
+
+export function toAppSettings(dto: AppSettingsDto | null | undefined): AppSettings {
+  return resolveAppSettings(dto)
 }
 
 const MISSION_TYPES: MissionType[] = ['base', 'contextual', 'qr']

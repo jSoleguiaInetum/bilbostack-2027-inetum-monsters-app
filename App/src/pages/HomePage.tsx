@@ -12,9 +12,12 @@ import { MetricsDisplay } from '../components/MetricsDisplay'
 import { EvolutionProgress } from '../components/EvolutionProgress'
 import { RarityBadge } from '../monster/RarityBadge'
 import { ShareCardModal } from '../components/ShareCardModal'
+import { Pagination } from '../components/Pagination'
 import { QrIcon } from '../components/icons/QrIcon'
 import { generateMonster } from '../monster/generator'
 import { getEvolutionStage } from '../lib/evolution'
+import { DEFAULT_PAGE_SIZE } from '../lib/settings'
+import { paginate } from '../lib/pagination'
 import { ARCHETYPES } from '../lib/constants'
 import type { MonsterParams } from '../monster/types'
 import type { Contact } from '../lib/contacts'
@@ -50,19 +53,17 @@ function formatTime(value: string): string {
 }
 
 function buildHistory(history: MetricsEntry[]): HistoryRow[] {
-  const rows: HistoryRow[] = []
-  for (const entry of history) {
+  return [...history].reverse().map((entry) => {
     const meta = ACTION_META[entry.action] ?? { icon: '📌', label: entry.action }
-    rows.push({ icon: meta.icon, label: meta.label, time: formatTime(entry.timestamp) })
-  }
-  return rows.slice(-12).reverse()
+    return { icon: meta.icon, label: meta.label, time: formatTime(entry.timestamp) }
+  })
 }
 
 export function HomePage() {
   const { user, signOut } = useAuth()
   const { metrics } = useMetrics()
   const { isEnabled } = useFeatureFlags()
-  const { contacts: contactsRepository, inventory } = useRepositories()
+  const { contacts: contactsRepository, inventory, settings: settingsRepository } = useRepositories()
   const navigate = useNavigate()
 
   const [params, setParams] = useState<MonsterParams | null>(null)
@@ -70,7 +71,25 @@ export function HomePage() {
   const [objects, setObjects] = useState<{ owned: UserObject; definition: GameObject }[]>([])
   const [panel, setPanel] = useState<Panel>(null)
   const [shareOpen, setShareOpen] = useState(false)
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
+  const [historyPage, setHistoryPage] = useState(1)
   const panelRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    let active = true
+    settingsRepository.get()
+      .then((next) => {
+        if (active) setPageSize(next.pageSize)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [settingsRepository])
+
+  useEffect(() => {
+    setHistoryPage(1)
+  }, [pageSize])
 
   useEffect(() => {
     if (!user) return
@@ -125,6 +144,7 @@ export function HomePage() {
   const evolution = getEvolutionStage(metrics)
   const evoLabel = `Evo ${evolution}/3`
   const historyRows = buildHistory(metrics.history)
+  const historySlice = paginate(historyRows, historyPage, pageSize)
 
   const cards: Array<{ key: Exclude<Panel, null>; icon: string; label: string; value: string; valueClass: string }> = [
     { key: 'evolution', icon: '🧬', label: 'Evolución', value: evoLabel, valueClass: 'text-accent' },
@@ -137,7 +157,7 @@ export function HomePage() {
         valueClass: 'text-accent',
       }]
       : []),
-    { key: 'history', icon: '📜', label: 'Historial', value: `${historyRows.length} eventos`, valueClass: 'text-accent' },
+    { key: 'history', icon: '📜', label: 'Historial', value: `${metrics.history.length} eventos`, valueClass: 'text-accent' },
     { key: 'contacts', icon: '🤝', label: 'Contactos', value: `${contacts.length}`, valueClass: 'text-accent' },
   ]
 
@@ -287,15 +307,26 @@ export function HomePage() {
           <section ref={panelRef} id="panel-history" className="w-full max-w-sm pixel-panel p-4">
             <h2 className="text-[10px] font-bold text-white mb-3">Historial</h2>
             {historyRows.length > 0 ? (
-              <ol className="flex flex-col gap-2">
-                {historyRows.map((row, index) => (
-                  <li key={index} className="flex items-center gap-2">
-                    <span className="text-[8px] text-tech shrink-0">{row.time}</span>
-                    <span className="flex-1 text-[9px] text-white truncate">{row.label}</span>
-                    <span className="text-base leading-none shrink-0">{row.icon}</span>
-                  </li>
-                ))}
-              </ol>
+              <>
+                <ol className="flex flex-col gap-2">
+                  {historySlice.items.map((row, index) => (
+                    <li
+                      key={`${historySlice.startIndex + index}-${row.time}-${row.label}`}
+                      className="flex items-center gap-2"
+                    >
+                      <span className="text-[8px] text-tech shrink-0">{row.time}</span>
+                      <span className="flex-1 text-[9px] text-white truncate">{row.label}</span>
+                      <span className="text-base leading-none shrink-0">{row.icon}</span>
+                    </li>
+                  ))}
+                </ol>
+                <Pagination
+                  page={historySlice.page}
+                  totalPages={historySlice.totalPages}
+                  onPageChange={setHistoryPage}
+                  label="Paginación del historial"
+                />
+              </>
             ) : (
               <p className="text-tech text-[9px]">Sin actividad todavía.</p>
             )}

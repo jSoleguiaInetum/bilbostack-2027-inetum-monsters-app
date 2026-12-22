@@ -64,6 +64,7 @@ Deno.test({
       })
       assertEquals(createdB.status, 201)
       userIdB = (await json<{ id: string }>(createdB)).id
+      const cookieB = sessionCookie(createdB)
 
       // Garantiza permisos de admin aunque la BD tenga usuarios reales.
       await sql`UPDATE users SET role = 'admin' WHERE id = ${userA.id}`
@@ -192,6 +193,40 @@ Deno.test({
       }, cookieA)
       assertEquals(updatedFlags.status, 200)
       assertEquals((await json<Record<string, boolean>>(updatedFlags)).inventory, true)
+
+      const settings = await request('/settings')
+      assertEquals(settings.status, 200)
+      const initialSettings = await json<{ pageSize: number }>(settings)
+      assert(Number.isInteger(initialSettings.pageSize) && initialSettings.pageSize >= 1)
+
+      const forbiddenSettings = await request('/settings', {
+        method: 'PATCH',
+        body: JSON.stringify({ pageSize: 15 }),
+      }, cookieB)
+      assertEquals(forbiddenSettings.status, 401)
+
+      const updatedSettings = await request('/settings', {
+        method: 'PATCH',
+        body: JSON.stringify({ pageSize: 15 }),
+      }, cookieA)
+      assertEquals(updatedSettings.status, 200)
+      assertEquals((await json<{ pageSize: number }>(updatedSettings)).pageSize, 15)
+
+      const invalidSettings = await request('/settings', {
+        method: 'PATCH',
+        body: JSON.stringify({ pageSize: 0 }),
+      }, cookieA)
+      assertEquals(invalidSettings.status, 400)
+
+      const restoredSettings = await request('/settings', {
+        method: 'PATCH',
+        body: JSON.stringify({ pageSize: initialSettings.pageSize }),
+      }, cookieA)
+      assertEquals(restoredSettings.status, 200)
+      assertEquals(
+        (await json<{ pageSize: number }>(restoredSettings)).pageSize,
+        initialSettings.pageSize,
+      )
 
       const definitions = await request('/achievements/definitions')
       assertEquals(definitions.status, 200)

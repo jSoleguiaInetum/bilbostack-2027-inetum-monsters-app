@@ -1,6 +1,12 @@
-﻿import { useState } from 'react'
+﻿import { useEffect, useState, type FormEvent } from 'react'
+import { useRepositories } from '../data/DataProvider'
 import { useFeatureFlags } from '../lib/FeatureFlagsProvider'
 import { FEATURE_FLAG_DEFINITIONS } from '../lib/feature-flags'
+import {
+  DEFAULT_PAGE_SIZE,
+  MAX_PAGE_SIZE,
+  MIN_PAGE_SIZE,
+} from '../lib/settings'
 import type { FeatureFlagKey } from '../lib/feature-flags'
 
 /**
@@ -16,8 +22,58 @@ export function AdminFlagsPage() {
     setFlag,
   } = useFeatureFlags()
 
+  const { settings: settingsRepository } = useRepositories()
+
   const [updatingFlag, setUpdatingFlag] = useState<FeatureFlagKey | null>(null)
   const [flagUpdateError, setFlagUpdateError] = useState<string | null>(null)
+  const [pageSizeInput, setPageSizeInput] = useState(String(DEFAULT_PAGE_SIZE))
+  const [settingsLoading, setSettingsLoading] = useState(true)
+  const [savingSettings, setSavingSettings] = useState(false)
+  const [settingsError, setSettingsError] = useState<string | null>(null)
+  const [settingsSaved, setSettingsSaved] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    settingsRepository.get()
+      .then((next) => {
+        if (!active) return
+        setPageSizeInput(String(next.pageSize))
+        setSettingsLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setSettingsError('No se pudo cargar el ajuste. Se usa el valor por defecto.')
+        setSettingsLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [settingsRepository])
+
+  async function savePageSize(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSettingsSaved(false)
+
+    const parsed = Number(pageSizeInput)
+    if (!Number.isInteger(parsed) || parsed < MIN_PAGE_SIZE || parsed > MAX_PAGE_SIZE) {
+      setSettingsError(
+        `Introduce un número entero entre ${MIN_PAGE_SIZE} y ${MAX_PAGE_SIZE}.`,
+      )
+      return
+    }
+
+    setSavingSettings(true)
+    setSettingsError(null)
+    try {
+      const next = await settingsRepository.update({ pageSize: parsed })
+      setPageSizeInput(String(next.pageSize))
+      setSettingsSaved(true)
+    } catch {
+      setSettingsError('No se pudo guardar el ajuste. Inténtalo de nuevo.')
+    } finally {
+      setSavingSettings(false)
+    }
+  }
 
   async function toggleFlag(key: FeatureFlagKey, enabled: boolean) {
     setUpdatingFlag(key)
@@ -99,6 +155,70 @@ export function AdminFlagsPage() {
         Un flag deshabilitado oculta la funcionalidad al usuario y bloquea el acceso directo por
         URL. El cambio se aplica al instante.
       </p>
+
+      <section
+        aria-label="Ajustes generales"
+        className="mt-6 rounded-lg border border-primary bg-surface"
+      >
+        <header className="border-b border-primary px-4 py-3">
+          <h2 className="text-[11px] font-bold text-accent">⚙️ Ajustes generales</h2>
+          <p className="mt-1 text-[9px] text-tech">
+            Configuración global de la aplicación para todos los participantes.
+          </p>
+        </header>
+
+        <form
+          noValidate
+          onSubmit={(event) => void savePageSize(event)}
+          className="flex flex-col gap-3 px-4 py-4 md:flex-row md:items-end"
+        >
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <label htmlFor="page-size-input" className="text-[10px] font-bold text-white">
+              Elementos por página
+            </label>
+            <p id="page-size-help" className="text-[9px] text-tech">
+              Paginado de Historial y Contactos (entre {MIN_PAGE_SIZE} y {MAX_PAGE_SIZE}; por defecto {DEFAULT_PAGE_SIZE}).
+            </p>
+            <input
+              id="page-size-input"
+              type="number"
+              inputMode="numeric"
+              min={MIN_PAGE_SIZE}
+              max={MAX_PAGE_SIZE}
+              step={1}
+              aria-describedby="page-size-help"
+              value={pageSizeInput}
+              onChange={(event) => {
+                setPageSizeInput(event.target.value)
+                setSettingsSaved(false)
+              }}
+              disabled={settingsLoading || savingSettings}
+              className="snes-input w-28"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={settingsLoading || savingSettings}
+            className={[
+              'snes-button has-nature-color text-[9px]',
+              settingsLoading || savingSettings ? 'opacity-50' : '',
+            ].join(' ')}
+          >
+            {savingSettings ? 'Guardando...' : 'Guardar ajuste'}
+          </button>
+        </form>
+
+        {settingsError && (
+          <p role="alert" className="border-t border-primary px-4 py-2 text-[9px] text-secondary">
+            {settingsError}
+          </p>
+        )}
+        {settingsSaved && !settingsError && (
+          <p role="status" className="border-t border-primary px-4 py-2 text-[9px] text-secondary">
+            Ajuste guardado.
+          </p>
+        )}
+      </section>
     </>
   )
 }

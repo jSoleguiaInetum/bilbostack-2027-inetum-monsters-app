@@ -95,6 +95,10 @@ describe.skipIf(apiUrl === undefined)('api repositories contra servidor real', (
     expect(flags.inventory).toBe(false)
     expect(flags.missions).toBe(false)
 
+    const settings = await repositories.settings.get()
+    expect(Number.isInteger(settings.pageSize)).toBe(true)
+    expect(settings.pageSize).toBeGreaterThanOrEqual(1)
+
     const achievements = await repositories.achievements.listDefinitions()
     expect(achievements.length).toBeGreaterThanOrEqual(11)
     expect(achievements.every(achievement => achievement.id !== '' && achievement.name !== '')).toBe(true)

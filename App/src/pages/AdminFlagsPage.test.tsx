@@ -5,8 +5,12 @@ import { AdminFlagsPage } from './AdminFlagsPage'
 
 const mocks = vi.hoisted(() => {
   const setFlag = vi.fn()
+  const getSettings = vi.fn()
+  const updateSettings = vi.fn()
   return {
     setFlag,
+    getSettings,
+    updateSettings,
     featureFlags: {
       flags: { inventory: false, missions: false },
       isEnabled: () => false,
@@ -15,11 +19,18 @@ const mocks = vi.hoisted(() => {
       refresh: () => undefined,
       setFlag,
     },
+    repositories: {
+      settings: { get: getSettings, update: updateSettings },
+    },
   }
 })
 
 vi.mock('../lib/FeatureFlagsProvider', () => ({
   useFeatureFlags: () => mocks.featureFlags,
+}))
+
+vi.mock('../data/DataProvider', () => ({
+  useRepositories: () => mocks.repositories,
 }))
 
 function renderPage() {
@@ -33,6 +44,8 @@ function renderPage() {
 describe('AdminFlagsPage', () => {
   beforeEach(() => {
     mocks.setFlag.mockReset().mockResolvedValue(undefined)
+    mocks.getSettings.mockReset().mockResolvedValue({ pageSize: 20 })
+    mocks.updateSettings.mockReset().mockImplementation(async (patch: { pageSize: number }) => patch)
   })
 
   afterEach(() => {
@@ -58,5 +71,37 @@ describe('AdminFlagsPage', () => {
     await waitFor(() => {
       expect(mocks.setFlag).toHaveBeenCalledWith('inventory', true)
     })
+  })
+
+  it('muestra y guarda los elementos por página', async () => {
+    renderPage()
+
+    const input = screen.getByLabelText('Elementos por página') as HTMLInputElement
+    await waitFor(() => {
+      expect(input.value).toBe('20')
+    })
+
+    fireEvent.change(input, { target: { value: '12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar ajuste' }))
+
+    await waitFor(() => {
+      expect(mocks.updateSettings).toHaveBeenCalledWith({ pageSize: 12 })
+    })
+    expect(await screen.findByText('Ajuste guardado.')).toBeTruthy()
+  })
+
+  it('rechaza valores fuera de rango sin llamar al repositorio', async () => {
+    renderPage()
+
+    const input = screen.getByLabelText('Elementos por página')
+    await waitFor(() => {
+      expect((input as HTMLInputElement).value).toBe('20')
+    })
+
+    fireEvent.change(input, { target: { value: '0' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar ajuste' }))
+
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(mocks.updateSettings).not.toHaveBeenCalled()
   })
 })

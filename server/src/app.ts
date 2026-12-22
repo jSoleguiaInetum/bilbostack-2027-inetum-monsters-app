@@ -17,6 +17,7 @@ import { metricsRoutes } from './routes/metrics.ts'
 import { objectRoutes } from './routes/objects.ts'
 import { qrRoutes } from './routes/qr.ts'
 import { rankingsRoutes } from './routes/rankings.ts'
+import { settingsRoutes } from './routes/settings.ts'
 import { shareRoutes } from './routes/share.ts'
 import { talksRoutes } from './routes/talks.ts'
 import { userAchievementsRoutes } from './routes/user-achievements.ts'
@@ -58,6 +59,7 @@ export function createApp(): Hono {
   app.route('/rankings', rankingsRoutes)
   app.route('/dashboard', dashboardRoutes)
   app.route('/feature-flags', featureFlagsRoutes)
+  app.route('/settings', settingsRoutes)
   app.route('/admin', adminQrRoutes)
   app.route('/qr', qrRoutes)
   app.route('/share', shareRoutes)

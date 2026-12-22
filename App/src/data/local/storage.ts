@@ -13,6 +13,7 @@ export const STORAGE_KEYS = {
   inventory: 'bilbostack_inventory',
   missions: 'bilbostack_missions',
   featureFlags: 'bilbostack_feature_flags',
+  settings: 'bilbostack_app_settings',
   seenState: 'bilbostack_seen_state',
 } as const
 

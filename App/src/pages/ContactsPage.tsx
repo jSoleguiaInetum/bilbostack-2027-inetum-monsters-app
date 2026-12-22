@@ -4,7 +4,10 @@ import { useAuth } from '../auth/AuthProvider'
 import { useRepositories } from '../data/DataProvider'
 import { generateMonster } from '../monster/generator'
 import { MonsterCard } from '../monster/MonsterCard'
+import { Pagination } from '../components/Pagination'
 import { ARCHETYPES } from '../lib/constants'
+import { DEFAULT_PAGE_SIZE } from '../lib/settings'
+import { paginate } from '../lib/pagination'
 import type { Contact } from '../lib/contacts'
 import type { MonsterParams } from '../monster/types'
 
@@ -14,10 +17,28 @@ interface ContactWithMonster extends Contact {
 
 export function ContactsPage() {
   const { user } = useAuth()
-  const { contacts: contactsRepository } = useRepositories()
+  const { contacts: contactsRepository, settings: settingsRepository } = useRepositories()
   const navigate = useNavigate()
   const [contacts, setContacts] = useState<ContactWithMonster[]>([])
   const [loading, setLoading] = useState(true)
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
+  const [page, setPage] = useState(1)
+
+  useEffect(() => {
+    let active = true
+    settingsRepository.get()
+      .then((next) => {
+        if (active) setPageSize(next.pageSize)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [settingsRepository])
+
+  useEffect(() => {
+    setPage(1)
+  }, [pageSize])
 
   useEffect(() => {
     if (!user) return
@@ -49,6 +70,8 @@ export function ContactsPage() {
   }, [user, contactsRepository])
 
   if (!user) return null
+
+  const contactSlice = paginate(contacts, page, pageSize)
 
   const originIcon = (origin: string) => {
     switch (origin) {
@@ -85,39 +108,47 @@ export function ContactsPage() {
             </button>
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
-            {contacts.map(contact => {
-              const archInfo = ARCHETYPES.find(a => a.key === contact.archetype)
-              return (
-                <button
-                  key={contact.userId}
-                  onClick={() => navigate(`/user/${contact.userId}`)}
-                  className="snes-blockquote p-3 flex items-center gap-3 cursor-pointer transition-all hover:border-secondary"
-                >
-                  <div className="w-12 h-12 flex-shrink-0">
-                    {contact.params && (
-                      <MonsterCard
-                        params={contact.params}
-                        archetype={contact.archetype}
-                        evolution={0}
-                        size={48}
-                      />
-                    )}
-                  </div>
-                  <div className="flex-1 text-left min-w-0">
-                    <p className="text-white text-sm font-bold truncate">{contact.name}</p>
-                    <p className="text-tech text-[10px]">{archInfo?.icon} {archInfo?.name}</p>
-                  </div>
-                  <div className="flex flex-col items-end gap-1">
-                    <span className="text-lg">{originIcon(contact.origin ?? 'contact')}</span>
-                    <span className="text-tech text-[9px]">
-                      {new Date(contact.connectedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
-                    </span>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
+          <>
+            <div className="flex flex-col gap-3">
+              {contactSlice.items.map(contact => {
+                const archInfo = ARCHETYPES.find(a => a.key === contact.archetype)
+                return (
+                  <button
+                    key={contact.userId}
+                    onClick={() => navigate(`/user/${contact.userId}`)}
+                    className="snes-blockquote p-3 flex items-center gap-3 cursor-pointer transition-all hover:border-secondary"
+                  >
+                    <div className="w-12 h-12 flex-shrink-0">
+                      {contact.params && (
+                        <MonsterCard
+                          params={contact.params}
+                          archetype={contact.archetype}
+                          evolution={0}
+                          size={48}
+                        />
+                      )}
+                    </div>
+                    <div className="flex-1 text-left min-w-0">
+                      <p className="text-white text-sm font-bold truncate">{contact.name}</p>
+                      <p className="text-tech text-[10px]">{archInfo?.icon} {archInfo?.name}</p>
+                    </div>
+                    <div className="flex flex-col items-end gap-1">
+                      <span className="text-lg">{originIcon(contact.origin ?? 'contact')}</span>
+                      <span className="text-tech text-[9px]">
+                        {new Date(contact.connectedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+                      </span>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+            <Pagination
+              page={contactSlice.page}
+              totalPages={contactSlice.totalPages}
+              onPageChange={setPage}
+              label="Paginación de contactos"
+            />
+          </>
         )}
       </main>
     </div>

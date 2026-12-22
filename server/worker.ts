@@ -21,6 +21,7 @@ const API_PREFIXES = [
   '/rankings',
   '/dashboard',
   '/feature-flags',
+  '/settings',
   '/objects',
   '/achievements',
   '/health',

@@ -12,6 +12,7 @@ import { localMissionsRepository } from './missions-repository'
 import { localQrRepository } from './qr-repository'
 import { localRankingsRepository } from './rankings-repository'
 import { localRehearsalRepository } from './rehearsal-repository'
+import { localSettingsRepository } from './settings-repository'
 import { localTalksRepository } from './talks-repository'
 import { localUserRepository } from './user-repository'
 
@@ -29,6 +30,7 @@ export const localRepositories: Repositories = {
   inventory: localInventoryRepository,
   missions: localMissionsRepository,
   featureFlags: localFeatureFlagsRepository,
+  settings: localSettingsRepository,
   qrs: localQrRepository,
   rehearsal: localRehearsalRepository,
 }

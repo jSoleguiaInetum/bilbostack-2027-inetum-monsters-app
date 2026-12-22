@@ -591,6 +591,28 @@ describe('api domain repositories', () => {
     expect(JSON.parse(init.body as string)).toEqual({ enabled: false })
   })
 
+  it('maps app settings and falls back to 20 when missing', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ pageSize: 12 }))
+
+    expect(await repositories.settings.get()).toEqual({ pageSize: 12 })
+    expect((fetchMock.mock.calls[0] as [string])[0]).toBe('https://api.test/settings')
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({}))
+    expect(await repositories.settings.get()).toEqual({ pageSize: 20 })
+  })
+
+  it('updates app settings with PATCH', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ pageSize: 15 }))
+
+    const settings = await repositories.settings.update({ pageSize: 15 })
+
+    expect(settings).toEqual({ pageSize: 15 })
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('https://api.test/settings')
+    expect(init).toMatchObject({ method: 'PATCH', credentials: 'include' })
+    expect(JSON.parse(init.body as string)).toEqual({ pageSize: 15 })
+  })
+
   it('maps network failures to a normalized DataError', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('boom'))
 

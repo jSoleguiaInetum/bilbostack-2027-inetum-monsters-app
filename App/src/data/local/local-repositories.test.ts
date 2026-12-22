@@ -11,6 +11,7 @@ import { localMetricsRepository } from './metrics-repository'
 import { localMissionsRepository } from './missions-repository'
 import { localQrRepository } from './qr-repository'
 import { localRankingsRepository } from './rankings-repository'
+import { localSettingsRepository } from './settings-repository'
 import { localTalksRepository } from './talks-repository'
 import { localUserRepository } from './user-repository'
 import type { AchievementContext } from '../types'
@@ -911,5 +912,21 @@ describe('admin qr repository', () => {
 
     await expect(localQrRepository.resolve('basura'))
       .rejects.toMatchObject({ code: 'VALIDATION' })
+  })
+})
+
+describe('local settings repository', () => {
+  it('devuelve 20 elementos por página por defecto', async () => {
+    expect(await localSettingsRepository.get()).toEqual({ pageSize: 20 })
+  })
+
+  it('persiste el paginado configurado y limita valores extremos', async () => {
+    const updated = await localSettingsRepository.update({ pageSize: 35 })
+    expect(updated).toEqual({ pageSize: 35 })
+    expect(await localSettingsRepository.get()).toEqual({ pageSize: 35 })
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.settings) as string)).toEqual({ pageSize: 35 })
+
+    expect(await localSettingsRepository.update({ pageSize: 0 })).toEqual({ pageSize: 1 })
+    expect(await localSettingsRepository.update({ pageSize: 999 })).toEqual({ pageSize: 100 })
   })
 })

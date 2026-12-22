@@ -8,11 +8,13 @@ const mocks = vi.hoisted(() => {
   const listContacts = vi.fn()
   const listDefinitions = vi.fn()
   const listOwned = vi.fn()
+  const getSettings = vi.fn()
 
   return {
     listContacts,
     listDefinitions,
     listOwned,
+    getSettings,
     user: {
       id: 'user-1',
       email: 'test@example.com',
@@ -26,6 +28,7 @@ const mocks = vi.hoisted(() => {
     repositories: {
       contacts: { list: listContacts },
       inventory: { listDefinitions, listOwned },
+      settings: { get: getSettings },
     },
   }
 })
@@ -59,11 +62,13 @@ describe('HomePage', () => {
     mocks.listContacts.mockReset()
     mocks.listDefinitions.mockReset()
     mocks.listOwned.mockReset()
+    mocks.getSettings.mockReset()
     mocks.flags = { isEnabled: () => false }
     mocks.metrics = { expertise: 25, auraTech: 10, history: [] }
     mocks.listContacts.mockResolvedValue([])
     mocks.listDefinitions.mockResolvedValue([])
     mocks.listOwned.mockResolvedValue([])
+    mocks.getSettings.mockResolvedValue({ pageSize: 20 })
   })
 
   afterEach(() => {
@@ -144,5 +149,30 @@ describe('HomePage', () => {
     const link = await screen.findByRole('link', { name: 'Grace' })
 
     expect(link.getAttribute('href')).toBe('/user/user-2')
+  })
+
+  it('pagina el historial de 20 en 20 elementos', async () => {
+    mocks.metrics = {
+      expertise: 25,
+      auraTech: 10,
+      history: Array.from({ length: 25 }, (_, index) => ({
+        action: 'contact_add',
+        expertise: 0,
+        auraTech: 2,
+        timestamp: `2026-01-01T10:${String(index).padStart(2, '0')}:00.000Z`,
+      })),
+    }
+
+    renderHome()
+    fireEvent.click(screen.getByRole('button', { name: /Historial/ }))
+
+    const panel = document.getElementById('panel-history') as HTMLElement
+    expect(screen.getByText('25 eventos')).toBeTruthy()
+    expect(panel.querySelectorAll('ol li')).toHaveLength(20)
+
+    fireEvent.click(within(panel).getByRole('button', { name: 'Página siguiente' }))
+
+    expect(panel.querySelectorAll('ol li')).toHaveLength(5)
+    expect(within(panel).getByText('Página 2 de 2')).toBeTruthy()
   })
 })

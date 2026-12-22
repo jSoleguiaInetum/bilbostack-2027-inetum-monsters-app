@@ -575,6 +575,56 @@ test.describe('U2 — Participante con otro arquetipo', () => {
     expect(errors.errors).toEqual([])
   })
 
+  test('U2 #3b: Historial y Contactos se paginan de 20 en 20 elementos', async ({ page }) => {
+    const contacts = Array.from({ length: 25 }, (_, index) => ({
+      userId: `e2e-extra-${String(index).padStart(3, '0')}`,
+      name: `Contacto ${index + 1}`,
+      email: `contacto-${index + 1}@bilbostack.test`,
+      archetype: 'developer',
+      connectedAt: `2027-01-01T10:${String(index).padStart(2, '0')}:00.000Z`,
+      origin: 'contact',
+    }))
+    const history = Array.from({ length: 25 }, (_, index) => ({
+      action: 'contact_add',
+      expertise: 0,
+      auraTech: 2,
+      timestamp: `2027-01-01T10:${String(index).padStart(2, '0')}:00.000Z`,
+    }))
+
+    await seedOnce(page, {
+      mutate: (seed) => {
+        seed['bilbostack_contacts_e2e-user-000'] = JSON.stringify(contacts)
+        seed['bilbostack_metrics_e2e-user-000'] = JSON.stringify({
+          expertise: 34,
+          auraTech: 27,
+          history,
+        })
+      },
+    })
+    const errors = collectErrors(page)
+
+    await page.goto('/contacts')
+    await expect(page.getByRole('heading', { name: 'Contactos', exact: true })).toBeVisible()
+    await expect(page.locator('main button.snes-blockquote')).toHaveCount(20)
+    await expect(page.getByText('Página 1 de 2')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Página siguiente' }).click()
+    await expect(page.locator('main button.snes-blockquote')).toHaveCount(5)
+    await expect(page.getByText('Página 2 de 2')).toBeVisible()
+
+    await page.goto('/')
+    await page.getByRole('button', { name: /Historial/ }).click()
+    const historyPanel = page.locator('#panel-history')
+    await expect(historyPanel).toBeVisible()
+    await expect(historyPanel.locator('ol li')).toHaveCount(20)
+    await historyPanel.getByRole('button', { name: 'Página siguiente' }).click()
+    await expect(historyPanel.locator('ol li')).toHaveCount(5)
+    await expect(historyPanel.getByText('Página 2 de 2')).toBeVisible()
+
+    expect(errors.pageErrors).toEqual([])
+    expect(errors.errors).toEqual([])
+  })
+
   test('U2 #4: ambos usuarios aparecen en las 4 categorías de /rankings', async ({ page }) => {
     await seedOnce(page)
     await page.goto('/rankings')

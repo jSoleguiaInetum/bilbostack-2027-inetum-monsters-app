@@ -224,6 +224,39 @@ test.describe('U5 — Admin', () => {
     expect(errors.errors).toEqual([])
   })
 
+  test('U5 #4b: el paginado configurable desde admin se aplica a Contactos', async ({ page }) => {
+    const contacts = Array.from({ length: 12 }, (_, index) => ({
+      userId: `e2e-extra-${String(index).padStart(3, '0')}`,
+      name: `Contacto ${index + 1}`,
+      email: `contacto-${index + 1}@bilbostack.test`,
+      archetype: 'developer',
+      connectedAt: `2027-01-01T10:${String(index).padStart(2, '0')}:00.000Z`,
+      origin: 'contact',
+    }))
+    await seedOnce(page, {
+      mutate: (seed) => {
+        seed['bilbostack_contacts_e2e-user-000'] = JSON.stringify(contacts)
+      },
+    })
+    const errors = collectErrors(page)
+
+    await page.goto('/admin/flags')
+    await expect(page.getByRole('heading', { name: '🚩 Feature flags' })).toBeVisible()
+    const input = page.getByLabel('Elementos por página')
+    await expect(input).toHaveValue('20')
+    await input.fill('5')
+    await page.getByRole('button', { name: 'Guardar ajuste' }).click()
+    await expect(page.getByText('Ajuste guardado.')).toBeVisible()
+
+    await page.goto('/contacts')
+    await expect(page.getByRole('heading', { name: 'Contactos', exact: true })).toBeVisible()
+    await expect(page.locator('main button.snes-blockquote')).toHaveCount(5)
+    await expect(page.getByText('Página 1 de 3')).toBeVisible()
+
+    expect(errors.pageErrors).toEqual([])
+    expect(errors.errors).toEqual([])
+  })
+
   test('U5 #5: los flags apagados ocultan la función al participante y bloquean la URL', async ({ page }) => {
     await seedOnce(page)
     const errors = collectErrors(page)

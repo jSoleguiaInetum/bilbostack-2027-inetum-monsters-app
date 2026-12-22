@@ -13,6 +13,7 @@ import { createApiMissionsRepository } from './missions-repository'
 import { createApiQrRepository } from './qr-repository'
 import { createApiRankingsRepository } from './rankings-repository'
 import { apiRehearsalRepository } from './rehearsal-repository'
+import { createApiSettingsRepository } from './settings-repository'
 import { createApiTalksRepository } from './talks-repository'
 import { createApiUserRepository } from './user-repository'
 
@@ -31,6 +32,7 @@ export function createApiRepositories(client: HttpClient = httpClient): Reposito
     inventory: createApiInventoryRepository(client),
     missions: createApiMissionsRepository(client),
     featureFlags: createApiFeatureFlagsRepository(client),
+    settings: createApiSettingsRepository(client),
     qrs: createApiQrRepository(client),
     rehearsal: apiRehearsalRepository,
   }
