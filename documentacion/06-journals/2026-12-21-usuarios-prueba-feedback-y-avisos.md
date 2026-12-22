@@ -109,8 +109,20 @@ Todo convertido en tareas `[ ]` en `TODO.md` → «Feedback de pruebas (2026-12-
 - **Tests:** `pw-battle.spec.ts` añade aserciones de clases/marcas por ronda, comprueba que el aviso no aparece contra un contacto ya existente (Alan UX lo es en el seed de Ada) y un test nuevo B1 para el fallo (rojo + verde simultáneos).
 - **Verificación:** `npm run lint`, `tsc` app/e2e, `npm test` (204 passed, 14 skipped) y `pw-battle` iphone-14 (6/6).
 
+## Lote C (Ficha y registro) — implementado (2026-12-22)
+
+- **Archivos:** `App/src/pages/UserCardPage.tsx`, `App/src/pages/RegisterPage.tsx`, `App/src/pages/RehearsalPage.tsx`, `App/src/components/ArchetypeSelector.tsx`, `App/src/components/AchievementToast.tsx`, `App/src/components/MissionToast.tsx`, specs `App/e2e/pw-participant.spec.ts` y `App/e2e/journey.spec.ts`, `TODO.md`, este journal y el plan.
+- **Cambios:**
+  - Botones «Combatir» / «Añadir contacto» a `text-[11px]`, `gap-3` entre icono y texto y `min-h-11` (≈44 px táctiles).
+  - `UserCardPage` consulta `battles.hasFought`: si ya es contacto no se muestra «Añadir/Añadido»; «Combatir» se oculta solo cuando ya se combatió (un contacto recién espejado debe poder combatir). En ese caso aparece «✅ Ya es tu contacto · ⚔️ Ya combatiste».
+  - «Confirmar arquetipo» a `text-[11px]` y selector de arquetipos con `gap-3`.
+  - **Hallazgo colateral:** los toasts de logro/misión seguían en el DOM con `opacity-0` y capturaban toques (el journey no podía pulsar los tabs de rankings). Añadido `pointer-events-none` a ambos toasts.
+  - **Segundo hallazgo:** los 5 botones de puntuación de `/rehearsal` desbordaban a 375 px (441 px) por el ancho mínimo de `.snes-button`; sustituido `w-full` por `flex-1 min-w-0 px-1`.
+- **Tests:** specs actualizados para el nuevo estado de la ficha (sin «Añadido»; «Combatir» visible tras añadir; sin botones si ya es contacto y ya combatió).
+- **Verificación:** `npm run lint`, `tsc` app/e2e, `npm test` (204 passed, 14 skipped), suite PW completa iphone-14 (86/86) y `npm run e2e:journey` (1/1).
+
 ## Pendiente / próximo foco
 
-- Implementar los lotes C–F restantes de `documentacion/04-plan-y-riesgos/plan-feedback-2026-12-21.md` (ficha/registro, a11y/OAuth, espejo de contactos en servidor y sondeo/avisos).
+- Implementar los lotes D–F restantes de `documentacion/04-plan-y-riesgos/plan-feedback-2026-12-21.md` (a11y/OAuth, espejo de contactos en servidor y sondeo/avisos).
 - Mantener `TODO.md` como fuente operativa; el detalle de las decisiones de avisos queda aquí y en las tareas de `TODO.md`.
 - El lote A no tocó el servidor; en esta sesión solo se modificó código de la app (Home y componentes asociados) y documentación.
