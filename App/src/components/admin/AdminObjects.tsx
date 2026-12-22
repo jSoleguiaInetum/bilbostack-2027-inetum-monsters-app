@@ -168,7 +168,7 @@ export function AdminObjects() {
             {definitions.length} definiciones · {definitions.filter(item => item.isActive).length} activos
           </p>
         </div>
-        <button type="button" onClick={openCreate} className="snes-button has-nature-color text-[8px]">
+        <button type="button" onClick={openCreate} className="snes-button has-nature-color text-[9px]">
           Nuevo objeto
         </button>
       </header>
@@ -272,10 +272,10 @@ export function AdminObjects() {
             </label>
           </div>
           <div className="flex gap-2 md:col-span-2">
-            <button type="submit" disabled={saving} className="snes-button has-nature-color text-[8px]">
+            <button type="submit" disabled={saving} className="snes-button has-nature-color text-[9px]">
               {saving ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Crear objeto'}
             </button>
-            <button type="button" onClick={closeForm} className="snes-button has-phantom-color text-[8px]">
+            <button type="button" onClick={closeForm} className="snes-button has-phantom-color text-[9px]">
               Cancelar
             </button>
           </div>
@@ -316,13 +316,13 @@ export function AdminObjects() {
                 {definition.isActive ? 'Activo' : 'Inactivo'}
               </span>
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => openEdit(definition)} className="snes-button text-[8px]">
+                <button type="button" onClick={() => openEdit(definition)} className="snes-button text-[9px]">
                   Editar
                 </button>
-                <button type="button" onClick={() => void toggleActive(definition)} className="snes-button text-[8px]">
+                <button type="button" onClick={() => void toggleActive(definition)} className="snes-button text-[9px]">
                   {definition.isActive ? 'Desactivar' : 'Activar'}
                 </button>
-                <button type="button" onClick={() => void remove(definition)} className="snes-button has-rose-color text-[8px]">
+                <button type="button" onClick={() => void remove(definition)} className="snes-button has-rose-color text-[9px]">
                   Eliminar
                 </button>
               </div>

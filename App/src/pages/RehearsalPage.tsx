@@ -220,7 +220,7 @@ export function RehearsalPage() {
                 <button
                   key={suggestion}
                   onClick={() => setDevice(suggestion)}
-                  className="snes-button text-[8px] px-2 py-1"
+                  className="snes-button text-[9px] px-2 py-1"
                 >
                   {suggestion}
                 </button>
@@ -259,7 +259,7 @@ export function RehearsalPage() {
               <p className="text-white text-[9px] font-bold">
                 Feedback guardado ({feedbackList.length})
               </p>
-              <button onClick={copySummary} className="snes-button text-[8px] px-2 py-1">
+              <button onClick={copySummary} className="snes-button text-[9px] px-2 py-1">
                 Copiar resumen
               </button>
             </div>

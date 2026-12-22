@@ -156,7 +156,7 @@ export function MissionsPage() {
             <p className="text-gray-400 text-xs mb-3">No se pudieron cargar las misiones.</p>
             <button
               type="button"
-              className="snes-button text-xs"
+              className="snes-button"
               onClick={() => setReload(value => value + 1)}
             >
               Reintentar

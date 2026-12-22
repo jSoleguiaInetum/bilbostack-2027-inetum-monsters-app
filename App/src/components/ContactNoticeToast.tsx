@@ -59,7 +59,7 @@ export function ContactNoticeToast({ notice, onDismiss }: ContactNoticeToastProp
         <button
           type="button"
           onClick={handleCombat}
-          className="snes-button has-rose-color w-full mt-3 text-[10px] flex items-center justify-center gap-2"
+          className="snes-button has-rose-color w-full mt-3 flex items-center justify-center gap-2"
         >
           ⚔️ Combatir
         </button>

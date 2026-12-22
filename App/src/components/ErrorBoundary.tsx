@@ -18,7 +18,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <p className="text-white font-bold text-lg">Algo salió mal</p>
           <button
             onClick={() => window.location.reload()}
-            className="bg-secondary text-white font-bold px-6 py-3 rounded-lg hover:bg-secondary/80 transition-colors"
+            className="snes-button has-rose-color"
           >
             Recargar
           </button>

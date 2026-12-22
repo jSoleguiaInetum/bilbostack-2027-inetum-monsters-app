@@ -206,7 +206,7 @@ export function HomePage() {
           <button
             type="button"
             onClick={() => navigate('/qr')}
-            className="snes-button has-ocean-color pixel-button-ocean flex flex-col items-center justify-center gap-3 px-2 py-3 min-h-16 text-[11px]"
+            className="snes-button has-ocean-color pixel-button-ocean flex flex-col items-center justify-center gap-3 px-2 py-3 min-h-16"
           >
             <QrIcon size={18} />
             <span>Mi QR</span>
@@ -214,7 +214,7 @@ export function HomePage() {
           <button
             type="button"
             onClick={() => navigate('/scan')}
-            className="snes-button has-turquoise-color pixel-button-turquoise flex flex-col items-center justify-center gap-3 px-2 py-3 min-h-16 text-[11px]"
+            className="snes-button has-turquoise-color pixel-button-turquoise flex flex-col items-center justify-center gap-3 px-2 py-3 min-h-16"
           >
             <span className="text-lg leading-none" aria-hidden="true">📷</span>
             <span>Escanear</span>
@@ -331,7 +331,7 @@ export function HomePage() {
             {isEnabled('missions') && (
               <Link
                 to="/missions"
-                className="snes-button has-phantom-color pixel-button-phantom w-full mt-3 text-[10px]"
+                className="snes-button has-phantom-color pixel-button-phantom w-full mt-3"
               >
                 🎯 Misiones
               </Link>

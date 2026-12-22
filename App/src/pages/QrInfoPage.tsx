@@ -72,7 +72,7 @@ export function QrInfoPage() {
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6 text-center">
         <p className="text-4xl">🔳</p>
         <p className="font-bold text-white">QR no disponible</p>
-        <Link to="/scan" className="snes-button has-nature-color text-[9px]">Volver al escáner</Link>
+        <Link to="/scan" className="snes-button has-nature-color">Volver al escáner</Link>
       </div>
     )
   }
@@ -104,7 +104,7 @@ export function QrInfoPage() {
             {message}
           </p>
         )}
-        <Link to="/" className="snes-button has-nature-color text-[9px]">Ir al inicio</Link>
+        <Link to="/" className="snes-button has-nature-color">Ir al inicio</Link>
       </main>
     </div>
   )

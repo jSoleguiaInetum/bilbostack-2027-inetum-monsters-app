@@ -90,9 +90,17 @@ html, body {
 /*
  * Accesibilidad táctil: los botones SNES.CSS miden ~37 px de alto; el mínimo
  * recomendado es 44 px. Se usa px (no rem) porque SNES.CSS fija el root a 12 px.
+ *
+ * Tipografía de botones: SNES.CSS fija .snes-button a 16/18 px con
+ * line-height 0.6, demasiado grande frente al resto de la UI (9-11 px) y con
+ * líneas que se solapan al envolver. Se usa una única escala en px (no rem,
+ * para que no cambie entre móvil y escritorio): 11 px para los botones
+ * normales y 9 px (`text-[9px]`) para las acciones densas de admin.
  */
 .snes-button {
   min-height: 44px;
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 /*

@@ -128,7 +128,7 @@ export function LoginPage() {
             type="button"
             onClick={() => handleOAuth('linkedin')}
             disabled={loading}
-            className="snes-button has-ocean-color w-full text-xs"
+            className="snes-button has-ocean-color w-full"
           >
             in LinkedIn
           </button>

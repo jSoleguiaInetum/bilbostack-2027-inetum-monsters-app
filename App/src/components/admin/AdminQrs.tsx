@@ -102,15 +102,15 @@ function AdminQrCard({ qr, onDelete }: { qr: AdminQr; onDelete: (qr: AdminQr) =>
           <a
             href={dataUrl}
             download={downloadName(qr)}
-            className="snes-button text-[8px] inline-flex items-center"
+            className="snes-button text-[9px] inline-flex items-center"
           >
             Descargar
           </a>
         )}
-        <button type="button" onClick={printQr} disabled={!dataUrl} className="snes-button text-[8px]">
+        <button type="button" onClick={printQr} disabled={!dataUrl} className="snes-button text-[9px]">
           Imprimir
         </button>
-        <button type="button" onClick={() => onDelete(qr)} className="snes-button has-rose-color text-[8px]">
+        <button type="button" onClick={() => onDelete(qr)} className="snes-button has-rose-color text-[9px]">
           Eliminar
         </button>
       </div>
@@ -325,7 +325,7 @@ export function AdminQrs() {
         </label>
 
         <div className="md:col-span-2">
-          <button type="submit" disabled={saving} className="snes-button has-nature-color text-[8px]">
+          <button type="submit" disabled={saving} className="snes-button has-nature-color text-[9px]">
             {saving ? 'Generando...' : 'Generar QR'}
           </button>
         </div>

@@ -154,7 +154,7 @@ export function RegisterPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-3">
-              <button type="button" onClick={() => handleOAuth('linkedin')} disabled={loading} className="snes-button has-ocean-color w-full text-xs">
+              <button type="button" onClick={() => handleOAuth('linkedin')} disabled={loading} className="snes-button has-ocean-color w-full">
                 in LinkedIn
               </button>
             </div>
@@ -169,7 +169,7 @@ export function RegisterPage() {
               type="button"
               onClick={handleSubmit}
               disabled={!archetype || loading}
-              className="snes-button has-nature-color w-full mt-6 text-[11px]"
+              className="snes-button has-nature-color w-full mt-6"
             >
               {loading ? 'Creando...' : 'Confirmar arquetipo'}
             </button>

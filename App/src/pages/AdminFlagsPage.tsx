@@ -82,7 +82,7 @@ export function AdminFlagsPage() {
                   onClick={() => void toggleFlag(definition.key, !enabled)}
                   disabled={flagsLoading || isUpdating}
                   className={[
-                    'snes-button text-[8px]',
+                    'snes-button text-[9px]',
                     enabled ? 'has-phantom-color' : 'has-nature-color',
                     flagsLoading ? 'opacity-50' : '',
                   ].join(' ')}

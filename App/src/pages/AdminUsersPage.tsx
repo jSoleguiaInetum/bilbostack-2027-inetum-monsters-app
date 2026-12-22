@@ -217,7 +217,7 @@ export function AdminUsersPage() {
                     onClick={() => void toggleRole(candidate)}
                     disabled={isSelf || isUpdating}
                     className={[
-                      'snes-button text-[8px]',
+                      'snes-button text-[9px]',
                       candidate.role === 'admin' ? 'has-phantom-color' : 'has-nature-color',
                       isSelf ? 'opacity-50' : '',
                     ].join(' ')}
