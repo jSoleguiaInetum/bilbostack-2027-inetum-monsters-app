@@ -102,11 +102,19 @@ test.describe('Combates', () => {
       await expect(page.getByText(`Ronda ${round} · Tu pregunta`)).toBeVisible()
       if (round === 1) {
         await page.clock.runFor(10_600)
+        // Timeout sin respuesta: solo la correcta se marca en verde con ✓.
+        await expect(page.locator('button.snes-blockquote.answer-correct')).toHaveCount(1)
+        await expect(page.locator('button.snes-blockquote.answer-correct')).toContainText('✓')
+        await expect(page.locator('button.snes-blockquote.answer-wrong')).toHaveCount(0)
         await page.clock.runFor(1_700)
       } else {
         const question = await currentQuestionText(page)
         const correct = correctOptionForQuestion(question)
         await page.locator('button.snes-blockquote').filter({ hasText: correct ?? '' }).first().click()
+        // Acierto: la correcta se marca en verde con ✓ y no hay ninguna en rojo.
+        await expect(page.locator('button.snes-blockquote.answer-correct')).toHaveCount(1)
+        await expect(page.locator('button.snes-blockquote.answer-correct')).toContainText('✓')
+        await expect(page.locator('button.snes-blockquote.answer-wrong')).toHaveCount(0)
         await page.clock.runFor(1_700)
       }
 
@@ -121,7 +129,8 @@ test.describe('Combates', () => {
     await expect(outcome).toBeVisible({ timeout: 8_000 })
     const outcomeText = (await outcome.innerText()).trim()
     await expectRewardMatchesOutcome(page, outcomeText)
-    await expect(page.getByText(/Alan UX\s+se ha añadido como contacto/)).toBeVisible()
+    // Alan UX ya era contacto de Ada en el seed: no debe repetir el aviso.
+    await expect(page.getByText(/se ha añadido como contacto/)).toHaveCount(0)
 
     // 12 #3: segundo combate contra la misma pareja bloqueado.
     await page.getByRole('button', { name: 'Volver a Inicio' }).click()
@@ -134,6 +143,41 @@ test.describe('Combates', () => {
     await expect(page.getByText('Ya has combatido contra Alan UX')).toBeVisible()
     await expect(page.getByText('Solo puedes combatir una vez contra cada jugador')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Empezar' })).toHaveCount(0)
+  })
+
+  test('B1: fallar marca la opción pulsada en rojo y la correcta en verde', async ({ page }) => {
+    await installClock(page)
+    await seedOnce(page)
+    await page.goto('/')
+    await spaNavigate(page, `/battle/${SEED_PEOPLE.alan.id}`, {
+      name: SEED_PEOPLE.alan.name,
+      email: SEED_PEOPLE.alan.email,
+      archetype: SEED_PEOPLE.alan.archetype,
+    })
+    await page.getByRole('button', { name: 'Empezar', exact: true }).click()
+
+    for (let round = 1; round <= 3; round++) {
+      await expect(page.getByText(`Ronda ${round} · Tu pregunta`)).toBeVisible()
+      const question = await currentQuestionText(page)
+      const correct = correctOptionForQuestion(question)
+      expect(correct, 'la pregunta debe estar en el mapa de respuestas').toBeTruthy()
+      await page.locator('button.snes-blockquote').filter({ hasNotText: correct ?? '' }).first().click()
+
+      const correctBtn = page.locator('button.snes-blockquote.answer-correct')
+      const wrongBtn = page.locator('button.snes-blockquote.answer-wrong')
+      await expect(correctBtn).toHaveCount(1)
+      await expect(correctBtn).toContainText(correct ?? '')
+      await expect(correctBtn).toContainText('✓')
+      await expect(wrongBtn).toHaveCount(1)
+      await expect(wrongBtn).toContainText('✗')
+
+      await page.clock.runFor(1_700)
+      if (round < 3) {
+        await expect(page.getByText(`Ronda ${round} resultado`)).toBeVisible({ timeout: 6_000 })
+        await page.getByRole('button', { name: 'Siguiente ronda' }).click()
+      }
+    }
+    await expect(page.getByText(/^(¡VICTORIA!|DERROTA|EMPATE)$/)).toBeVisible({ timeout: 8_000 })
   })
 
   test('U1 #7: recompensa de VICTORIA (+5 Expertise / +3 Aura Tech)', async ({ page }) => {

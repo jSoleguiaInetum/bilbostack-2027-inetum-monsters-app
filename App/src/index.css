@@ -156,6 +156,20 @@ html, body {
 }
 
 /*
+ * Feedback de respuesta en combate: fondos oscuros con borde brillante,
+ * legibles sobre #1B223B y distinguibles por daltónicos (además de la marca
+ * textual ✓/✗ que pinta BattlePage).
+ */
+.answer-correct {
+  background-color: #2E7D32 !important;
+  border-color: #4DBF61 !important;
+}
+.answer-wrong {
+  background-color: #8B1E2D !important;
+  border-color: #FF5A5F !important;
+}
+
+/*
  * Cabeceras de página: degradado navy → magenta + borde inferior magenta.
  * Se aplica con la clase .page-header sobre <header>.
  */
@@ -217,6 +231,7 @@ html, body {
   --color-light: #FFF7B4;
   --color-dark: #2B1840;
   --color-nature: #4DBF61;
+  --color-danger: #FF5A5F;
   --color-water: #00B5FF;
   --color-crystal: #4DC9FF;
   --color-energy: #C06CFF;

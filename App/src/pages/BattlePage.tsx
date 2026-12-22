@@ -41,6 +41,7 @@ export function BattlePage() {
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null)
   const [alreadyFought, setAlreadyFought] = useState(false)
   const [checkingHistory, setCheckingHistory] = useState(true)
+  const [addedContact, setAddedContact] = useState(false)
 
   const startTimeRef = useRef(0)
   const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined)
@@ -149,6 +150,7 @@ export function BattlePage() {
         archetype: opponentArchetype,
         origin,
       })
+      setAddedContact(true)
     }
 
     if (outcome === 'win') await addMetricsReward('battle_win')
@@ -187,7 +189,7 @@ export function BattlePage() {
     const size = compact ? 64 : 96
     const inner = compact ? 52 : 78
     return (
-      <div className="flex items-center gap-3 w-full max-w-sm justify-center">
+      <div className="flex items-center gap-3 w-full max-w-sm justify-center mx-auto">
         <div className="flex flex-col items-center gap-1 flex-1 min-w-0">
           <MonsterFrame borderColor="#F5F340" size={size} innerSize={inner}>
             {playerParams && <MonsterCard params={playerParams} archetype={currentUser.archetype} evolution={0} size={inner} />}
@@ -269,9 +271,15 @@ export function BattlePage() {
         <div className="flex flex-col gap-2 w-full max-w-sm mx-auto">
           {question.options.map((opt, i) => {
             let btnClass = 'snes-blockquote p-3 cursor-pointer transition-all text-left'
+            let mark = ''
             if (selectedAnswer !== null) {
-              if (i === question.correctIndex) btnClass += ' is-selected'
-              else if (i === selectedAnswer && selectedAnswer !== question.correctIndex) btnClass += ' border-secondary'
+              if (i === question.correctIndex) {
+                btnClass += ' answer-correct'
+                mark = ' ✓'
+              } else if (i === selectedAnswer) {
+                btnClass += ' answer-wrong'
+                mark = ' ✗'
+              }
             }
             return (
               <button
@@ -280,7 +288,7 @@ export function BattlePage() {
                 disabled={selectedAnswer !== null}
                 className={btnClass}
               >
-                <span className="text-xs text-white leading-relaxed">{opt}</span>
+                <span className="text-xs text-white leading-relaxed">{opt}{mark}</span>
               </button>
             )
           })}
@@ -340,7 +348,7 @@ export function BattlePage() {
           </div>
         </div>
 
-        {opponentData.email && (
+        {addedContact && (
           <p className="text-tech text-[10px] text-center">
             💛 <span className="text-white">{opponentName}</span> se ha añadido como contacto.
           </p>
