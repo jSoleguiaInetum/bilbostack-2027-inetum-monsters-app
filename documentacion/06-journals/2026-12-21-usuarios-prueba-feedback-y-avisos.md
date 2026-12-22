@@ -121,8 +121,31 @@ Todo convertido en tareas `[ ]` en `TODO.md` → «Feedback de pruebas (2026-12-
 - **Tests:** specs actualizados para el nuevo estado de la ficha (sin «Añadido»; «Combatir» visible tras añadir; sin botones si ya es contacto y ya combatió).
 - **Verificación:** `npm run lint`, `tsc` app/e2e, `npm test` (204 passed, 14 skipped), suite PW completa iphone-14 (86/86) y `npm run e2e:journey` (1/1).
 
+## Lote D (a11y/OAuth) — implementado (2026-12-22; D1 pendiente de físico)
+
+- **Archivos:** `App/src/index.css`, `App/src/pages/LoginPage.tsx`, `App/src/pages/RegisterPage.tsx`, `App/src/pages/RehearsalPage.tsx`, `App/src/components/Layout.tsx`, `App/src/components/InAppBrowserBanner.tsx`, `App/src/components/ShareCardModal.tsx`, `App/src/pages/UserCardPage.tsx`, `App/src/pages/RankingsPage.tsx`, `App/src/pages/HomePage.tsx`, `App/src/pages/ScanPage.tsx`, `App/src/pages/TalkCheckInPage.tsx` y resto de `.tsx` con `text-gray-500`, `TODO.md`, este journal y el plan.
+- **OAuth (D1):** `.snes-input` a `font-size: 16px` sin capa (evita el auto-zoom de iOS al enfocar) y `window.scrollTo(0, 0)` al montar Login/Register. Los 3 campos de `/rehearsal` tenían `text-[9px]` que pisaba los 16 px: retirado.
+- **Hallazgo:** SNES.CSS fija `html { font-size: 12px }`, así que `min-h-11` (2.75 rem) daba 33 px reales. Se sustituye por `min-h-[44px]`/`min-w-[44px]` y `.snes-button { min-height: 44px }` global (sin capa).
+- **Auditoría (19 rutas a 375 px):** nav inferior, tabs de rankings, «Salir», «← Volver», modales y todos los `.snes-button` de admin quedan ≥ 44 px de alto. `text-gray-500` (contraste insuficiente sobre fondo oscuro) sustituido por `text-tech` (≥ 5:1). Rankings usa `aria-selected`; ningún botón visible sin nombre accesible.
+- **Verificación:** `npm run lint`, `tsc` app/e2e, `npm test` (204 passed, 14 skipped) y suite PW completa iphone-14 (86/86). D1 queda pendiente de reproducir/validar en un smartphone físico.
+
+## Lote E (contactos espejados) — implementado (2026-12-22)
+
+- **Servidor (`server/src/routes/contacts.ts`):** `CONTACT_ORIGINS` incluye `'mirror'`. Al insertar A→B se leen los arquetipos de ambos en una sola consulta, se inserta B→A con `origin: 'mirror'` (`ON CONFLICT DO NOTHING`) y solo si esa fila es nueva se aplica `addReward(targetUserId, 'contact_add', archetypeA, archetypeB)` (que ya suma +3 extra si son distintos). Repetir el POST de A sigue devolviendo 409 y no paga de nuevo.
+- **Cliente:** `ContactOrigin` añade `'mirror'`; `ContactsPage` mapea `'mirror'` a 🤝; `rehearsal-data` incluye `'mirror'` en su rotación.
+- **Tests:** bloque nuevo en `server/src/routes/flow.integration.test.ts` (mirror visible en B, +5 Aura con arquetipos distintos, historial `contact_add`, sin doble pago al repetir, caso de fila previa directa en BD sin recompensa extra). Ajustada la expectativa de `/feature-flags` del flujo existente a las 5 claves actuales (fallaba contra la BD de prod por los flags `results*`).
+- **Docs:** `AGENTS.md` §7 cambia «Un solo combate por par» a «Un combate por par y por dirección».
+- **Verificación:** `deno task check`, `deno task test` (40 passed, 5 ignored sin `DATABASE_URL`) y `deno task test:integration` (45/45).
+
+## Lote F (sondeo y aviso al receptor) — implementado (2026-12-22)
+
+- **Visto por usuario:** `STORAGE_KEYS.seenState` (`bilbostack_seen_state_<userId>`) en `App/src/data/local/storage.ts` y helpers `getSeenAt`/`setSeenAt` en `App/src/data/local/seen-state.ts` (+ `seen-state.test.ts`).
+- **Sondeo (`MetricsProvider.tsx`):** solo `DATA_MODE === 'api'` y usuario autenticado; tick cada 30 s que se ignora con la pestaña oculta, comprobación inmediata al montar y en `visibilitychange`; la primera vez fija la marca temporal sin anunciar nada antiguo. Los contactos `origin: 'mirror'` con `connectedAt > seen` se encolan como avisos, se actualiza `seenState` y se llama a `refreshMetrics()` para traer la recompensa aplicada por el servidor.
+- **Toast (`App/src/components/ContactNoticeToast.tsx`):** «NUEVO CONTACTO · X te ha añadido como contacto», botón «⚔️ Combatir» (navega a `/user/:id`), «✕» con `aria-label`, auto-cierre a 8 s. Se monta solo cuando hay aviso (el componente usa `useNavigate`), así los tests de `MetricsProvider` sin router siguen funcionando.
+- **Verificación:** lint, tsc app/e2e, `npm test` (206 passed, 14 skipped) y suite PW iphone-14 (86/86). Pendiente: deploy y prueba manual de dos sesiones (el polling no tiene test de integración).
+
 ## Pendiente / próximo foco
 
-- Implementar los lotes D–F restantes de `documentacion/04-plan-y-riesgos/plan-feedback-2026-12-21.md` (a11y/OAuth, espejo de contactos en servidor y sondeo/avisos).
+- Commitear lotes D–F, desplegar (`App` modo `api` + `wrangler deploy`) y validar en prod: aviso de dos sesiones, OAuth en dispositivo físico (D1), y verificar los `test-user-*`.
 - Mantener `TODO.md` como fuente operativa; el detalle de las decisiones de avisos queda aquí y en las tareas de `TODO.md`.
 - El lote A no tocó el servidor; en esta sesión solo se modificó código de la app (Home y componentes asociados) y documentación.
