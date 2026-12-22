@@ -49,7 +49,11 @@ export function AchievementsPage() {
 
   if (!user) return null
 
-  const visibleAchievements = definitions.filter(a => !a.hidden || unlockedIds.has(a.id))
+  // Los logros desbloqueados se muestran primero; dentro de cada grupo se
+  // mantiene el orden de definición (sort estable).
+  const visibleAchievements = definitions
+    .filter(a => !a.hidden || unlockedIds.has(a.id))
+    .sort((a, b) => Number(unlockedIds.has(b.id)) - Number(unlockedIds.has(a.id)))
 
   return (
     <div className="bg-background flex flex-col min-h-screen">

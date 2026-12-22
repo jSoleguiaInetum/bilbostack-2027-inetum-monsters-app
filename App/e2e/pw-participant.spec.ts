@@ -145,6 +145,13 @@ test.describe('U1 — Participante estándar', () => {
     await expect(page.getByRole('button', { name: 'Compartir Experto' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'First Blood (bloqueado)' })).toBeDisabled()
 
+    // Los desbloqueados (3 en el seed) se listan primero; después los bloqueados.
+    const achievementCards = page.locator('main .grid > button')
+    await expect(achievementCards.nth(0)).toBeEnabled()
+    await expect(achievementCards.nth(1)).toBeEnabled()
+    await expect(achievementCards.nth(2)).toBeEnabled()
+    await expect(achievementCards.nth(3)).toBeDisabled()
+
     expect(errors.pageErrors).toEqual([])
     expect(errors.errors).toEqual([])
   })
