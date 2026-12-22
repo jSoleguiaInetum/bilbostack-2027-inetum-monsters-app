@@ -201,7 +201,7 @@ export function UserCardPage() {
                 className="snes-button has-rose-color flex flex-col items-center justify-center gap-3 py-3 min-h-[44px] text-[11px]"
               >
                 <span className="text-2xl leading-none">⚔️</span>
-                <span>Combatir</span>
+                <span className="leading-relaxed text-center">Combatir</span>
               </button>
             )}
 
@@ -211,7 +211,7 @@ export function UserCardPage() {
                 className="snes-button has-turquoise-color flex flex-col items-center justify-center gap-3 py-3 min-h-[44px] text-[11px]"
               >
                 <span className="text-2xl leading-none">🤝</span>
-                <span>Añadir contacto</span>
+                <span className="leading-relaxed text-center">Añadir contacto</span>
               </button>
             )}
           </div>
