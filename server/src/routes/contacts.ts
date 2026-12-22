@@ -3,8 +3,10 @@ import { db } from '../db.ts'
 import { badRequest, conflict, notFound } from '../errors.ts'
 import { assertUuid, requireSelfOrAdmin } from '../lib/authz.ts'
 import { asRecord, readJson, requireOneOf, requireString } from '../lib/http.ts'
+import { addReward } from '../lib/metrics.ts'
+import type { Archetype } from '../lib/validation.ts'
 
-export const CONTACT_ORIGINS = ['contact', 'battle_win', 'battle_loss', 'battle_draw'] as const
+export const CONTACT_ORIGINS = ['contact', 'battle_win', 'battle_loss', 'battle_draw', 'mirror'] as const
 export type ContactOrigin = (typeof CONTACT_ORIGINS)[number]
 
 interface ContactRow {
@@ -58,8 +60,12 @@ contactsRoutes.post('/:id/contacts', async (c) => {
     : requireOneOf(body.origin, 'Origen del contacto', CONTACT_ORIGINS)
 
   const sql = db()
-  const target = await sql`SELECT 1 FROM users WHERE id = ${targetUserId}` as unknown[]
-  if (target.length === 0) throw notFound('Usuario no encontrado')
+  const profiles = await sql`
+    SELECT id, archetype FROM users WHERE id IN (${userId}, ${targetUserId})
+  ` as { id: string; archetype: string }[]
+  const adder = profiles.find((row) => row.id === userId)
+  const target = profiles.find((row) => row.id === targetUserId)
+  if (!target) throw notFound('Usuario no encontrado')
 
   const inserted = await sql`
     INSERT INTO contacts (user_id, contact_user_id, origin)
@@ -69,6 +75,25 @@ contactsRoutes.post('/:id/contacts', async (c) => {
   ` as { id: string }[]
 
   if (inserted.length === 0) throw conflict('Ya tienes a este contacto')
+
+  // Espejo para el receptor: B también tiene a A como contacto y cobra la
+  // recompensa de contacto en servidor. Idempotente: si B ya tenía a A, no se
+  // duplica la fila ni se paga de nuevo.
+  const mirrored = await sql`
+    INSERT INTO contacts (user_id, contact_user_id, origin)
+    VALUES (${targetUserId}, ${userId}, 'mirror')
+    ON CONFLICT (user_id, contact_user_id) DO NOTHING
+    RETURNING id
+  ` as { id: string }[]
+
+  if (mirrored.length > 0) {
+    await addReward(
+      targetUserId,
+      'contact_add',
+      adder?.archetype as Archetype | undefined,
+      target.archetype as Archetype,
+    )
+  }
 
   return c.body(null, 204)
 })

@@ -67,7 +67,7 @@ const LAST_NAMES = [
   'Iglesias',
 ]
 
-const CONTACT_ORIGINS: ContactOrigin[] = ['contact', 'battle_win', 'battle_loss', 'battle_draw']
+const CONTACT_ORIGINS: ContactOrigin[] = ['contact', 'battle_win', 'battle_loss', 'battle_draw', 'mirror']
 
 /** Logros desbloqueables por el asistente del ensayo. */
 export const REHEARSAL_ACHIEVEMENT_IDS = [

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+﻿import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { useRepositories } from '../data/DataProvider'
@@ -55,6 +55,7 @@ export function ContactsPage() {
       case 'battle_win': return '⚔️👑'
       case 'battle_loss': return '⚔️💀'
       case 'battle_draw': return '⚔️🤗'
+      case 'mirror': return '🤝'
       default: return '🤝'
     }
   }
@@ -63,7 +64,7 @@ export function ContactsPage() {
     <div className="bg-background flex flex-col">
       <header className="flex justify-between items-center px-6 py-4 border-b border-primary">
         <h1 className="text-lg font-bold text-white">Contactos</h1>
-        <span className="text-gray-500 text-sm">{contacts.length}</span>
+        <span className="text-tech text-sm">{contacts.length}</span>
       </header>
 
       <main className="flex-1 px-4 py-4">
@@ -75,7 +76,7 @@ export function ContactsPage() {
           <div className="text-center py-12">
             <p className="text-4xl mb-4">👥</p>
             <p className="text-white font-bold mb-2">Sin contactos aún</p>
-            <p className="text-gray-500 text-sm mb-6">Escanea el QR de otros jugadores para añadirlos</p>
+            <p className="text-tech text-sm mb-6">Escanea el QR de otros jugadores para añadirlos</p>
             <button
               onClick={() => navigate('/scan')}
               className="snes-button has-rose-color"
@@ -109,7 +110,7 @@ export function ContactsPage() {
                   </div>
                   <div className="flex flex-col items-end gap-1">
                     <span className="text-lg">{originIcon(contact.origin ?? 'contact')}</span>
-                    <span className="text-gray-600 text-[9px]">
+                    <span className="text-tech text-[9px]">
                       {new Date(contact.connectedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
                     </span>
                   </div>

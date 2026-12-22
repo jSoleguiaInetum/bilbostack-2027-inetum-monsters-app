@@ -181,6 +181,9 @@ Deno.test({
       assertEquals(await json<Record<string, boolean>>(flags), {
         inventory: false,
         missions: false,
+        resultsMonsters: true,
+        resultsRankings: true,
+        resultsQr: true,
       })
 
       const updatedFlags = await request('/feature-flags/inventory', {
@@ -309,6 +312,101 @@ Deno.test({
       await sql`
         DELETE FROM users
         WHERE email = ${emailA} OR email = ${emailB}
+      `
+    }
+  },
+})
+
+Deno.test({
+  name: 'contactos espejados: el receptor recibe contacto mirror y recompensa una sola vez',
+  ignore: !hasDatabase,
+  async fn() {
+    const suffix = crypto.randomUUID()
+    const emailC = `mirror-c-${suffix}@example.com`
+    const emailD = `mirror-d-${suffix}@example.com`
+    const emailE = `mirror-e-${suffix}@example.com`
+    const emailF = `mirror-f-${suffix}@example.com`
+    const sql = db()
+
+    try {
+      const register = async (email: string, name: string, archetype: string) => {
+        const response = await postJson('/auth/register', {
+          email,
+          password: 'secreto123',
+          name,
+          archetype,
+        })
+        assertEquals(response.status, 201)
+        return { id: (await json<{ id: string }>(response)).id, cookie: sessionCookie(response) }
+      }
+
+      const c = await register(emailC, 'Usuario C', 'developer')
+      const d = await register(emailD, 'Usuario D', 'ux')
+      const e = await register(emailE, 'Usuario E', 'qa')
+      const f = await register(emailF, 'Usuario F', 'product')
+
+      for (const person of [c, d, e, f]) {
+        const init = await postJson(`/users/${person.id}/metrics`, { rarityName: 'Inusual' }, person.cookie)
+        assertEquals(init.status, 200)
+      }
+
+      // Caso 1: C (developer) añade a D (ux) → D ve a C como mirror y cobra +2/+3.
+      assertEquals(
+        (await postJson(`/users/${c.id}/contacts`, { userId: d.id, origin: 'contact' }, c.cookie)).status,
+        204,
+      )
+
+      const contactsD = await request(`/users/${d.id}/contacts`, {}, d.cookie)
+      assertEquals(contactsD.status, 200)
+      const listD = await json<{ userId: string; origin?: string }[]>(contactsD)
+      const mirrored = listD.find((contact) => contact.userId === c.id)
+      assert(mirrored, 'D debe tener a C como contacto espejado')
+      assertEquals(mirrored.origin, 'mirror')
+
+      const metricsAfter = await json<{ expertise: number; auraTech: number; history: { action: string }[] }>(
+        await request(`/users/${d.id}/metrics`, {}, d.cookie),
+      )
+      assertEquals(metricsAfter.expertise, 1)
+      assertEquals(metricsAfter.auraTech, 6)
+      assert(metricsAfter.history.some((entry) => entry.action === 'contact_add'))
+
+      // Repetir el POST de C falla y no duplica ni vuelve a pagar.
+      assertEquals(
+        (await postJson(`/users/${c.id}/contacts`, { userId: d.id, origin: 'contact' }, c.cookie)).status,
+        409,
+      )
+      const metricsRepeat = await json<{ expertise: number; auraTech: number }>(
+        await request(`/users/${d.id}/metrics`, {}, d.cookie),
+      )
+      assertEquals(metricsRepeat.expertise, 1)
+      assertEquals(metricsRepeat.auraTech, 6)
+
+      // Caso 2: F ya tenía a E de antes (fila previa directa en BD, sin espejo) →
+      // cuando E añade a F no hay espejo nuevo ni recompensa para F.
+      await sql`
+        INSERT INTO contacts (user_id, contact_user_id, origin)
+        VALUES (${f.id}, ${e.id}, 'contact')
+      `
+      const metricsFBefore = await json<{ expertise: number; auraTech: number }>(
+        await request(`/users/${f.id}/metrics`, {}, f.cookie),
+      )
+      assertEquals(
+        (await postJson(`/users/${e.id}/contacts`, { userId: f.id, origin: 'contact' }, e.cookie)).status,
+        204,
+      )
+      const metricsFAfter = await json<{ expertise: number; auraTech: number }>(
+        await request(`/users/${f.id}/metrics`, {}, f.cookie),
+      )
+      assertEquals(metricsFAfter, metricsFBefore)
+      const listF = await json<{ userId: string; origin?: string }[]>(
+        await request(`/users/${f.id}/contacts`, {}, f.cookie),
+      )
+      assertEquals(listF.filter((contact) => contact.userId === e.id).length, 1)
+      assertEquals(listF.find((contact) => contact.userId === e.id)?.origin, 'contact')
+    } finally {
+      await sql`
+        DELETE FROM users
+        WHERE email IN (${emailC}, ${emailD}, ${emailE}, ${emailF})
       `
     }
   },

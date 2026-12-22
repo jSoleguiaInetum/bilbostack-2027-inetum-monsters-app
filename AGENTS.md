@@ -251,7 +251,7 @@ En modo `api`, `POST /users/:id/achievements/check` solo desbloquea logros y dev
 - **Umbrales de evolución:** 0 / 20 / 60 / 120 (suma Expertise + Aura Tech).
 - **Generación determinista:** mismo email = misma criatura, siempre.
 - **7 capas SVG** con 16 variantes por capa (152 assets totales).
-- **Un solo combate por par de usuarios.**
+- **Un combate por par y por dirección:** cada jugador puede combatir una vez contra cada monstruo (la tabla `battles` tiene unique `(user_id, opponent_id)`, así que A puede combatir contra B y B contra A).
 - Tabla de recompensas actual (`src/lib/metrics.ts`): victoria +5/+3, derrota +2/+1, empate +3/+2, respuesta correcta +3/+0, incorrecta +1/+0, contacto +0/+2 (+3 extra si arquetipo distinto), charla +0/+5, logro +0/+2.
 - **Rarezas:** Inusual 60%, Singular 22%, Único 11%, Épico 5%, Legendario 2%.
 
