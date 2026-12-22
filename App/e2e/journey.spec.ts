@@ -663,7 +663,8 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
     )
 
     await page.getByRole('button', { name: 'Añadir contacto' }).click()
-    await expect(page.getByRole('button', { name: 'Añadido' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Añadir contacto' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Combatir/ })).toBeVisible()
     await settle(page, 800)
     await capture(
       page,

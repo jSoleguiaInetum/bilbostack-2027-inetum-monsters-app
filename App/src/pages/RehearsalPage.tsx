@@ -183,7 +183,7 @@ export function RehearsalPage() {
                 <button
                   key={value}
                   onClick={() => setRating(value)}
-                  className={`snes-button w-full ${rating === value ? 'has-ocean-color' : ''}`}
+                  className={`snes-button flex-1 min-w-0 px-1 ${rating === value ? 'has-ocean-color' : ''}`}
                 >
                   {value}
                 </button>

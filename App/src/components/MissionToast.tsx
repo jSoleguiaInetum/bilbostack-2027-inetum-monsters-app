@@ -23,7 +23,7 @@ export function MissionToast({ mission, onDismiss }: MissionToastProps) {
   if (!mission) return null
 
   return (
-    <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-[100] transition-all duration-300 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'}`}>
+    <div className={`pointer-events-none fixed top-4 left-1/2 -translate-x-1/2 z-[100] transition-all duration-300 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'}`}>
       <div className="snes-blockquote is-selected px-4 py-3 flex items-center gap-3 min-w-[250px]">
         <span className="text-2xl">🎯</span>
         <div>

@@ -164,7 +164,7 @@ export function RegisterPage() {
               type="button"
               onClick={handleSubmit}
               disabled={!archetype || loading}
-              className="snes-button has-nature-color w-full mt-6"
+              className="snes-button has-nature-color w-full mt-6 text-[11px]"
             >
               {loading ? 'Creando...' : 'Confirmar arquetipo'}
             </button>

@@ -18,7 +18,7 @@ export function ArchetypeSelector({ selected, onSelect }: ArchetypeSelectorProps
             onClick={() => onSelect(arch.key as Archetype)}
             aria-pressed={isSelected}
             className={[
-              'snes-blockquote flex flex-col items-center justify-center gap-2 p-4 min-h-28 cursor-pointer transition-all',
+              'snes-blockquote flex flex-col items-center justify-center gap-3 p-4 min-h-28 cursor-pointer transition-all',
               isSelected ? 'is-selected' : '',
             ].join(' ')}
           >

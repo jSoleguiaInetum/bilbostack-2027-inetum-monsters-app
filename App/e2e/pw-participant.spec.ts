@@ -455,7 +455,8 @@ test.describe('U2 — Participante con otro arquetipo', () => {
     })
     await expect(page.getByRole('heading', { name: '👤 Participante encontrado' })).toBeVisible()
     await page.getByRole('button', { name: /Añadir contacto/ }).click()
-    await expect(page.getByRole('button', { name: /Añadido/ })).toBeDisabled()
+    await expect(page.getByRole('button', { name: /Añadir contacto/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Combatir/ })).toBeVisible()
 
     // 2) Librar un combate contra un usuario con el que no ha combatido.
     await spaNavigate(page, `/battle/${SEED_PEOPLE.grace.id}`, {
@@ -595,7 +596,8 @@ test.describe('Interacciones cruzadas (sección 12)', () => {
     })
     await expect(page.getByRole('heading', { name: '👤 Participante encontrado' })).toBeVisible()
     await page.getByRole('button', { name: /Añadir contacto/ }).click()
-    await expect(page.getByRole('button', { name: /Añadido/ })).toBeDisabled()
+    await expect(page.getByRole('button', { name: /Añadir contacto/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Combatir/ })).toBeVisible()
 
     const edsgerMetrics = await page.evaluate(() =>
       JSON.parse(localStorage.getItem('bilbostack_metrics_e2e-user-004') ?? '{}'),
@@ -613,7 +615,8 @@ test.describe('Interacciones cruzadas (sección 12)', () => {
       payload: personPayload(SEED_PEOPLE.edsger),
     })
     await page.getByRole('button', { name: /Añadir contacto/ }).click()
-    await expect(page.getByRole('button', { name: /Añadido/ })).toBeDisabled()
+    await expect(page.getByRole('button', { name: /Añadir contacto/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Combatir/ })).toBeVisible()
 
     const edsgerContacts = await page.evaluate(() =>
       JSON.parse(localStorage.getItem('bilbostack_contacts_e2e-user-004') ?? '[]'),
@@ -698,7 +701,8 @@ test.describe('Criterios para darlo por cubierto', () => {
     })
     await expect(page.getByRole('heading', { name: '👤 Participante encontrado' })).toBeVisible()
     await page.getByRole('button', { name: /Añadir contacto/ }).click()
-    await expect(page.getByRole('button', { name: /Añadido/ })).toBeDisabled()
+    await expect(page.getByRole('button', { name: /Añadir contacto/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Combatir/ })).toBeVisible()
 
     // Librar un combate
     await spaNavigate(page, `/battle/${SEED_PEOPLE.grace.id}`, {
@@ -873,11 +877,13 @@ test.describe('Casos límite relacionados con flags y QR', () => {
     ) as { history: Array<{ action: string }> }
     expect(metrics.history.filter((entry) => entry.action === 'talk_checkin')).toHaveLength(1)
 
-    // Contacto ya existente (Ada ya tiene a Grace en el seed)
+    // Contacto ya existente y ya combatido (Ada ya tiene a Grace en el seed).
     await spaNavigate(page, `/user/${SEED_PEOPLE.grace.id}`, {
       payload: personPayload(SEED_PEOPLE.grace),
     })
-    await expect(page.getByRole('button', { name: /Añadido/ })).toBeDisabled()
+    await expect(page.getByRole('button', { name: /Añadir contacto/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Combatir/ })).toHaveCount(0)
+    await expect(page.getByText('✅ Ya es tu contacto · ⚔️ Ya combatiste')).toBeVisible()
     const contacts = await page.evaluate(() =>
       JSON.parse(localStorage.getItem('bilbostack_contacts_e2e-user-000') ?? '[]'),
     ) as Array<{ userId: string }>

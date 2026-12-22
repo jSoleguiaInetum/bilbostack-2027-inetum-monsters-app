@@ -20,7 +20,7 @@ export function UserCardPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const { user, getUserById } = useAuth()
-  const { contacts, metrics: metricsRepository } = useRepositories()
+  const { contacts, battles, metrics: metricsRepository } = useRepositories()
 
   const { addMetricsReward } = useMetrics()
 
@@ -39,6 +39,7 @@ export function UserCardPage() {
   const [params, setParams] = useState<MonsterParams | null>(null)
   const [targetMetrics, setTargetMetrics] = useState<PlayerMetrics | null>(null)
   const [connected, setConnected] = useState(false)
+  const [alreadyFought, setAlreadyFought] = useState(false)
 
   useEffect(() => {
     if (!id) {
@@ -95,6 +96,7 @@ export function UserCardPage() {
   useEffect(() => {
     if (!user || !targetId) {
       setConnected(false)
+      setAlreadyFought(false)
       return
     }
 
@@ -105,10 +107,16 @@ export function UserCardPage() {
       if (active) setConnected(false)
     })
 
+    battles.hasFought(user.id, targetId).then((fought) => {
+      if (active) setAlreadyFought(fought)
+    }).catch(() => {
+      if (active) setAlreadyFought(false)
+    })
+
     return () => {
       active = false
     }
-  }, [user, targetId, contacts])
+  }, [user, targetId, contacts, battles])
 
   if (!targetId || (!payloadFromState && !hasStateContact && lookupDone && !userFromStore)) {
     return (
@@ -176,29 +184,38 @@ export function UserCardPage() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 w-full max-w-sm">
-          <button
-            onClick={() => navigate(`/battle/${targetId}`, {
-              state: { name: targetName, email: targetEmail, archetype: targetArchetype }
-            })}
-            className="snes-button has-rose-color flex flex-col items-center justify-center gap-2 py-3"
-          >
-            <span className="text-2xl leading-none">⚔️</span>
-            <span>Combatir</span>
-          </button>
+        {connected && alreadyFought ? (
+          <p className="text-tech text-[10px] text-center">
+            ✅ Ya es tu contacto · ⚔️ Ya combatiste
+          </p>
+        ) : (
+          <div className={[
+            'grid gap-3 w-full max-w-sm',
+            connected ? 'grid-cols-1' : 'grid-cols-1 min-[360px]:grid-cols-2',
+          ].join(' ')}>
+            {!alreadyFought && (
+              <button
+                onClick={() => navigate(`/battle/${targetId}`, {
+                  state: { name: targetName, email: targetEmail, archetype: targetArchetype }
+                })}
+                className="snes-button has-rose-color flex flex-col items-center justify-center gap-3 py-3 min-h-11 text-[11px]"
+              >
+                <span className="text-2xl leading-none">⚔️</span>
+                <span>Combatir</span>
+              </button>
+            )}
 
-          <button
-            onClick={handleConnect}
-            disabled={connected}
-            className={[
-              'snes-button flex flex-col items-center justify-center gap-2 py-3',
-              connected ? 'has-phantom-color' : 'has-turquoise-color',
-            ].join(' ')}
-          >
-            <span className="text-2xl leading-none">{connected ? '✓' : '🤝'}</span>
-            <span>{connected ? 'Añadido' : 'Añadir contacto'}</span>
-          </button>
-        </div>
+            {!connected && (
+              <button
+                onClick={handleConnect}
+                className="snes-button has-turquoise-color flex flex-col items-center justify-center gap-3 py-3 min-h-11 text-[11px]"
+              >
+                <span className="text-2xl leading-none">🤝</span>
+                <span>Añadir contacto</span>
+              </button>
+            )}
+          </div>
+        )}
       </main>
     </div>
   )
