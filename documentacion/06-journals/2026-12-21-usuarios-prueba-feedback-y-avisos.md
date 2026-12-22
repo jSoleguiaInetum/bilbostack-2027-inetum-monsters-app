@@ -96,9 +96,21 @@ Todo convertido en tareas `[ ]` en `TODO.md` → «Feedback de pruebas (2026-12-
   - `EvolutionProgress`: barra `role="progressbar"` con `aria-valuemin/max/now`, ancho proporcional y color `accent`; no se pinta en evolución máxima.
 - **Tests:** nuevos unitarios en `HomePage.test.tsx` (botones nuevos, «Tarjeta» dentro de la región de paneles, un solo «Nacimiento», enlace de contacto). Specs PW ajustados a «Mi Código QR» y a los botones de Home.
 - **Verificación:** `npm run lint`, `tsc` app/e2e, `npm test` (204 passed, 14 skipped) y suite PW `iphone-14` (63/63; `pw-participant` 30/30 tras las correcciones finales de layout).
+- **Deploy a prod (2026-12-21):** build de `App/` con `VITE_DATA_MODE=api` y `VITE_API_BASE_URL=https://bilbostack-2027.bilbostack-2027-server.workers.dev`, `npx wrangler deploy` desde `server/` (versión `ea5f78ea-1280-4542-9497-95430c596589`, 21 assets nuevos). Verificado contra la URL de prod: `/health` 200 (`{"status":"ok"}`), HTML SPA con los nuevos hashes (`index-ByGcmUCh.js`, `index-CN-MKHJ0.css`), `DataProvider` apunta a la API de prod, CSS con `.pixel-button-turquoise` y chunk `MyQrPage` con `QrIcon` y «Mi Código QR».
+
+## Lote B (Combate) — implementado (2026-12-22)
+
+- **Archivos:** `App/src/pages/BattlePage.tsx`, `App/src/index.css`, `App/e2e/pw-battle.spec.ts`, `TODO.md`, este journal y `plan-feedback-2026-12-21.md`.
+- **Cambios:**
+  - `@theme`: nuevo token `--color-danger: #FF5A5F`. Clases sin capa `.answer-correct` (fondo `#2E7D32`, borde `#4DBF61`) y `.answer-wrong` (fondo `#8B1E2D`, borde `#FF5A5F`).
+  - Opciones de `BattlePage`: la correcta se marca con `answer-correct` y ` ✓`; la errónea pulsada con `answer-wrong` y ` ✗`; si salta el temporizador solo se marca la correcta en verde.
+  - `VersusHeader` con `mx-auto` para centrar la fila de participantes en fase de pregunta y final.
+  - Nuevo estado `addedContact`: el mensaje «se ha añadido como contacto» solo se muestra si `contacts.add` se ejecutó en ese combate.
+- **Tests:** `pw-battle.spec.ts` añade aserciones de clases/marcas por ronda, comprueba que el aviso no aparece contra un contacto ya existente (Alan UX lo es en el seed de Ada) y un test nuevo B1 para el fallo (rojo + verde simultáneos).
+- **Verificación:** `npm run lint`, `tsc` app/e2e, `npm test` (204 passed, 14 skipped) y `pw-battle` iphone-14 (6/6).
 
 ## Pendiente / próximo foco
 
-- Implementar los lotes B–F restantes de `documentacion/04-plan-y-riesgos/plan-feedback-2026-12-21.md` (combate, ficha/registro, a11y/OAuth, espejo de contactos en servidor y sondeo/avisos).
+- Implementar los lotes C–F restantes de `documentacion/04-plan-y-riesgos/plan-feedback-2026-12-21.md` (ficha/registro, a11y/OAuth, espejo de contactos en servidor y sondeo/avisos).
 - Mantener `TODO.md` como fuente operativa; el detalle de las decisiones de avisos queda aquí y en las tareas de `TODO.md`.
 - El lote A no tocó el servidor; en esta sesión solo se modificó código de la app (Home y componentes asociados) y documentación.

@@ -5,7 +5,7 @@
 > Las tareas están agrupadas en lotes independientes. Cada lote termina con verificación y (con autorización) su propio commit.
 > **No commitear sin autorización explícita del usuario.** Commits en conventional commits, sin atribución a IA.
 
-> **Estado de ejecución (2026-12-21):** lote A (Home) implementado y verificado. Decisiones finales del lote A: «Tarjeta» es una quinta cajita de una columna dentro de `section aria-label="Paneles de la criatura"` (sin `col-span`, mismo ancho que las demás, tras Contactos); «Mi QR» y «Escanear» van en dos botones con icono encima del texto (`flex-col`, `gap-3`); el historial sale solo de `metrics.history` (sin fila sintética); la barra de evolución usa `role="progressbar"` y no se pinta en evolución máxima. Lotes B–F pendientes.
+> **Estado de ejecución (2026-12-21):** lote A (Home) implementado y verificado. Decisiones finales del lote A: «Tarjeta» es una quinta cajita de una columna dentro de `section aria-label="Paneles de la criatura"` (sin `col-span`, mismo ancho que las demás, tras Contactos); «Mi QR» y «Escanear» van en dos botones con icono encima del texto (`flex-col`, `gap-3`); el historial sale solo de `metrics.history` (sin fila sintética); la barra de evolución usa `role="progressbar"` y no se pinta en evolución máxima. Lote B (Combate) implementado y verificado el 2026-12-22 (`--color-danger`, `.answer-correct`/`.answer-wrong`, marcas ✓/✗, `mx-auto` en `VersusHeader`, estado `addedContact`; `pw-battle` 6/6). Lotes C–F pendientes.
 
 ---
 
