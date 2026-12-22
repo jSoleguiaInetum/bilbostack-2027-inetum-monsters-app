@@ -50,7 +50,7 @@ frontend funcione con `VITE_DATA_MODE=api`.
 ## 2. Endpoints implementados (fases B1–B2)
 
 Públicos: `/`, `/health`, `/talks`, `/rankings`, `/dashboard/public`, `/objects`,
-`/achievements/definitions` y `/feature-flags`.
+`/achievements/definitions`, `/feature-flags` y `/settings`.
 
 | Método            | Ruta                                 | Auth         | Descripción                                    |
 | ----------------- | ------------------------------------ | ------------ | ---------------------------------------------- |
@@ -85,6 +85,8 @@ Públicos: `/`, `/health`, `/talks`, `/rankings`, `/dashboard/public`, `/objects
 | GET               | `/dashboard/admin`                   | admin        | Stats y medias de Expertise/Aura               |
 | GET               | `/feature-flags`                     | —            | Flags globales                                 |
 | PATCH             | `/feature-flags/:key`                | admin        | Activar/desactivar `inventory` o `missions`    |
+| GET               | `/settings`                          | -            | Ajustes globales (`pageSize`, 1–100)           |
+| PATCH             | `/settings`                          | admin        | Actualizar `pageSize` (paginado de 20 por defecto) |
 | GET/POST          | `/admin/qrs`                         | admin        | Listar o crear QR de admin (v2 firmado)        |
 | DELETE            | `/admin/qrs/:id`                     | admin        | Eliminar QR                                    |
 | POST              | `/qr/resolve`                        | cookie       | Verifica firma v2 y valida personas v1         |
@@ -207,7 +209,7 @@ vive en el mismo dominio `*.workers.dev` → la cookie de sesión es _same-site_
 Arquitectura del Worker (`worker.ts` + `wrangler.jsonc`):
 
 - Prefijos de la API (`/auth`, `/users`, `/qr`, `/share`, `/admin`, `/talks`,
-  `/rankings`, `/dashboard`, `/feature-flags`, `/objects`, `/achievements`,
+  `/rankings`, `/dashboard`, `/feature-flags`, `/settings`, `/objects`, `/achievements`,
   `/health`) van a la app Hono; todo lo demás al binding `ASSETS` (SPA con
   fallback a `index.html`).
 - `/rankings` es también una página del frontend: la navegación del navegador

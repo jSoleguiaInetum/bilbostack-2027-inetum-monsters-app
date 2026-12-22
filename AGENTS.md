@@ -101,6 +101,7 @@ Rutas: `/` (Home), `/login`, `/register`, `/dashboard` y `/dashboard-public-resu
 - CRUD de logros: crear/editar/activar/desactivar/eliminar definiciones, condición declarativa y objeto de recompensa. CRUD de objetos: nombre, descripción, rareza, beneficio, icono, origen y estado. CRUD de QRs: generar, descargar PNG, imprimir y eliminar QRs de charla, NPC, misión, objeto y evento.
 - Inventario: 16 objetos seed (`src/lib/objects.ts`), `InventoryRepository` con adaptadores `local`/`api`, página `/inventory` y seed de demo en `/dev-seed`. Detrás del flag `inventory`, apagado por defecto.
 - Feature flags globales: `src/lib/feature-flags.ts`, `FeatureFlagsRepository`, `FeatureFlagsProvider`/`useFeatureFlags`, guard `FeatureFlagRoute` y gestión en `/admin/flags`. Persisten en `bilbostack_feature_flags` (local) o `/feature-flags` (api). `inventory` y `missions` arrancan apagados. Un flag apagado oculta la funcionalidad en menús/Home **y** bloquea el acceso directo por URL (redirect a `/`).
+- Ajustes generales: `src/lib/settings.ts`, `SettingsRepository` (`get`/`update`) y `GET/PATCH /settings` (admin para PATCH; tabla `app_settings`, migración `006`). `pageSize` (1–100, por defecto 20) pagina Historial (panel de Home) y Contactos (`/contacts`) y se edita en `/admin/flags` → «Ajustes generales»; persiste en `bilbostack_app_settings` (local).
 - Misiones base: 7 misiones seed (`src/lib/missions.ts`), `MissionsRepository` con `list`/`checkAndComplete`, adaptadores `local`/`api`, evaluación automática en `MetricsProvider`, recompensas de métricas y objetos, toast y página `/missions`. Detrás del flag `missions`.
 - Tarjetas compartibles: PNG generado en cliente con canvas (monstruo, métricas, evolución, logros y branding), descarga, LinkedIn, X y copia de texto desde Mi Criatura y cada logro desbloqueado. OG estáticos en `index.html` + `og-image.png`; OG dinámicos por usuario servidos por el backend en `GET /share/:userId` (+ PNG 1200×630 en `/image`), compartidos en modo `api` como `${API}/share/:userId`.
 - Home real `/`: monstruo, arquetipo, métricas, próxima evolución, 3 logros recientes y accesos de 1 tap. Incluye botones en línea «Mi QR» (`/qr`, icono `QrIcon`) y «Escanear» (`/scan`) con icono encima del texto, cajitas desplegables de Evolución (con barra de progreso), Inventario, Historial (hora izquierda/icono derecha, sin nacimiento duplicado) y Contactos (nombres enlazados a `/user/:id`, «Ver todos →» destacado), con scroll suave al abrir el panel, más «Tarjeta» como quinta cajita de la cuadrícula de paneles. Accesos a Mi Criatura, Logros, Rankings, Inventario y Misiones (estos dos según flag).
@@ -228,6 +229,8 @@ GET    /dashboard/participants?limit=60
 GET    /dashboard/admin
 GET    /feature-flags
 PATCH  /feature-flags/:key
+GET    /settings
+PATCH  /settings
 GET    /admin/qrs
 POST   /admin/qrs
 DELETE /admin/qrs/:id
