@@ -265,7 +265,9 @@ npx wrangler dev --port 8787
   `powered-by-inetum` (cambiado desde el dashboard: la API REST no renombra
   subdominios existentes, error `10036`). El worker viejo `bilbostack-2027`
   está borrado.
-- Secrets: `DATABASE_URL`, `QR_SECRET` (`wrangler secret put`); vars en `wrangler.jsonc`.
+- Secrets: `DATABASE_URL`, `QR_SECRET`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`
+  (`wrangler secret put`); vars en `wrangler.jsonc`. OAuth LinkedIn verificado en prod
+  (login real, 23/12/2026); el state OAuth firma con `QR_SECRET`.
 - Verificado: suite de integración **14/14** contra la URL (incluye
   `GET /dashboard/participants`), OG real (PNG ~88 KB), carga 200 VUs con
   0 errores, R-02 lecturas p95 ~150 ms y R-03 escrituras p95 ~483 ms.
