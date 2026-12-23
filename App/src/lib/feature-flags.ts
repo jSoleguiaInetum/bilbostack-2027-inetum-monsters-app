@@ -1,10 +1,32 @@
-export type FeatureFlagKey = 'inventory' | 'missions' | 'resultsMonsters' | 'resultsRankings' | 'resultsQr'
+import { RANKING_META } from './rankings'
+
+export type GeneralFeatureFlagKey = 'inventory' | 'missions'
+
+export type EventFeatureFlagKey =
+  | 'resultsMonsters'
+  | 'resultsRankingsExpertise'
+  | 'resultsRankingsExpertiseDeveloper'
+  | 'resultsRankingsExpertiseUx'
+  | 'resultsRankingsExpertiseDevops'
+  | 'resultsRankingsExpertiseQa'
+  | 'resultsRankingsExpertiseProduct'
+  | 'resultsRankingsExpertiseManagement'
+  | 'resultsRankingsExpertiseIa'
+  | 'resultsRankingsExpertiseMulticlass'
+  | 'resultsRankingsWins'
+  | 'resultsRankingsAura'
+  | 'resultsQr'
+
+export type FeatureFlagKey = GeneralFeatureFlagKey | EventFeatureFlagKey
+
+export type FeatureFlagGroup = 'general' | 'event'
 
 export interface FeatureFlagDefinition {
   key: FeatureFlagKey
   name: string
   description: string
   defaultValue: boolean
+  group: FeatureFlagGroup
 }
 
 export const FEATURE_FLAG_DEFINITIONS: readonly FeatureFlagDefinition[] = [
@@ -13,30 +35,35 @@ export const FEATURE_FLAG_DEFINITIONS: readonly FeatureFlagDefinition[] = [
     name: 'Inventario',
     description: 'Permite a los participantes ver los objetos que han obtenido.',
     defaultValue: false,
+    group: 'general',
   },
   {
     key: 'missions',
     name: 'Misiones',
     description: 'Activa las misiones base y sus recompensas automáticas.',
     defaultValue: false,
+    group: 'general',
   },
   {
     key: 'resultsMonsters',
-    name: 'Pantalla de evento · carrusel',
+    name: 'Pantalla de evento · carrusel de monstruos',
     description: 'Muestra el carrusel de monstruos de los participantes en /dashboard-public-results.',
     defaultValue: true,
+    group: 'event',
   },
-  {
-    key: 'resultsRankings',
-    name: 'Pantalla de evento · rankings',
-    description: 'Muestra los rankings en /dashboard-public-results.',
+  ...RANKING_META.map(meta => ({
+    key: meta.flag as EventFeatureFlagKey,
+    name: `Pantalla de evento · ranking ${meta.label}`,
+    description: `Muestra el panel «${meta.label}» en /dashboard-public-results.`,
     defaultValue: true,
-  },
+    group: 'event' as const,
+  })),
   {
     key: 'resultsQr',
     name: 'Pantalla de evento · QR',
-    description: 'Reserva el hueco del QR publicable en /dashboard-public-results.',
+    description: 'Muestra el QR de acceso a la aplicación en /dashboard-public-results.',
     defaultValue: true,
+    group: 'event',
   },
 ]
 
@@ -62,4 +89,8 @@ export function resolveFeatureFlags(
   }
 
   return flags
+}
+
+export function featureFlagDefinitionsFor(group: FeatureFlagGroup): FeatureFlagDefinition[] {
+  return FEATURE_FLAG_DEFINITIONS.filter(definition => definition.group === group)
 }

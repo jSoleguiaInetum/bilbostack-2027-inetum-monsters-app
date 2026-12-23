@@ -135,6 +135,24 @@ describe.skipIf(apiUrl === undefined)('api repositories contra servidor real', (
     expect(lastEntry.action).toBe('contact_add')
     expect(lastEntry.auraTech).toBe(5)
     expect(lastEntry.expertise).toBe(0)
+
+    // P1: el acierto de pregunta acredita +1 al arquetipo de la pregunta y la
+    // victoria de combate solo suma +5 Aura Tech.
+    const beforeQuestion = await repositories.metrics.get(admin.id)
+    const afterQuestion = await repositories.metrics.addReward(
+      admin.id,
+      'question_correct',
+      undefined,
+      admin.archetype,
+      'ux',
+    )
+    expect(afterQuestion.expertise - beforeQuestion.expertise).toBe(1)
+    expect(afterQuestion.expertiseByArchetype.ux).toBe((beforeQuestion.expertiseByArchetype.ux ?? 0) + 1)
+    expect(afterQuestion.auraTech).toBe(beforeQuestion.auraTech)
+
+    const afterBattle = await repositories.metrics.addReward(admin.id, 'battle_win', undefined, admin.archetype)
+    expect(afterBattle.auraTech - afterQuestion.auraTech).toBe(5)
+    expect(afterBattle.expertise).toBe(afterQuestion.expertise)
   })
 
   it('gestiona contactos con idempotencia', async () => {
@@ -268,10 +286,29 @@ describe.skipIf(apiUrl === undefined)('api repositories contra servidor real', (
       evolutionsLimit: 10,
     })
     expect(overview.stats.totalUsers).toBeGreaterThanOrEqual(2)
-    expect(Object.keys(overview.rankings)).toEqual(
-      expect.arrayContaining(['aura', 'expertise', 'contacts', 'wins']),
-    )
+    // P1: 11 categorías (total, 8 arquetipos, victorias y aura; sin contactos).
+    expect(Object.keys(overview.rankings).sort()).toEqual([
+      'aura',
+      'expertise',
+      'expertise_developer',
+      'expertise_devops',
+      'expertise_ia',
+      'expertise_management',
+      'expertise_multiclass',
+      'expertise_product',
+      'expertise_qa',
+      'expertise_ux',
+      'wins',
+    ])
     expect(Array.isArray(overview.recentEvolutions)).toBe(true)
+
+    const archetypeRanking = await repositories.rankings.getByCategory('expertise_qa', {
+      limit: 20,
+      currentUserId: admin.id,
+    })
+    expect(archetypeRanking.category).toBe('expertise_qa')
+    expect(archetypeRanking.entries.every(entry => typeof entry.level === 'number')).toBe(true)
+    expect(archetypeRanking.currentUser?.userId).toBe(admin.id)
 
     const adminOverview = await repositories.dashboard.getAdminOverview()
     expect(adminOverview.stats.totalUsers).toBeGreaterThanOrEqual(2)

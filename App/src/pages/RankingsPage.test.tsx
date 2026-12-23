@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { RankingsPage, RANKINGS_REFRESH_MS } from './RankingsPage'
+import { RANKING_META } from '../lib/rankings'
 import type { Ranking } from '../lib/rankings'
 
 const mocks = vi.hoisted(() => {
@@ -29,12 +30,12 @@ vi.mock('../data/DataProvider', () => ({
 
 function ranking(overrides: Partial<Ranking> = {}): Ranking {
   return {
-    category: 'aura',
+    category: 'expertise',
     entries: [
-      { rank: 1, userId: 'bob', name: 'Bob', email: 'bob@example.com', archetype: 'ux', score: 16 },
-      { rank: 2, userId: 'carla', name: 'Carla', email: 'carla@example.com', archetype: 'qa', score: 6 },
+      { rank: 1, userId: 'bob', name: 'Bob', email: 'bob@example.com', archetype: 'ux', score: 16, level: 2 },
+      { rank: 2, userId: 'carla', name: 'Carla', email: 'carla@example.com', archetype: 'qa', score: 6, level: 1 },
     ],
-    currentUser: { rank: 3, userId: 'alice', name: 'Alice', email: 'alice@example.com', archetype: 'developer', score: 5 },
+    currentUser: { rank: 3, userId: 'alice', name: 'Alice', email: 'alice@example.com', archetype: 'developer', score: 5, level: 3 },
     ...overrides,
   }
 }
@@ -49,44 +50,46 @@ describe('RankingsPage', () => {
     vi.useRealTimers()
   })
 
-  it('shows the four rankings and the current user position', async () => {
+  it('muestra las 11 categorías, la categoría total por defecto y la posición propia', async () => {
     mocks.getByCategory.mockResolvedValueOnce(ranking())
 
     render(<RankingsPage />)
 
     expect(await screen.findByText('Bob')).toBeTruthy()
-    expect(screen.getByRole('tab', { name: /Aura Tech/i }).getAttribute('aria-selected')).toBe('true')
-    expect(screen.getByRole('tab', { name: /Expertise/i })).toBeTruthy()
-    expect(screen.getByRole('tab', { name: /Contactos/i })).toBeTruthy()
-    expect(screen.getByRole('tab', { name: /Victorias/i })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: /Total/i }).getAttribute('aria-selected')).toBe('true')
+    for (const meta of RANKING_META) {
+      expect(screen.getByRole('tab', { name: meta.shortLabel })).toBeTruthy()
+    }
+    expect(screen.queryByRole('tab', { name: /Contactos/i })).toBeNull()
+    expect(screen.getByText((content) => content.includes('Nv. 2'))).toBeTruthy()
     expect(screen.getByText('TU POSICIÓN')).toBeTruthy()
     expect(screen.getByText('Carla')).toBeTruthy()
 
-    expect(mocks.getByCategory).toHaveBeenCalledWith('aura', {
+    expect(mocks.getByCategory).toHaveBeenCalledWith('expertise', {
       limit: 20,
       currentUserId: 'alice',
     })
   })
 
-  it('loads the selected ranking category', async () => {
+  it('carga la categoría seleccionada (ranking por arquetipo)', async () => {
     mocks.getByCategory
       .mockResolvedValueOnce(ranking())
       .mockResolvedValueOnce(ranking({
-        category: 'expertise',
-        entries: [{ rank: 1, userId: 'alice', name: 'Alice', email: 'alice@example.com', archetype: 'developer', score: 11 }],
-        currentUser: { rank: 1, userId: 'alice', name: 'Alice', email: 'alice@example.com', archetype: 'developer', score: 11 },
+        category: 'expertise_ux',
+        entries: [{ rank: 1, userId: 'alice', name: 'Alice', email: 'alice@example.com', archetype: 'developer', score: 11, level: 3 }],
+        currentUser: { rank: 1, userId: 'alice', name: 'Alice', email: 'alice@example.com', archetype: 'developer', score: 11, level: 3 },
       }))
 
     render(<RankingsPage />)
     await screen.findByText('Bob')
 
-    fireEvent.click(screen.getByRole('tab', { name: /Expertise/i }))
+    fireEvent.click(screen.getByRole('tab', { name: 'UX' }))
 
     await waitFor(() => {
-      expect(screen.getByRole('tab', { name: /Expertise/i }).getAttribute('aria-selected')).toBe('true')
+      expect(screen.getByRole('tab', { name: 'UX' }).getAttribute('aria-selected')).toBe('true')
     })
     expect(await screen.findByText('(Tú)')).toBeTruthy()
-    expect(mocks.getByCategory).toHaveBeenLastCalledWith('expertise', {
+    expect(mocks.getByCategory).toHaveBeenLastCalledWith('expertise_ux', {
       limit: 20,
       currentUserId: 'alice',
     })

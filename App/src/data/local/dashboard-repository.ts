@@ -7,6 +7,7 @@ import type {
   RecentEvolution,
 } from '../../lib/dashboard'
 import type { RankingCategory, RankingEntry } from '../../lib/rankings'
+import { RANKING_CATEGORIES } from '../../lib/rankings'
 import type { PlayerMetrics } from '../../lib/metrics'
 import type { User } from '../../auth/types'
 import { getEvolutionStageFromTotal } from '../../lib/evolution'
@@ -21,7 +22,7 @@ import { localUserRepository } from './user-repository'
 const DEFAULT_RANKINGS_LIMIT = 5
 const DEFAULT_EVOLUTIONS_LIMIT = 10
 const DEFAULT_PARTICIPANTS_LIMIT = 60
-const CATEGORIES: RankingCategory[] = ['aura', 'expertise', 'contacts', 'wins']
+const CATEGORIES: readonly RankingCategory[] = RANKING_CATEGORIES
 
 interface UserAggregate {
   metrics: PlayerMetrics

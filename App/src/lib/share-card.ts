@@ -1,5 +1,8 @@
 import { ARCHETYPES } from './constants'
 import { EVOLUTION_THRESHOLDS, getEvolutionStage } from './evolution'
+import { computeLevel } from './level'
+import { normalizeExpertiseByArchetype } from './metrics'
+import { RANKING_META } from './rankings'
 import { getMonsterAssets } from '../monster/generator'
 import type { Archetype, MonsterAssets, MonsterParams } from '../monster/types'
 import type { PlayerMetrics } from './metrics'
@@ -19,12 +22,9 @@ export const SHARE_CARD_LAYERS = [
   'badge',
 ] as const
 
-export const RANKING_LABELS: Record<RankingCategory, string> = {
-  aura: 'Aura Tech',
-  expertise: 'Expertise',
-  contacts: 'Contactos',
-  wins: 'Victorias',
-}
+export const RANKING_LABELS = Object.fromEntries(
+  RANKING_META.map(meta => [meta.category, meta.label]),
+) as Record<RankingCategory, string>
 
 /** Posición del usuario en una categoría de ranking. */
 export interface ShareCardRanking {
@@ -42,6 +42,8 @@ export interface ShareCardInput {
   metrics: PlayerMetrics
   params: MonsterParams
   achievements: Achievement[]
+  /** Combates ganados: input del cálculo del nivel. */
+  wins?: number
   featuredAchievementId?: string
   rankings?: ShareCardRanking[]
 }
@@ -59,7 +61,9 @@ export interface ShareCardModel {
   fullSpecies: string
   /** Etiqueta de evolución; `null` en el estadio Base (no se muestra nada). */
   evolutionLabel: string | null
+  level: number
   expertise: number
+  expertiseByArchetype: Record<Archetype, number>
   auraTech: number
   achievements: Achievement[]
   featured: Achievement | null
@@ -82,6 +86,7 @@ function slugify(value: string): string {
 export function buildShareText(input: {
   userName: string
   monsterName: string
+  level: number
   expertise: number
   auraTech: number
   achievementCount: number
@@ -91,7 +96,7 @@ export function buildShareText(input: {
     return `¡Desbloqueé "${input.featured.name}" en BilboStack 2027! ${input.featured.description} #BilboStack2027 #Inetum`
   }
 
-  return `¡Esta es mi criatura ${input.monsterName} en BilboStack 2027! ⚡ ${input.expertise} Expertise · ✨ ${input.auraTech} Aura Tech · ${input.achievementCount} logros. #BilboStack2027 #Inetum`
+  return `¡Esta es mi criatura ${input.monsterName} en BilboStack 2027! ⚡ ${input.expertise} Expertise · 🎖️ Nv. ${input.level} · ✨ ${input.auraTech} Aura Tech · ${input.achievementCount} logros. #BilboStack2027 #Inetum`
 }
 
 export function buildShareCardModel(input: ShareCardInput): ShareCardModel {
@@ -107,6 +112,12 @@ export function buildShareCardModel(input: ShareCardInput): ShareCardModel {
     .filter(ranking => ranking.rank > 0)
     .sort((left, right) => left.rank - right.rank)
     .slice(0, 3)
+  const expertiseByArchetype = normalizeExpertiseByArchetype(input.metrics.expertiseByArchetype)
+  const level = computeLevel({
+    expertise: input.metrics.expertise,
+    wins: input.wins ?? 0,
+    achievements: input.achievements.length,
+  })
 
   return {
     kind: featured ? 'achievement' : 'monster',
@@ -118,7 +129,9 @@ export function buildShareCardModel(input: ShareCardInput): ShareCardModel {
     monsterName: input.params.monsterName,
     fullSpecies: input.params.fullSpecies,
     evolutionLabel: evolution === 0 ? null : evolutionLabel,
+    level,
     expertise: input.metrics.expertise,
+    expertiseByArchetype,
     auraTech: input.metrics.auraTech,
     achievements: input.achievements,
     featured,
@@ -127,6 +140,7 @@ export function buildShareCardModel(input: ShareCardInput): ShareCardModel {
     shareText: buildShareText({
       userName: input.user.name,
       monsterName: input.params.monsterName,
+      level,
       expertise: input.metrics.expertise,
       auraTech: input.metrics.auraTech,
       achievementCount: input.achievements.length,

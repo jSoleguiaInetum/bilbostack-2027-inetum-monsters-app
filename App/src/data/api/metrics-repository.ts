@@ -21,10 +21,14 @@ export function createApiMetricsRepository(client: HttpClient): MetricsRepositor
     action: Parameters<MetricsRepository['addReward']>[1],
     contactArchetype?: Parameters<MetricsRepository['addReward']>[2],
     userArchetype?: Parameters<MetricsRepository['addReward']>[3],
+    expertiseArchetype?: Parameters<MetricsRepository['addReward']>[4],
   ) {
     return toMetrics(await client.request<MetricsDto>(
       `/users/${encodeURIComponent(userId)}/metrics/rewards`,
-      { method: 'POST', body: { action, contactArchetype, userArchetype } },
+      {
+        method: 'POST',
+        body: { action, contactArchetype, userArchetype, expertiseArchetype },
+      },
     ))
   }
 

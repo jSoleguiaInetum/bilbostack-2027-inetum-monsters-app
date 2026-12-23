@@ -14,7 +14,7 @@ import {
  * Discrepancias con el guion original (se comprueba el comportamiento real):
  * - `/` es una ruta protegida: sin sesión redirige a `/login`, que es la
  *   entrada pública (no existe una "Home pública" en `/`).
- * - El nav inferior tiene 4 tabs (Monstruo, Escanear, Logros, Rankings), no 5.
+ * - El nav inferior tiene 4 tabs (Monstruo, Escanear, QR, Logros) desde el P1.
  * - `/share/:userId` lo sirve el backend (OG dinámico); en preview local cae
  *   en el SPA y redirige a `/login`.
  */
@@ -155,11 +155,11 @@ test.describe('U0 — Visitante sin cuenta', () => {
     expect(normalized).toEqual([
       expect.stringContaining('Monstruo'),
       expect.stringContaining('Escanear'),
+      expect.stringContaining('QR'),
       expect.stringContaining('Logros'),
-      expect.stringContaining('Rankings'),
     ])
 
-    for (const label of ['Monstruo', 'Escanear', 'Logros', 'Rankings']) {
+    for (const label of ['Monstruo', 'Escanear', 'QR', 'Logros']) {
       await expect(nav.getByRole('button', { name: new RegExp(label) })).toBeVisible()
     }
     await expect(nav.getByRole('button', { name: /Monstruo/ })).toHaveAttribute('aria-current', 'page')

@@ -135,14 +135,14 @@ test.describe('matriz de dispositivos - elementos criticos', () => {
     const nav = page.locator('nav')
     await expect(nav).toBeVisible()
 
-    for (const label of ['Monstruo', 'Escanear', 'Logros', 'Rankings']) {
+    for (const label of ['Monstruo', 'Escanear', 'QR', 'Logros']) {
       await expect(nav.getByRole('button', { name: new RegExp(label) })).toBeVisible()
     }
 
-    const lastTab = nav.getByRole('button', { name: /Rankings/ })
+    const lastTab = nav.getByRole('button', { name: /Logros/ })
     const box = await lastTab.boundingBox()
     const viewport = page.viewportSize()
-    expect(box, `el tab Rankings no es visible en ${testInfo.project.name}`).not.toBeNull()
+    expect(box, `el tab Logros no es visible en ${testInfo.project.name}`).not.toBeNull()
     expect(box!.x + box!.width).toBeLessThanOrEqual((viewport?.width ?? 0) + 1)
   })
 

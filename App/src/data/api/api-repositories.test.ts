@@ -3,6 +3,7 @@ import { createApiRepositories } from './index'
 import { HttpClient } from './http-client'
 import { metricFixture } from '../../lib/metrics-test-helpers'
 import { emptyExpertiseByArchetype } from '../../lib/metrics'
+import { defaultFeatureFlags } from '../../lib/feature-flags'
 
 function jsonResponse(body: unknown, status = 200): Response {
   return {
@@ -216,7 +217,7 @@ describe('api domain repositories', () => {
     })
     expect(dashboard.rankings.aura).toHaveLength(1)
     expect(dashboard.rankings.expertise).toEqual([])
-    expect(dashboard.rankings.contacts).toEqual([])
+    expect(dashboard.rankings.expertise_qa).toEqual([])
     expect(dashboard.rankings.wins).toEqual([])
     expect(dashboard.recentEvolutions[0]).toMatchObject({
       userId: 'user-2',
@@ -571,11 +572,8 @@ describe('api domain repositories', () => {
     const flags = await repositories.featureFlags.list()
 
     expect(flags).toEqual({
+      ...defaultFeatureFlags(),
       inventory: true,
-      missions: false,
-      resultsMonsters: true,
-      resultsRankings: true,
-      resultsQr: true,
     })
     const [url] = fetchMock.mock.calls[0] as [string]
     expect(url).toBe('https://api.test/feature-flags')
@@ -587,11 +585,8 @@ describe('api domain repositories', () => {
     const flags = await repositories.featureFlags.set('inventory', false)
 
     expect(flags).toEqual({
+      ...defaultFeatureFlags(),
       inventory: false,
-      missions: false,
-      resultsMonsters: true,
-      resultsRankings: true,
-      resultsQr: true,
     })
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
     expect(url).toBe('https://api.test/feature-flags/inventory')

@@ -32,6 +32,34 @@ test.setTimeout(60_000)
 
 const ADMIN_HEADING = 'Panel de administración'
 
+const RANKING_FLAG_NAMES = [
+  'Pantalla de evento · ranking Expertise total',
+  'Pantalla de evento · ranking Expertise Developer',
+  'Pantalla de evento · ranking Expertise UX / Design',
+  'Pantalla de evento · ranking Expertise DevOps / Platform',
+  'Pantalla de evento · ranking Expertise QA',
+  'Pantalla de evento · ranking Expertise Product',
+  'Pantalla de evento · ranking Expertise Management',
+  'Pantalla de evento · ranking Expertise IA Engineer',
+  'Pantalla de evento · ranking Expertise Multiclass',
+  'Pantalla de evento · ranking Victorias',
+  'Pantalla de evento · ranking Aura Tech',
+]
+
+const RANKING_PANEL_LABELS = [
+  'Expertise total',
+  'Expertise Developer',
+  'Expertise UX / Design',
+  'Expertise DevOps / Platform',
+  'Expertise QA',
+  'Expertise Product',
+  'Expertise Management',
+  'Expertise IA Engineer',
+  'Expertise Multiclass',
+  'Victorias',
+  'Aura Tech',
+]
+
 test.describe('U5 — Admin', () => {
   test('U5 #1: entrar con cuenta admin y acceder al panel', async ({ page }) => {
     await seedOnce(page, { withSession: false })
@@ -80,7 +108,7 @@ test.describe('U5 — Admin', () => {
         check: async () => {
           await expect(page.getByRole('switch', { name: /^Inventario:/ })).toBeVisible()
           await expect(page.getByRole('switch', { name: /^Misiones:/ })).toBeVisible()
-          await expect(page.getByRole('switch', { name: /^Pantalla de evento · carrusel:/ })).toBeVisible()
+          await expect(page.getByRole('switch', { name: /^Pantalla de evento · carrusel de monstruos:/ })).toBeVisible()
         },
       },
       {
@@ -188,20 +216,21 @@ test.describe('U5 — Admin', () => {
     expect(errors.errors).toEqual([])
   })
 
-  test('U5 #4: flags — activar y desactivar los cinco flags', async ({ page }) => {
+  test('U5 #4: flags — activar y desactivar los 15 flags (2 generales + 13 de pantalla de evento)', async ({ page }) => {
     await seedOnce(page)
     const errors = collectErrors(page)
 
     const flags: Array<{ name: string; initial: boolean }> = [
       { name: 'Inventario', initial: true },
       { name: 'Misiones', initial: true },
-      { name: 'Pantalla de evento · carrusel', initial: true },
-      { name: 'Pantalla de evento · rankings', initial: true },
+      { name: 'Pantalla de evento · carrusel de monstruos', initial: true },
+      ...RANKING_FLAG_NAMES.map(name => ({ name, initial: true })),
       { name: 'Pantalla de evento · QR', initial: true },
     ]
 
     await page.goto('/admin/flags')
     await expect(page.getByRole('heading', { name: '🚩 Feature flags' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '📺 Pantalla del evento' })).toBeVisible()
 
     for (const flag of flags) {
       const initialToggle = page.getByRole('switch', { name: new RegExp(`^${flag.name}:`) })
@@ -216,7 +245,17 @@ test.describe('U5 — Admin', () => {
       inventory: true,
       missions: true,
       resultsMonsters: true,
-      resultsRankings: true,
+      resultsRankingsExpertise: true,
+      resultsRankingsExpertiseDeveloper: true,
+      resultsRankingsExpertiseUx: true,
+      resultsRankingsExpertiseDevops: true,
+      resultsRankingsExpertiseQa: true,
+      resultsRankingsExpertiseProduct: true,
+      resultsRankingsExpertiseManagement: true,
+      resultsRankingsExpertiseIa: true,
+      resultsRankingsExpertiseMulticlass: true,
+      resultsRankingsWins: true,
+      resultsRankingsAura: true,
       resultsQr: true,
     })
 
@@ -267,11 +306,10 @@ test.describe('U5 — Admin', () => {
     await switchUser(page, SEED_PEOPLE.grace.id)
     await expect(page.getByRole('heading', { name: 'Grace Ops', exact: true })).toBeVisible()
 
-    // En la Home el panel de Inventario desaparece y Contactos no ofrece Misiones.
+    // P1: la Home ya no tiene bloques de Inventario/Misiones/Contactos.
     await expect(page.getByRole('button', { name: /Inventario/ })).toHaveCount(0)
-    await page.getByRole('button', { name: /Contactos/ }).click()
-    await expect(page.locator('#panel-contacts')).toBeVisible()
-    await expect(page.locator('#panel-contacts').getByRole('link', { name: /Misiones/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Contactos/ })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /Misiones/ })).toHaveCount(0)
 
     await page.goto('/inventory')
     await expect(page).toHaveURL(/\/$/)
@@ -286,7 +324,6 @@ test.describe('U5 — Admin', () => {
     await setFlagViaAdmin(page, 'Inventario', true)
     await setFlagViaAdmin(page, 'Misiones', true)
     await switchUser(page, SEED_PEOPLE.grace.id)
-    await expect(page.getByRole('button', { name: /Inventario/ })).toBeVisible()
     await page.goto('/inventory')
     await expect(page).toHaveURL(/\/inventory$/)
     await expect(page.getByRole('heading', { name: 'Inventario' })).toBeVisible()
@@ -455,7 +492,7 @@ test.describe('U5 — Admin', () => {
     await expect(page.getByRole('heading', { name: '🔳 QR del evento' })).toBeVisible()
     await expectNoOverflow(page, 'dashboard-public-results con todos los flags')
 
-    await setFlagViaAdmin(page, 'Pantalla de evento · carrusel', false)
+    await setFlagViaAdmin(page, 'Pantalla de evento · carrusel de monstruos', false)
     await page.goto('/dashboard-public-results')
     await expect(page.getByRole('heading', { name: 'Pantalla del evento' })).toBeVisible()
     await expect(page.locator('section[aria-label="Monstruos de los participantes"]')).toHaveCount(0)
@@ -463,7 +500,9 @@ test.describe('U5 — Admin', () => {
     await expect(page.locator('section[aria-label="Rankings"]')).toBeVisible()
     await expect(page.getByRole('heading', { name: '🔳 QR del evento' })).toBeVisible()
 
-    await setFlagViaAdmin(page, 'Pantalla de evento · rankings', false)
+    for (const name of RANKING_FLAG_NAMES) {
+      await setFlagViaAdmin(page, name, false)
+    }
     await page.goto('/dashboard-public-results')
     await expect(page.getByRole('heading', { name: 'Pantalla del evento' })).toBeVisible()
     await expect(page.locator('section[aria-label="Monstruos de los participantes"]')).toHaveCount(0)
@@ -549,7 +588,7 @@ test.describe('U6 — Pantalla pública / proyector', () => {
     await page.goto(RESULTS_URL)
     await expect(page.getByRole('heading', { name: 'Pantalla del evento' })).toBeVisible()
     const carousel = page.locator('section[aria-label="Monstruos de los participantes"]')
-    const figures = carousel.locator('figure')
+    const figures = carousel.locator('[data-active="true"] figure')
     await expect(figures).toHaveCount(6)
     await expect(figures.filter({ hasText: 'Grace Ops' })).toHaveCount(1)
 
@@ -587,7 +626,7 @@ test.describe('U6 — Pantalla pública / proyector', () => {
     expect(errors.errors).toEqual([])
   })
 
-  test('U6 #4 y #5: rankings top 5 y hueco reservado para el QR publicable', async ({ page }) => {
+  test('U6 #4 y #5: rankings top 5 en 11 paneles y QR real de acceso a la app', async ({ page }) => {
     await seedOnce(page)
     const errors = collectErrors(page)
 
@@ -597,11 +636,12 @@ test.describe('U6 — Pantalla pública / proyector', () => {
     const rankings = page.locator('section[aria-label="Rankings"]')
     await expect(rankings).toBeVisible()
     const panels = rankings.locator('section')
-    await expect(panels).toHaveCount(4)
-    for (const label of ['Aura Tech', 'Expertise', 'Contactos', 'Victorias']) {
+    await expect(panels).toHaveCount(11)
+    for (const label of RANKING_PANEL_LABELS) {
       await expect(rankings.getByRole('heading', { name: new RegExp(label) })).toBeVisible()
     }
-    for (let index = 0; index < 4; index++) {
+    await expect(rankings.getByRole('heading', { name: /Contactos/i })).toHaveCount(0)
+    for (let index = 0; index < 11; index++) {
       const items = panels.nth(index).locator('ol li')
       await expect(items).toHaveCount(5)
       await expect(items.first()).toContainText('1')
@@ -611,11 +651,12 @@ test.describe('U6 — Pantalla pública / proyector', () => {
     const auraPanel = panels.filter({ hasText: 'Aura Tech' }).first()
     await expect(auraPanel.locator('ol li').first()).toContainText('Grace Ops')
 
-    // Hueco del QR publicable
+    // QR real del evento: codifica la URL de la app.
     await expect(page.getByRole('heading', { name: '🔳 QR del evento' })).toBeVisible()
-    await expect(
-      page.getByText('Hueco reservado para el QR publicable (contenido por definir)'),
-    ).toBeVisible()
+    const qr = page.getByRole('img', { name: 'QR del evento' })
+    await expect(qr).toBeVisible()
+    await expect(qr).toHaveAttribute('src', /^data:image\/png;base64,/)
+    await expect(page.getByText('Escanea para acceder a la app')).toBeVisible()
 
     expect(errors.pageErrors).toEqual([])
     expect(errors.errors).toEqual([])
@@ -627,7 +668,7 @@ test.describe('U6 — Pantalla pública / proyector', () => {
     const requestedUrls: string[] = []
     page.on('request', (request) => requestedUrls.push(request.url()))
 
-    await setFlagViaAdmin(page, 'Pantalla de evento · carrusel', false)
+    await setFlagViaAdmin(page, 'Pantalla de evento · carrusel de monstruos', false)
     await page.goto(RESULTS_URL)
     await expect(page.getByRole('heading', { name: 'Pantalla del evento' })).toBeVisible()
     await expect(page.locator('section[aria-label="Monstruos de los participantes"]')).toHaveCount(0)
@@ -643,15 +684,16 @@ test.describe('U6 — Pantalla pública / proyector', () => {
     expect(errors.errors).toEqual([])
   })
 
-  test('U6 #7: apagar resultsRankings oculta la sección de rankings', async ({ page }) => {
+  test('U6 #7: apagar el flag de un panel oculta solo ese panel de ranking', async ({ page }) => {
     await seedOnce(page)
     const errors = collectErrors(page)
 
-    await setFlagViaAdmin(page, 'Pantalla de evento · rankings', false)
+    await setFlagViaAdmin(page, 'Pantalla de evento · ranking Aura Tech', false)
     await page.goto(RESULTS_URL)
     await expect(page.getByRole('heading', { name: 'Pantalla del evento' })).toBeVisible()
-    await expect(page.locator('section[aria-label="Rankings"]')).toHaveCount(0)
-    await expect(page.getByText('📊 Rankings')).toHaveCount(0)
+    await expect(page.locator('section[aria-label="Rankings"]')).toBeVisible()
+    await expect(page.locator('section[aria-label="Rankings"]').getByRole('heading', { name: /Aura Tech/i })).toHaveCount(0)
+    await expect(page.locator('section[aria-label="Rankings"]').getByRole('heading', { name: /Expertise total/i })).toBeVisible()
     await expect(page.locator('section[aria-label="Monstruos de los participantes"]')).toBeVisible()
     await expect(page.getByRole('heading', { name: '🔳 QR del evento' })).toBeVisible()
 
@@ -659,7 +701,7 @@ test.describe('U6 — Pantalla pública / proyector', () => {
     expect(errors.errors).toEqual([])
   })
 
-  test('U6 #8: apagar resultsQr oculta el hueco del QR', async ({ page }) => {
+  test('U6 #8: apagar el QR oculta el panel del QR', async ({ page }) => {
     await seedOnce(page)
     const errors = collectErrors(page)
 
@@ -667,7 +709,7 @@ test.describe('U6 — Pantalla pública / proyector', () => {
     await page.goto(RESULTS_URL)
     await expect(page.getByRole('heading', { name: 'Pantalla del evento' })).toBeVisible()
     await expect(page.getByRole('heading', { name: '🔳 QR del evento' })).toHaveCount(0)
-    await expect(page.getByText('Hueco reservado para el QR publicable')).toHaveCount(0)
+    await expect(page.getByRole('img', { name: 'QR del evento' })).toHaveCount(0)
     await expect(page.locator('section[aria-label="Monstruos de los participantes"]')).toBeVisible()
     await expect(page.locator('section[aria-label="Rankings"]')).toBeVisible()
 

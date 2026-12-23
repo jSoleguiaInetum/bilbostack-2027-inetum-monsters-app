@@ -28,20 +28,18 @@ export type ActionType =
   | 'talk_checkin'
   | 'achievement'
   | 'question_correct'
-  | 'question_wrong'
   | 'mission_complete'
 
 export const REWARDS: Record<ActionType, { expertise: number; auraTech: number }> = {
   register:          { expertise: 1, auraTech: 1 },
   contact_add:       { expertise: 0, auraTech: 2 },
   contact_diverse:   { expertise: 0, auraTech: 3 },
-  battle_win:        { expertise: 5, auraTech: 3 },
-  battle_loss:       { expertise: 2, auraTech: 1 },
-  battle_draw:       { expertise: 3, auraTech: 2 },
+  battle_win:        { expertise: 0, auraTech: 5 },
+  battle_loss:       { expertise: 0, auraTech: 1 },
+  battle_draw:       { expertise: 0, auraTech: 3 },
   talk_checkin:      { expertise: 0, auraTech: 5 },
   achievement:       { expertise: 0, auraTech: 2 },
-  question_correct:  { expertise: 3, auraTech: 0 },
-  question_wrong:    { expertise: 1, auraTech: 0 },
+  question_correct:  { expertise: 1, auraTech: 0 },
   mission_complete:  { expertise: 0, auraTech: 0 },
 }
 
@@ -143,6 +141,8 @@ export function applyReward(
   action: ActionType,
   contactArchetype?: Archetype,
   userArchetype?: Archetype,
+  /** Arquetipo destino del expertise (p. ej. el de la pregunta acertada). */
+  expertiseArchetype?: Archetype,
 ): PlayerMetrics {
   let reward = { ...REWARDS[action] }
 
@@ -155,8 +155,11 @@ export function applyReward(
   }
 
   const expertiseByArchetype = normalizeExpertiseByArchetype(metrics.expertiseByArchetype)
-  // En P0 el expertise se acredita siempre al arquetipo propio.
-  const targetArchetype: Archetype = isArchetype(userArchetype) ? userArchetype : 'multiclass'
+  const targetArchetype: Archetype = isArchetype(expertiseArchetype)
+    ? expertiseArchetype
+    : isArchetype(userArchetype)
+      ? userArchetype
+      : 'multiclass'
   if (reward.expertise > 0) {
     expertiseByArchetype[targetArchetype] += reward.expertise
   }

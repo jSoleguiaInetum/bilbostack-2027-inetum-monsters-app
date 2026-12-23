@@ -8,6 +8,7 @@ import { MonsterSkeleton } from '../components/MonsterSkeleton'
 import { RarityBadge } from '../monster/RarityBadge'
 import { generateMonster } from '../monster/generator'
 import { getEvolutionStage } from '../lib/evolution'
+import { computeLevel } from '../lib/level'
 import { useRepositories } from '../data/DataProvider'
 import { ARCHETYPES } from '../lib/constants'
 import type { User } from '../auth/types'
@@ -20,7 +21,7 @@ export function UserCardPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const { user, getUserById } = useAuth()
-  const { contacts, battles, metrics: metricsRepository } = useRepositories()
+  const { contacts, battles, metrics: metricsRepository, achievements } = useRepositories()
 
   const { addMetricsReward } = useMetrics()
 
@@ -38,6 +39,7 @@ export function UserCardPage() {
 
   const [params, setParams] = useState<MonsterParams | null>(null)
   const [targetMetrics, setTargetMetrics] = useState<PlayerMetrics | null>(null)
+  const [targetLevel, setTargetLevel] = useState<number | null>(null)
   const [connected, setConnected] = useState(false)
   const [alreadyFought, setAlreadyFought] = useState(false)
 
@@ -92,6 +94,34 @@ export function UserCardPage() {
       active = false
     }
   }, [targetId, metricsRepository])
+
+  useEffect(() => {
+    if (userFromStore?.level !== undefined) {
+      setTargetLevel(userFromStore.level)
+      return
+    }
+    if (!targetId || !targetMetrics) {
+      setTargetLevel(null)
+      return
+    }
+
+    let active = true
+    Promise.all([
+      battles.list(targetId).catch(() => []),
+      achievements.listUnlocked(targetId).catch(() => []),
+    ]).then(([battleList, unlocked]) => {
+      if (!active) return
+      setTargetLevel(computeLevel({
+        expertise: targetMetrics.expertise,
+        wins: battleList.filter(battle => battle.outcome === 'win').length,
+        achievements: unlocked.length,
+      }))
+    })
+
+    return () => {
+      active = false
+    }
+  }, [userFromStore, targetId, targetMetrics, battles, achievements])
 
   useEffect(() => {
     if (!user || !targetId) {
@@ -177,6 +207,9 @@ export function UserCardPage() {
           <p className="text-white text-sm font-bold">
             {targetName} · {archetypeInfo?.name ?? targetArchetype}
           </p>
+          {targetLevel !== null && (
+            <p className="text-accent text-[10px] font-bold mt-1">🎖️ Nivel {targetLevel}</p>
+          )}
           {targetMetrics && (
             <p className="text-tech text-[10px] mt-1">
               ⚡ {targetMetrics.expertise} Expertise · ✨ {targetMetrics.auraTech} Aura Tech

@@ -6,18 +6,14 @@ import { MonsterCard } from '../monster/MonsterCard'
 import { MonsterFrame } from '../components/MonsterFrame'
 import { generateMonster } from '../monster/generator'
 import { ARCHETYPES } from '../lib/constants'
+import { RANKING_META, rankingMetaFor } from '../lib/rankings'
 import type { Ranking, RankingCategory, RankingEntry } from '../lib/rankings'
 import type { MonsterParams } from '../monster/types'
 
 export const RANKINGS_REFRESH_MS = 60_000
 const RANKINGS_LIMIT = 20
 
-const TABS: Array<{ category: RankingCategory; label: string }> = [
-  { category: 'aura', label: 'Aura Tech' },
-  { category: 'expertise', label: 'Expertise' },
-  { category: 'contacts', label: 'Contactos' },
-  { category: 'wins', label: 'Victorias' },
-]
+const TABS = RANKING_META
 
 function rankLabel(rank: number): string {
   if (rank === 1) return '🥇'
@@ -61,7 +57,9 @@ function RankingRow({
           {entry.name}
           {isCurrentUser && <span className="ml-2 text-[8px] text-accent">(Tú)</span>}
         </p>
-        <p className="text-[8px] text-tech">{archetypeInfo?.name ?? entry.archetype}</p>
+        <p className="text-[8px] text-tech">
+          {archetypeInfo?.name ?? entry.archetype} · Nv. {entry.level}
+        </p>
       </div>
       <span className="text-sm font-bold text-accent">{entry.score}</span>
     </li>
@@ -84,7 +82,7 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
 export function RankingsPage() {
   const { user } = useAuth()
   const { rankings } = useRepositories()
-  const [category, setCategory] = useState<RankingCategory>('aura')
+  const [category, setCategory] = useState<RankingCategory>('expertise')
   const [ranking, setRanking] = useState<Ranking | null>(null)
   const [monsters, setMonsters] = useState<Map<string, MonsterParams>>(new Map())
   const [loading, setLoading] = useState(true)
@@ -148,7 +146,7 @@ export function RankingsPage() {
 
   if (!user) return null
 
-  const activeTab = TABS.find(tab => tab.category === category) ?? TABS[0]
+  const activeTab = rankingMetaFor(category)
   const currentUserIsVisible = ranking?.entries.some(entry => entry.userId === user.id) ?? false
 
   return (
@@ -156,7 +154,9 @@ export function RankingsPage() {
       <header className="page-header flex items-center justify-between px-6 py-4">
         <div>
           <h1 className="text-lg font-bold text-white">📊 Rankings</h1>
-          <p className="mt-1 text-[9px] text-tech">Top 20 · se actualiza cada minuto</p>
+          <p className="mt-1 text-[9px] text-tech">
+            {activeTab.label} · Top {RANKINGS_LIMIT} · se actualiza cada minuto
+          </p>
         </div>
         {ranking && <span className="text-[9px] text-tech">{ranking.entries.length} jugadores</span>}
       </header>
@@ -164,7 +164,7 @@ export function RankingsPage() {
       <div
         role="tablist"
         aria-label="Categorías de ranking"
-        className="flex border-b border-primary"
+        className="flex overflow-x-auto border-b border-primary"
       >
         {TABS.map(tab => {
           const isActive = tab.category === category
@@ -177,13 +177,14 @@ export function RankingsPage() {
               aria-controls="rankings-panel"
               onClick={() => setCategory(tab.category)}
               className={[
-                'flex flex-1 min-w-0 items-center justify-center px-1 py-3 min-h-[44px] text-[9px] max-[359px]:text-[8px] font-bold transition-colors border-b-2 -mb-px',
+                'flex shrink-0 items-center justify-center gap-1 px-3 py-2 min-h-[44px] text-[9px] font-bold transition-colors border-b-2 -mb-px whitespace-nowrap',
                 isActive
                   ? 'border-[#FF2E93] text-[#FF2E93]'
                   : 'border-transparent text-tech hover:text-white',
               ].join(' ')}
             >
-              {tab.label}
+              <span aria-hidden="true">{tab.icon}</span>
+              {tab.shortLabel}
             </button>
           )
         })}

@@ -20,6 +20,7 @@ import type { User } from '../../auth/types'
 import { encodeQRPayload } from '../../qr/qr-codec'
 import { STORAGE_KEYS, userKey, writeJson } from './storage'
 import { emptyExpertiseByArchetype, totalExpertise } from '../../lib/metrics'
+import { defaultFeatureFlags } from '../../lib/feature-flags'
 import { metricFixture } from '../../lib/metrics-test-helpers'
 
 beforeEach(() => {
@@ -327,11 +328,9 @@ describe('local missions repository', () => {
 describe('local feature flags repository', () => {
   it('returns the defaults with inventory and missions disabled', async () => {
     expect(await localFeatureFlagsRepository.list()).toEqual({
+      ...defaultFeatureFlags(),
       inventory: false,
       missions: false,
-      resultsMonsters: true,
-      resultsRankings: true,
-      resultsQr: true,
     })
   })
 
@@ -339,25 +338,16 @@ describe('local feature flags repository', () => {
     const updated = await localFeatureFlagsRepository.set('inventory', true)
 
     expect(updated).toEqual({
+      ...defaultFeatureFlags(),
       inventory: true,
-      missions: false,
-      resultsMonsters: true,
-      resultsRankings: true,
-      resultsQr: true,
     })
     expect(await localFeatureFlagsRepository.list()).toEqual({
+      ...defaultFeatureFlags(),
       inventory: true,
-      missions: false,
-      resultsMonsters: true,
-      resultsRankings: true,
-      resultsQr: true,
     })
     expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.featureFlags) as string)).toEqual({
+      ...defaultFeatureFlags(),
       inventory: true,
-      missions: false,
-      resultsMonsters: true,
-      resultsRankings: true,
-      resultsQr: true,
     })
   })
 
@@ -365,11 +355,8 @@ describe('local feature flags repository', () => {
     writeJson(STORAGE_KEYS.featureFlags, { inventory: true, unknown: true })
 
     expect(await localFeatureFlagsRepository.list()).toEqual({
+      ...defaultFeatureFlags(),
       inventory: true,
-      missions: false,
-      resultsMonsters: true,
-      resultsRankings: true,
-      resultsQr: true,
     })
   })
 })
@@ -430,6 +417,11 @@ describe('local rankings repository', () => {
     writeJson(STORAGE_KEYS.users, users)
 
     await localMetricsRepository.initialize('alice', 'Inusual', 'developer')
+    await localMetricsRepository.addReward('alice', 'question_correct', undefined, 'developer', 'developer')
+    await localMetricsRepository.addReward('alice', 'question_correct', undefined, 'developer', 'developer')
+    for (let index = 0; index < 8; index++) {
+      await localMetricsRepository.addReward('alice', 'question_correct', undefined, 'developer', 'qa')
+    }
     await localMetricsRepository.addReward('alice', 'battle_win')
     await localMetricsRepository.addReward('alice', 'battle_win')
 
@@ -439,6 +431,9 @@ describe('local rankings repository', () => {
     await localMetricsRepository.addReward('bob', 'talk_checkin')
 
     await localMetricsRepository.initialize('carla', 'Inusual', 'qa')
+    for (let index = 0; index < 9; index++) {
+      await localMetricsRepository.addReward('carla', 'question_correct', undefined, 'qa', 'developer')
+    }
     await localMetricsRepository.addReward('carla', 'battle_win')
     await localMetricsRepository.addReward('carla', 'battle_loss')
     await localMetricsRepository.addReward('carla', 'battle_loss')
@@ -469,7 +464,7 @@ describe('local rankings repository', () => {
     await localBattlesRepository.save('carla', battle('battle-5', 'bob', 'loss'))
   }
 
-  it('ranks users in the four categories', async () => {
+  it('ranks users in the 11 categories (total, 8 archetypes, wins, aura)', async () => {
     await seedRankings()
 
     const expertise = await localRankingsRepository.getByCategory('expertise')
@@ -482,14 +477,28 @@ describe('local rankings repository', () => {
     const aura = await localRankingsRepository.getByCategory('aura')
     expect(aura.entries.map(entry => [entry.rank, entry.userId, entry.score])).toEqual([
       [1, 'bob', 16],
-      [2, 'alice', 7],
-      [3, 'carla', 6],
+      [2, 'alice', 11],
+      [3, 'carla', 8],
     ])
 
-    const contacts = await localRankingsRepository.getByCategory('contacts')
-    expect(contacts.entries.map(entry => [entry.rank, entry.userId, entry.score])).toEqual([
-      [1, 'bob', 2],
-      [2, 'alice', 1],
+    const developer = await localRankingsRepository.getByCategory('expertise_developer')
+    expect(developer.entries.map(entry => [entry.rank, entry.userId, entry.score])).toEqual([
+      [1, 'carla', 9],
+      [2, 'alice', 3],
+      [3, 'bob', 0],
+    ])
+
+    const qa = await localRankingsRepository.getByCategory('expertise_qa')
+    expect(qa.entries.map(entry => [entry.rank, entry.userId, entry.score])).toEqual([
+      [1, 'alice', 8],
+      [2, 'carla', 1],
+      [3, 'bob', 0],
+    ])
+
+    const ux = await localRankingsRepository.getByCategory('expertise_ux')
+    expect(ux.entries.map(entry => [entry.rank, entry.userId, entry.score])).toEqual([
+      [1, 'bob', 1],
+      [2, 'alice', 0],
       [3, 'carla', 0],
     ])
 
@@ -499,6 +508,74 @@ describe('local rankings repository', () => {
       [2, 'carla', 1],
       [3, 'bob', 0],
     ])
+
+    // Nivel: 1 + floor((expertise + 2·wins + 3·logros) / 10)
+    const bob = expertise.entries.find(entry => entry.userId === 'bob')
+    expect(bob?.level).toBe(1)
+    const alice = expertise.entries.find(entry => entry.userId === 'alice')
+    expect(alice?.level).toBe(2)
+  })
+
+  it('breaks ties by total time, mean time and concrete response times', async () => {
+    const tiedUsers: User[] = [
+      {
+        id: 'fast',
+        email: 'fast@example.com',
+        name: 'Fast',
+        archetype: 'developer',
+        role: 'participant',
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+      {
+        id: 'slow',
+        email: 'slow@example.com',
+        name: 'Slow',
+        archetype: 'developer',
+        role: 'participant',
+        createdAt: '2026-01-02T00:00:00.000Z',
+      },
+      {
+        id: 'none',
+        email: 'none@example.com',
+        name: 'None',
+        archetype: 'developer',
+        role: 'participant',
+        createdAt: '2026-01-03T00:00:00.000Z',
+      },
+    ]
+    writeJson(STORAGE_KEYS.users, tiedUsers)
+    for (const userId of ['fast', 'slow', 'none']) {
+      await localMetricsRepository.initialize(userId, 'Inusual', 'developer')
+    }
+
+    function timedBattle(id: string, opponentId: string, times: number[]): BattleResult {
+      return {
+        id,
+        opponentId,
+        opponentName: opponentId,
+        opponentArchetype: 'developer',
+        rounds: times.map((playerTimeMs) => ({
+          playerCorrect: true,
+          playerTimeMs,
+          opponentCorrect: true,
+          opponentTimeMs: playerTimeMs + 100,
+          winner: 'player' as const,
+        })),
+        outcome: 'win',
+        timestamp: '2026-01-01T00:00:00.000Z',
+      }
+    }
+
+    await localBattlesRepository.save('fast', timedBattle('b1', 'slow', [1000, 2000, 3000]))
+    await localBattlesRepository.save('slow', timedBattle('b2', 'fast', [2000, 2000, 2000]))
+    await localBattlesRepository.save('slow', timedBattle('b3', 'none', [3000, 3000, 3000]))
+
+    const ranking = await localRankingsRepository.getByCategory('expertise')
+
+    // fast y slow empatan a puntos (todos 1): fast 6000 ms total gana a slow 12000 ms
+    // (aunque slow tiene 6 respuestas: 12000/6 = 2000 > 6000/3 = 2000 → mismo medio,
+    //  pero el total ya decide). none no tiene tiempos y queda último.
+    expect(ranking.entries.map(entry => entry.userId)).toEqual(['fast', 'slow', 'none'])
   })
 
   it('keeps the current user position outside the returned top', async () => {
@@ -517,6 +594,7 @@ describe('local rankings repository', () => {
       email: 'bob@example.com',
       archetype: 'ux',
       score: 1,
+      level: 1,
     })
   })
 })
@@ -677,7 +755,7 @@ describe('local dashboard repository', () => {
 
     expect(dashboard.rankings.aura).toHaveLength(1)
     expect(dashboard.rankings.expertise).toHaveLength(1)
-    expect(dashboard.rankings.contacts).toHaveLength(1)
+    expect(dashboard.rankings.expertise_developer).toHaveLength(1)
     expect(dashboard.rankings.wins).toHaveLength(1)
     expect(dashboard.recentEvolutions).toHaveLength(1)
     expect(dashboard.recentEvolutions[0].userId).toBe('bob')

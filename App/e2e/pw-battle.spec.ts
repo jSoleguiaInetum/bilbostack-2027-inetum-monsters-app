@@ -17,10 +17,12 @@ import {
  */
 skipUnlessIphone14()
 
-const REWARDS: Record<string, { expertise: number; auraTech: number }> = {
-  '¡VICTORIA!': { expertise: 5, auraTech: 3 },
-  DERROTA: { expertise: 2, auraTech: 1 },
-  EMPATE: { expertise: 3, auraTech: 2 },
+// P1: la recompensa final solo suma Aura Tech (+5/+3/+1); el expertise son
+// +1 por acierto de pregunta (se pasa aparte a `expectRewardMatchesOutcome`).
+const AURA_REWARDS: Record<string, number> = {
+  '¡VICTORIA!': 5,
+  DERROTA: 1,
+  EMPATE: 3,
 }
 
 async function currentQuestionText(page: Page): Promise<string> {
@@ -70,12 +72,12 @@ async function playClockedBattle(
   throw new Error('El combate no terminó')
 }
 
-async function expectRewardMatchesOutcome(page: Page, outcome: string): Promise<void> {
-  const reward = REWARDS[outcome]
-  expect(reward, `resultado inesperado: ${outcome}`).toBeTruthy()
+async function expectRewardMatchesOutcome(page: Page, outcome: string, expertise: number): Promise<void> {
+  const auraTech = AURA_REWARDS[outcome]
+  expect(auraTech, `resultado inesperado: ${outcome}`).toBeTruthy()
   const overlay = page.locator('div.absolute.inset-0').first()
-  await expect(overlay.getByText(`+${reward.expertise}`, { exact: true })).toBeVisible()
-  await expect(overlay.getByText(`+${reward.auraTech}`, { exact: true })).toBeVisible()
+  await expect(overlay.getByText(`+${expertise}`, { exact: true })).toBeVisible()
+  await expect(overlay.getByText(`+${auraTech}`, { exact: true })).toBeVisible()
   await expect(overlay.getByText('Expertise', { exact: true })).toBeVisible()
   await expect(overlay.getByText('Aura Tech', { exact: true })).toBeVisible()
 }
@@ -93,7 +95,7 @@ test.describe('Combates', () => {
       archetype: SEED_PEOPLE.alan.archetype,
     })
     await expect(page.getByRole('heading', { name: '⚔️ COMBATE ⚔️' })).toBeVisible()
-    await expect(page.getByText('Mejor de 3 rondas — 10s por pregunta')).toBeVisible()
+    await expect(page.getByText('3 preguntas: 2 de tu arquetipo + 1 de otro · 10s por pregunta')).toBeVisible()
 
     // Ronda 1: timeout -> fallo. Rondas 2 y 3: respuesta correcta.
     await page.getByRole('button', { name: 'Empezar', exact: true }).click()
@@ -128,7 +130,8 @@ test.describe('Combates', () => {
     const outcome = page.getByText(/^(¡VICTORIA!|DERROTA|EMPATE)$/)
     await expect(outcome).toBeVisible({ timeout: 8_000 })
     const outcomeText = (await outcome.innerText()).trim()
-    await expectRewardMatchesOutcome(page, outcomeText)
+    // 2 aciertos (rondas 2 y 3) → +2 Expertise; Aura según el resultado.
+    await expectRewardMatchesOutcome(page, outcomeText, 2)
     // Alan UX ya era contacto de Ada en el seed: no debe repetir el aviso.
     await expect(page.getByText(/se ha añadido como contacto/)).toHaveCount(0)
 
@@ -180,7 +183,7 @@ test.describe('Combates', () => {
     await expect(page.getByText(/^(¡VICTORIA!|DERROTA|EMPATE)$/)).toBeVisible({ timeout: 8_000 })
   })
 
-  test('U1 #7: recompensa de VICTORIA (+5 Expertise / +3 Aura Tech)', async ({ page }) => {
+  test('U1 #7: recompensa de VICTORIA (+3 Expertise por aciertos / +5 Aura Tech)', async ({ page }) => {
     await installClock(page)
     await seedOnce(page)
     await page.goto('/')
@@ -193,10 +196,10 @@ test.describe('Combates', () => {
     await page.evaluate(() => { Math.random = () => 0.99 })
     const outcome = await playClockedBattle(page, 'correct')
     expect(outcome).toBe('¡VICTORIA!')
-    await expectRewardMatchesOutcome(page, outcome)
+    await expectRewardMatchesOutcome(page, outcome, 3)
   })
 
-  test('U1 #7: recompensa de DERROTA (+2 Expertise / +1 Aura Tech)', async ({ page }) => {
+  test('U1 #7: recompensa de DERROTA (+0 Expertise / +1 Aura Tech)', async ({ page }) => {
     await installClock(page)
     await seedOnce(page)
     await page.goto('/')
@@ -209,10 +212,10 @@ test.describe('Combates', () => {
     await page.evaluate(() => { Math.random = () => 0.01 })
     const outcome = await playClockedBattle(page, 'timeout')
     expect(outcome).toBe('DERROTA')
-    await expectRewardMatchesOutcome(page, outcome)
+    await expectRewardMatchesOutcome(page, outcome, 0)
   })
 
-  test('U1 #7: recompensa de EMPATE (+3 Expertise / +2 Aura Tech)', async ({ page }) => {
+  test('U1 #7: recompensa de EMPATE (+0 Expertise / +3 Aura Tech)', async ({ page }) => {
     await installClock(page)
     await seedOnce(page)
     await page.goto('/')
@@ -225,7 +228,7 @@ test.describe('Combates', () => {
     await page.evaluate(() => { Math.random = () => 0.99 })
     const outcome = await playClockedBattle(page, 'timeout')
     expect(outcome).toBe('EMPATE')
-    await expectRewardMatchesOutcome(page, outcome)
+    await expectRewardMatchesOutcome(page, outcome, 0)
   })
 
   test('12 #2: A y B libran un combate y queda registrado', async ({ page }) => {
@@ -244,7 +247,7 @@ test.describe('Combates', () => {
     await page.evaluate(() => { Math.random = () => 0.99 })
     const outcome = await playClockedBattle(page, 'correct')
     expect(['¡VICTORIA!', 'DERROTA', 'EMPATE']).toContain(outcome)
-    await expectRewardMatchesOutcome(page, outcome)
+    await expectRewardMatchesOutcome(page, outcome, 3)
 
     const battles = await page.evaluate(() =>
       JSON.parse(localStorage.getItem('bilbostack_battles_e2e-user-003') ?? '[]'),

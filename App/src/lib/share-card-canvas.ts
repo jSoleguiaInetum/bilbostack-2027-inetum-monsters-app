@@ -4,6 +4,7 @@ import {
   SHARE_CARD_WIDTH,
   type ShareCardModel,
 } from './share-card'
+import { ARCHETYPES } from './constants'
 
 const FONT_FAMILY = '"Press Start 2P", monospace'
 const COLORS = {
@@ -188,21 +189,50 @@ function drawMetricColumn(
   value: number,
   color: string,
   x: number,
+  width: number,
 ): void {
-  const width = 400
-  const y = 640
+  const y = 632
+  const height = 110
 
-  fillRoundedRect(ctx, x, y, width, 160, 12, COLORS.surface)
-  strokeRoundedRect(ctx, x, y, width, 160, 12, 'rgba(47, 60, 102, 0.95)')
+  fillRoundedRect(ctx, x, y, width, height, 12, COLORS.surface)
+  strokeRoundedRect(ctx, x, y, width, height, 12, 'rgba(47, 60, 102, 0.95)')
 
   ctx.textAlign = 'center'
-  setFont(ctx, 54, 'bold')
+  setFont(ctx, 42, 'bold')
   ctx.fillStyle = color
-  ctx.fillText(String(value), x + width / 2, y + 58)
+  ctx.fillText(String(value), x + width / 2, y + 40)
 
-  setFont(ctx, 14, 'bold')
+  setFont(ctx, 12, 'bold')
   ctx.fillStyle = COLORS.tech
-  ctx.fillText(label, x + width / 2, y + 118)
+  ctx.fillText(label, x + width / 2, y + 80)
+}
+
+/** Rejilla 2×4 con el expertise de cada uno de los 8 arquetipos. */
+function drawArchetypeBreakdown(ctx: CanvasRenderingContext2D, model: ShareCardModel): void {
+  const startY = 756
+  const rowHeight = 34
+  const columnWidth = (SHARE_CARD_WIDTH - MARGIN * 2 - 24) / 2
+  const fontSize = 11
+
+  for (let index = 0; index < ARCHETYPES.length; index++) {
+    const archetype = ARCHETYPES[index]
+    const column = Math.floor(index / 4)
+    const row = index % 4
+    const x = MARGIN + column * (columnWidth + 24)
+    const y = startY + row * rowHeight
+    const value = model.expertiseByArchetype[archetype.key] ?? 0
+
+    setFont(ctx, fontSize)
+    ctx.fillStyle = COLORS.tech
+    ctx.textAlign = 'left'
+    ctx.fillText(`${archetype.icon} ${archetype.name}`, x, y)
+
+    setFont(ctx, fontSize, 'bold')
+    ctx.fillStyle = COLORS.accent
+    ctx.textAlign = 'right'
+    ctx.fillText(String(value), x + columnWidth, y)
+  }
+  ctx.textAlign = 'center'
 }
 
 function drawContent(ctx: CanvasRenderingContext2D, model: ShareCardModel): void {
@@ -225,7 +255,7 @@ function drawContent(ctx: CanvasRenderingContext2D, model: ShareCardModel): void
 
     setFont(ctx, 14, 'bold')
     ctx.fillStyle = COLORS.tech
-    ctx.fillText(`de ${model.userName}`, CENTER_X, 586)
+    ctx.fillText(`de ${model.userName} · Nv. ${model.level}`, CENTER_X, 586)
     return
   }
 
@@ -260,12 +290,16 @@ function drawContent(ctx: CanvasRenderingContext2D, model: ShareCardModel): void
   }
   drawPills(ctx, pills, 578)
 
-  drawMetricColumn(ctx, 'EXPERTISE', model.expertise, COLORS.accent, 90)
-  drawMetricColumn(ctx, 'AURA TECH', model.auraTech, COLORS.secondary, 590)
+  const columnGap = 20
+  const columnWidth = (SHARE_CARD_WIDTH - MARGIN * 2 - columnGap * 2) / 3
+  drawMetricColumn(ctx, 'NIVEL', model.level, COLORS.text, MARGIN, columnWidth)
+  drawMetricColumn(ctx, 'EXPERTISE', model.expertise, COLORS.accent, MARGIN + columnWidth + columnGap, columnWidth)
+  drawMetricColumn(ctx, 'AURA TECH', model.auraTech, COLORS.secondary, MARGIN + (columnWidth + columnGap) * 2, columnWidth)
+  drawArchetypeBreakdown(ctx, model)
 }
 
 function drawBranding(ctx: CanvasRenderingContext2D): void {
-  const y = 900
+  const y = 950
 
   ctx.strokeStyle = 'rgba(47, 60, 102, 0.95)'
   ctx.lineWidth = 1

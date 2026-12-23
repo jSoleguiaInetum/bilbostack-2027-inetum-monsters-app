@@ -6,6 +6,8 @@ export interface RoundResult {
   opponentCorrect: boolean
   opponentTimeMs: number
   winner: 'player' | 'opponent' | 'draw'
+  questionId?: string
+  questionArchetype?: Archetype | 'universal' | 'crossover'
 }
 
 export interface BattleResult {

@@ -6,7 +6,7 @@ import { MonsterCard } from '../monster/MonsterCard'
 import { MonsterFrame } from '../components/MonsterFrame'
 import { RarityBadge } from '../monster/RarityBadge'
 import { generateMonster } from '../monster/generator'
-import { selectBattleQuestions } from '../lib/questions'
+import { questionCreditArchetype, selectBattleQuestions } from '../lib/questions'
 import { resolveRound, resolveBattle, simulateOpponentAnswer } from '../lib/battle'
 import { REWARDS } from '../lib/metrics'
 import { useRepositories } from '../data/DataProvider'
@@ -104,13 +104,21 @@ export function BattlePage() {
     const playerCorrect = answerIndex === question.correctIndex
     const opponent = simulateOpponentAnswer(question.difficulty)
 
-    const roundResult = resolveRound(playerCorrect, playerTimeMs, opponent.correct, opponent.timeMs)
+    const roundResult: RoundResult = {
+      ...resolveRound(playerCorrect, playerTimeMs, opponent.correct, opponent.timeMs),
+      questionId: question.id,
+      questionArchetype: question.archetype,
+    }
     const newRounds = [...rounds, roundResult]
     setRounds(newRounds)
     setSelectedAnswer(answerIndex)
 
-    if (playerCorrect) addMetricsReward('question_correct')
-    else addMetricsReward('question_wrong')
+    // P1: cada acierto suma +1 al expertise del arquetipo de la pregunta;
+    // el fallo no suma ni resta y no genera entrada de historial.
+    if (playerCorrect) {
+      const creditArchetype = questionCreditArchetype(question, user?.archetype ?? 'multiclass')
+      void addMetricsReward('question_correct', undefined, creditArchetype)
+    }
 
     setTimeout(() => {
       if (currentRound < 2) {
@@ -219,7 +227,9 @@ export function BattlePage() {
         <div className="flex flex-col items-center gap-1">
           {playerParams && <RarityBadge rarity={playerParams.rarity} />}
         </div>
-        <p className="text-tech text-xs text-center">Mejor de 3 rondas — 10s por pregunta</p>
+        <p className="text-tech text-xs text-center">
+          3 preguntas: 2 de tu arquetipo + 1 de otro · 10s por pregunta
+        </p>
         <button onClick={startRound} className="snes-button has-rose-color mt-2">Empezar</button>
       </div>
     )
@@ -299,6 +309,7 @@ export function BattlePage() {
 
   if (phase === 'round-result') {
     const lastRound = rounds[rounds.length - 1]
+    const questionArchetype = ARCHETYPES.find(item => item.key === lastRound.questionArchetype)
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-6 px-6">
         <p className="text-tech text-xs">Ronda {currentRound} resultado</p>
@@ -308,10 +319,20 @@ export function BattlePage() {
         <p className="text-white font-bold text-lg">
           {lastRound.winner === 'player' ? '¡Ronda ganada!' : lastRound.winner === 'opponent' ? 'Ronda perdida' : 'Empate'}
         </p>
+        {questionArchetype && (
+          <p className="text-tech text-[9px]">
+            {questionArchetype.icon} Pregunta de {questionArchetype.name}
+          </p>
+        )}
         <div className="text-tech text-xs flex flex-col gap-1 items-center">
           <span>Tú: {lastRound.playerCorrect ? '✓' : '✗'} ({(lastRound.playerTimeMs / 1000).toFixed(1)}s)</span>
           <span>Rival: {lastRound.opponentCorrect ? '✓' : '✗'} ({(lastRound.opponentTimeMs / 1000).toFixed(1)}s)</span>
         </div>
+        {lastRound.playerCorrect && questionArchetype && (
+          <p className="text-accent text-[10px] font-bold">
+            +1 Expertise {questionArchetype.name}
+          </p>
+        )}
         <button onClick={startRound} className="snes-button has-ocean-color mt-4">Siguiente ronda</button>
       </div>
     )
@@ -320,6 +341,7 @@ export function BattlePage() {
   // phase === 'final'
   const outcome = resolveBattle(rounds)
   const reward = REWARDS[outcome === 'win' ? 'battle_win' : outcome === 'loss' ? 'battle_loss' : 'battle_draw']
+  const correctAnswers = rounds.filter(round => round.playerCorrect).length
   const outcomeIcon = outcome === 'win' ? '👑' : outcome === 'loss' ? '💀' : '🤝'
   const outcomeTitle = outcome === 'win' ? '¡VICTORIA!' : outcome === 'loss' ? 'DERROTA' : 'EMPATE'
 
@@ -339,7 +361,7 @@ export function BattlePage() {
 
         <div className="flex gap-8">
           <div className="flex flex-col items-center gap-1">
-            <span className="text-2xl font-bold text-accent">+{reward.expertise}</span>
+            <span className="text-2xl font-bold text-accent">+{correctAnswers}</span>
             <span className="text-tech text-[9px]">Expertise</span>
           </div>
           <div className="flex flex-col items-center gap-1">

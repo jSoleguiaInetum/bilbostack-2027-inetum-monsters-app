@@ -58,8 +58,24 @@ describe('share card', () => {
     expect(model.fileName).toBe('bilbostack-2027-ana-perez.png')
     expect(model.assets.body).toBe('/monster-assets/body-01-evo-1.svg')
     expect(model.shareText).toContain('12 Expertise')
+    expect(model.shareText).toContain('Nv. 2')
     expect(model.shareText).toContain('1 logros')
     expect(model.shareText).not.toContain('ana@example.com')
+    expect(model.level).toBe(2)
+    expect(model.expertiseByArchetype.developer).toBe(12)
+  })
+
+  it('includes wins and achievements in the level', () => {
+    const model = buildShareCardModel({
+      user,
+      metrics,
+      params,
+      achievements: [achievement],
+      wins: 3,
+    })
+
+    // 1 + floor((12 + 2*3 + 3*1) / 10) = 1 + floor(21/10) = 3
+    expect(model.level).toBe(3)
   })
 
   it('builds an achievement card when one is featured', () => {
@@ -110,14 +126,14 @@ describe('share card', () => {
       rankings: [
         { category: 'aura', rank: 12 },
         { category: 'expertise', rank: 3 },
-        { category: 'contacts', rank: 7 },
+        { category: 'expertise_ux', rank: 7 },
         { category: 'wins', rank: 0 },
       ],
     })
 
     expect(model.topRankings).toEqual([
       { category: 'expertise', rank: 3 },
-      { category: 'contacts', rank: 7 },
+      { category: 'expertise_ux', rank: 7 },
       { category: 'aura', rank: 12 },
     ])
   })

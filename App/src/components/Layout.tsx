@@ -3,15 +3,15 @@ import { useNavigate, useLocation } from 'react-router'
 import { InAppBrowserBanner } from './InAppBrowserBanner'
 
 /**
- * Navegación inferior del prototipo anterior: 4 tabs. Cada tab declara sus
- * rutas "activas" (p. ej. Monstruo también está activo en `/my-monster` y
- * `/qr`, y Escanear lo está en las vistas derivadas del escaneo).
+ * Navegación inferior (decisión 2026-12-23): 4 tabs. Contactos y Rankings
+ * salen del nav pero siguen disponibles por URL. Cada tab declara sus rutas
+ * "activas" (p. ej. Escanear lo está en las vistas derivadas del escaneo).
  */
 const NAV_TABS = [
-  { path: '/', icon: '👾', label: 'Monstruo', activePaths: ['/', '/my-monster', '/qr'] },
+  { path: '/', icon: '👾', label: 'Monstruo', activePaths: ['/', '/my-monster'] },
   { path: '/scan', icon: '📷', label: 'Escanear', activePaths: ['/scan', '/user/:id', '/talk-checkin', '/qr-info'] },
+  { path: '/qr', icon: '🔳', label: 'QR', activePaths: ['/qr'] },
   { path: '/achievements', icon: '🏆', label: 'Logros', activePaths: ['/achievements'] },
-  { path: '/rankings', icon: '📊', label: 'Rankings', activePaths: ['/rankings'] },
 ]
 
 function isActivePath(pathname: string, activePaths: string[]): boolean {

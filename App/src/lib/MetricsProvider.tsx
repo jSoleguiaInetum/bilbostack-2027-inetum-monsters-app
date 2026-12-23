@@ -15,7 +15,11 @@ import type { Archetype } from '../monster/types'
 
 interface MetricsContextValue {
   metrics: PlayerMetrics
-  addMetricsReward: (action: ActionType, contactArchetype?: Archetype) => Promise<PlayerMetrics>
+  addMetricsReward: (
+    action: ActionType,
+    contactArchetype?: Archetype,
+    expertiseArchetype?: Archetype,
+  ) => Promise<PlayerMetrics>
   refreshMetrics: () => Promise<void>
 }
 
@@ -165,9 +169,16 @@ export function MetricsProvider({ children }: { children: ReactNode }) {
   const addMetricsRewardCb = useCallback(async (
     action: ActionType,
     contactArchetype?: Archetype,
+    expertiseArchetype?: Archetype,
   ): Promise<PlayerMetrics> => {
     if (!user) return metrics
-    const updated = await metricsRepository.addReward(user.id, action, contactArchetype, user.archetype)
+    const updated = await metricsRepository.addReward(
+      user.id,
+      action,
+      contactArchetype,
+      user.archetype,
+      expertiseArchetype,
+    )
     setMetrics(updated)
     return handleProgressCheck(updated)
   }, [user, metrics, metricsRepository, handleProgressCheck])

@@ -13,6 +13,7 @@ import type {
 import type { Talk } from '../../lib/seed-talks'
 import type { Ranking } from '../../lib/rankings'
 import type { RankingCategory, RankingEntry } from '../../lib/rankings'
+import { RANKING_CATEGORIES } from '../../lib/rankings'
 import type {
   AdminDashboard,
   EventParticipant,
@@ -46,6 +47,7 @@ export interface UserDto {
   archetype: Archetype
   role?: UserRole
   createdAt: string
+  level?: number
 }
 
 export function toUser(dto: UserDto): User {
@@ -56,6 +58,7 @@ export function toUser(dto: UserDto): User {
     archetype: dto.archetype,
     role: dto.role && isKnownRole(dto.role) ? dto.role : 'participant',
     createdAt: dto.createdAt,
+    ...(typeof dto.level === 'number' ? { level: dto.level } : {}),
   }
 }
 
@@ -455,6 +458,7 @@ export interface RankingEntryDto {
   email: string
   archetype: Archetype
   score: number
+  level?: number
 }
 
 export interface RankingDto {
@@ -471,6 +475,7 @@ function toRankingEntry(dto: RankingEntryDto): RankingEntry {
     email: dto.email,
     archetype: dto.archetype,
     score: dto.score,
+    level: dto.level ?? 1,
   }
 }
 
@@ -526,7 +531,7 @@ export function toAdminDashboard(dto: AdminDashboardDto): AdminDashboard {
   }
 }
 
-const DASHBOARD_CATEGORIES: RankingCategory[] = ['aura', 'expertise', 'contacts', 'wins']
+const DASHBOARD_CATEGORIES: readonly RankingCategory[] = RANKING_CATEGORIES
 
 function toRecentEvolution(dto: RecentEvolutionDto): RecentEvolution {
   return {

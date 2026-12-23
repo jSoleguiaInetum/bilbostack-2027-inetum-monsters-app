@@ -9,7 +9,7 @@ export interface Question {
   difficulty: 1 | 2 | 3
 }
 
-const QUESTIONS: Question[] = [
+export const QUESTIONS: Question[] = [
   // === DEVELOPER ===
   { id: 'dev-01', text: '¿Qué patrón de diseño usa un objeto para crear otros objetos?', options: ['Factory', 'Singleton', 'Observer', 'Adapter'], correctIndex: 0, archetype: 'developer', difficulty: 1 },
   { id: 'dev-02', text: '¿Cuál es la complejidad de búsqueda en un HashMap?', options: ['O(n)', 'O(1)', 'O(log n)', 'O(n²)'], correctIndex: 1, archetype: 'developer', difficulty: 2 },
@@ -101,33 +101,88 @@ export function pickRandomQuestion(questions: Question[]): Question | null {
   return questions[Math.floor(Math.random() * questions.length)]
 }
 
-export function selectBattleQuestions(
-  playerArchetype: Archetype,
-  opponentArchetype: Archetype,
-  answeredIds: string[] = [],
-): { playerQuestions: Question[]; opponentQuestions: Question[] } {
-  const rounds = 3
-  const playerQuestions: Question[] = []
-  const opponentQuestions: Question[] = []
-  const usedIds = new Set(answeredIds)
+/** Arquetipos con banco de preguntas propio (multiclass no tiene banco específico). */
+const QUESTION_BANK_ARCHETYPES: Archetype[] = [
+  'developer',
+  'ux',
+  'devops',
+  'qa',
+  'product',
+  'management',
+  'ia',
+]
 
-  for (let i = 0; i < rounds; i++) {
-    if (playerArchetype === opponentArchetype) {
-      const universals = getUniversalQuestions([...usedIds])
-      const q = pickRandomQuestion(universals)
-      if (q) {
-        playerQuestions.push(q)
-        opponentQuestions.push(q)
-        usedIds.add(q.id)
-      }
-    } else {
-      const pq = pickRandomQuestion(getQuestionsForArchetype(playerArchetype, [...usedIds]))
-      if (pq) { playerQuestions.push(pq); usedIds.add(pq.id) }
+function ownQuestionPool(archetype: Archetype): Question[] {
+  if (archetype === 'multiclass') return getUniversalQuestions()
+  return getQuestionsForArchetype(archetype)
+}
 
-      const oq = pickRandomQuestion(getQuestionsForArchetype(opponentArchetype, [...usedIds]))
-      if (oq) { opponentQuestions.push(oq); usedIds.add(oq.id) }
+function pickRandomOtherArchetype(own: Archetype): Archetype {
+  const candidates = QUESTION_BANK_ARCHETYPES.filter(archetype => archetype !== own)
+  const index = Math.floor(Math.random() * candidates.length)
+  return candidates[index] ?? 'developer'
+}
+
+/** 2 preguntas del arquetipo propio + 1 de otro arquetipo aleatorio distinto. */
+function buildBattleQuestions(archetype: Archetype, excludedIds: Set<string>): Question[] {
+  const questions: Question[] = []
+  const used = new Set(excludedIds)
+
+  const ownPool = ownQuestionPool(archetype)
+  for (let index = 0; index < 2; index++) {
+    let question = pickRandomQuestion(ownPool.filter(item => !used.has(item.id)))
+    if (!question) {
+      const fallback = getUniversalQuestions([...used])
+      question = pickRandomQuestion(fallback)
+    }
+    if (question) {
+      questions.push(question)
+      used.add(question.id)
     }
   }
 
+  const otherArchetype = pickRandomOtherArchetype(archetype)
+  let third = pickRandomQuestion(getQuestionsForArchetype(otherArchetype, [...used]))
+  if (!third) {
+    const otherPool = QUESTION_BANK_ARCHETYPES.filter(item => item !== archetype)
+      .flatMap(item => getQuestionsForArchetype(item, [...used]))
+    third = pickRandomQuestion(otherPool)
+  }
+  if (third) {
+    questions.push(third)
+    used.add(third.id)
+  }
+
+  return questions
+}
+
+/**
+ * P1 (reunión 2026-12-23): 3 preguntas por combate — 2 del arquetipo del
+ * participante y 1 de otro arquetipo aleatorio distinto al suyo. Aplica
+ * también cuando ambos participantes comparten arquetipo (ya no se usa el
+ * banco universal por coincidencia). El arquetipo del rival no interviene en
+ * las preguntas del jugador; `opponentQuestions` se calcula con el mismo
+ * criterio para el rival.
+ */
+export function selectBattleQuestions(
+  playerArchetype: Archetype,
+  _opponentArchetype?: Archetype,
+  answeredIds: string[] = [],
+): { playerQuestions: Question[]; opponentQuestions: Question[] } {
+  const playerQuestions = buildBattleQuestions(playerArchetype, new Set(answeredIds))
+  const opponentArchetype = _opponentArchetype ?? playerArchetype
+  const opponentQuestions = buildBattleQuestions(opponentArchetype, new Set(answeredIds))
   return { playerQuestions, opponentQuestions }
+}
+
+/**
+ * Arquetipo al que se acredita el acierto de una pregunta: el de la propia
+ * pregunta si es uno de los 8 arquetipos; si es universal/crossover (fallback
+ * de multiclass), el del participante.
+ */
+export function questionCreditArchetype(question: Question, userArchetype: Archetype): Archetype {
+  if (question.archetype === 'universal' || question.archetype === 'crossover') {
+    return userArchetype
+  }
+  return question.archetype
 }

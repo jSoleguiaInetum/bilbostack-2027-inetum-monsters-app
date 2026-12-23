@@ -67,9 +67,9 @@ async function monsterSnapshot(page: Page): Promise<{ name: string; layers: stri
 }
 
 async function metricValue(page: Page, label: 'Expertise' | 'Aura Tech'): Promise<string> {
-  return (
-    (await page.getByRole('progressbar', { name: label }).getAttribute('aria-valuenow')) ?? ''
-  )
+  const section = page.getByRole('region', { name: 'Expertise' })
+  const caption = section.getByText(label === 'Expertise' ? 'Expertise total' : 'Aura Tech', { exact: true })
+  return (await caption.locator('..').locator('p').first().innerText()).trim()
 }
 
 test.setTimeout(60_000)
@@ -127,14 +127,12 @@ test.describe('U1 — Participante estándar', () => {
     expect(await metricValue(page, 'Expertise')).toBe('34')
     expect(await metricValue(page, 'Aura Tech')).toBe('27')
 
-    // Próxima evolución en el panel de evolución de la Home.
-    await page.getByRole('button', { name: /Evolución/ }).click()
-    const evolutionPanel = page.locator('#panel-evolution')
-    await expect(evolutionPanel).toBeVisible()
-    await expect(evolutionPanel.getByRole('heading', { name: 'Progreso de evolución' })).toBeVisible()
-    await expect(evolutionPanel.getByText(/Siguiente:/)).toBeVisible()
-    await expect(evolutionPanel.getByText(/Evolución III/)).toBeVisible()
-    await expect(evolutionPanel.getByText(/\(61\/120\)/)).toBeVisible()
+    // Próxima evolución en el contenedor de Monstruo de la Home.
+    const monsterSection = page.getByRole('region', { name: 'Monstruo' })
+    await expect(monsterSection.getByRole('progressbar', { name: /Progreso hacia Evolución III/ })).toBeVisible()
+    await expect(monsterSection.getByText(/Siguiente:/)).toBeVisible()
+    await expect(monsterSection.getByText(/Evolución III/)).toBeVisible()
+    await expect(monsterSection.getByText(/\(61\/120\)/)).toBeVisible()
 
     // Los logros recientes viven en /achievements (la Home actual no los pinta).
     await page.goto('/achievements')
@@ -156,7 +154,7 @@ test.describe('U1 — Participante estándar', () => {
     expect(errors.errors).toEqual([])
   })
 
-  test('U1 #4: accesos de 1 tap de la Home y visibilidad según flags', async ({ page }) => {
+  test('U1 #4: Home con 3 contenedores, accesos de 1 tap y visibilidad según flags', async ({ page }) => {
     await seedOnce(page)
     await page.goto('/')
     await expect(page.getByRole('heading', { name: 'Ada E2E', exact: true })).toBeVisible()
@@ -164,53 +162,44 @@ test.describe('U1 — Participante estándar', () => {
     const nav = page.locator('nav').first()
     await expect(nav.getByRole('button', { name: /Monstruo/ })).toHaveAttribute('aria-current', 'page')
 
-    // Mi QR y Escanear en la Home (el botón de Escanear también existe en el nav inferior)
+    // P1: Home con 3 contenedores (Monstruo, Expertise, Accesos).
+    await expect(page.getByRole('region', { name: 'Monstruo' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Expertise' })).toBeVisible()
+    const accesses = page.getByRole('region', { name: 'Accesos' })
+    await expect(accesses.getByRole('link', { name: /Logros · 3 conseguidos/ })).toHaveAttribute('href', '/achievements')
+    await expect(accesses.getByRole('button', { name: /Tarjeta compartible/ })).toBeVisible()
+    // Los bloques antiguos (Contactos, Historial, Inventario, Misiones) salen de la Home.
     const homeMain = page.locator('main')
-    await expect(homeMain.getByRole('button', { name: 'Mi QR', exact: true })).toBeVisible()
-    await expect(homeMain.getByRole('button', { name: 'Escanear', exact: true })).toBeVisible()
-    await homeMain.getByRole('button', { name: 'Mi QR', exact: true }).click()
+    await expect(homeMain.getByRole('button', { name: 'Mi QR', exact: true })).toHaveCount(0)
+    await expect(homeMain.getByRole('button', { name: /Historial/ })).toHaveCount(0)
+    await expect(homeMain.getByRole('button', { name: /Contactos/ })).toHaveCount(0)
+
+    // Tabs inferiores: Monstruo, Escanear, QR y Logros (sin Rankings).
+    await expect(nav.getByRole('button')).toHaveCount(4)
+    await expect(nav.getByRole('button', { name: /Rankings/ })).toHaveCount(0)
+    await nav.getByRole('button', { name: /QR/ }).click()
     await expect(page).toHaveURL(/\/qr$/)
     await expect(page.getByRole('heading', { name: 'Mi Código QR' })).toBeVisible()
-
-    // Paneles de la criatura con flags activos
     await nav.getByRole('button', { name: /Monstruo/ }).click()
     await expect(page).toHaveURL(/\/$/)
-    await page.getByRole('button', { name: /Evolución/ }).click()
-    await expect(page.locator('#panel-evolution')).toBeVisible()
-    await page.getByRole('button', { name: /Inventario/ }).click()
-    await expect(page.locator('#panel-inventory')).toBeVisible()
-    await expect(page.locator('#panel-inventory').getByRole('link', { name: 'Ver todo' })).toHaveAttribute('href', '/inventory')
-    await page.getByRole('button', { name: /Historial/ }).click()
-    await expect(page.locator('#panel-history')).toBeVisible()
-    await page.getByRole('button', { name: /Contactos/ }).click()
-    const contactsPanel = page.locator('#panel-contacts')
-    await expect(contactsPanel).toBeVisible()
-    await expect(contactsPanel.getByRole('link', { name: 'Ver todos' })).toHaveAttribute('href', '/contacts')
-    await expect(contactsPanel.getByRole('link', { name: /Misiones/ })).toHaveAttribute('href', '/missions')
-
-    // Tabs inferiores: Escanear, Logros y Rankings
     await nav.getByRole('button', { name: /Escanear/ }).click()
     await expect(page).toHaveURL(/\/scan$/)
     await expect(page.getByRole('heading', { name: '📷 Escanear QR', exact: true })).toBeVisible()
     await nav.getByRole('button', { name: /Logros/ }).click()
     await expect(page).toHaveURL(/\/achievements$/)
-    await nav.getByRole('button', { name: /Rankings/ }).click()
-    await expect(page).toHaveURL(/\/rankings$/)
 
-    // Con los flags apagados desaparecen Inventario y Misiones.
-    await writeStorage(page, 'bilbostack_feature_flags', {
-      inventory: false,
-      missions: false,
-      resultsMonsters: true,
-      resultsRankings: true,
-      resultsQr: true,
-    })
-    await page.goto('/')
-    await expect(page.getByRole('heading', { name: 'Ada E2E', exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: /Inventario/ })).toHaveCount(0)
-    await page.getByRole('button', { name: /Contactos/ }).click()
-    await expect(page.locator('#panel-contacts')).toBeVisible()
-    await expect(page.getByRole('link', { name: /Misiones/ })).toHaveCount(0)
+    // Contactos y Rankings siguen accesibles por URL aunque no estén en el nav.
+    await page.goto('/contacts')
+    await expect(page.getByRole('heading', { name: 'Contactos', exact: true })).toBeVisible()
+    await page.goto('/rankings')
+    await expect(page.getByRole('heading', { name: '📊 Rankings', exact: true })).toBeVisible()
+
+    // Con los flags apagados se bloquea el acceso directo a Inventario y Misiones.
+    await writeStorage(page, 'bilbostack_feature_flags', { inventory: false, missions: false })
+    await page.goto('/inventory')
+    await expect(page).toHaveURL(/\/$/)
+    await page.goto('/missions')
+    await expect(page).toHaveURL(/\/$/)
   })
 
   test('U1 #5: /qr muestra el QR personal', async ({ page }) => {
@@ -319,9 +308,6 @@ test.describe('U1 — Participante estándar', () => {
     await writeStorage(page, 'bilbostack_feature_flags', {
       inventory: false,
       missions: false,
-      resultsMonsters: true,
-      resultsRankings: true,
-      resultsQr: true,
     })
     await page.goto('/inventory')
     await expect(page).toHaveURL(/\/$/)
@@ -333,50 +319,53 @@ test.describe('U1 — Participante estándar', () => {
     expect(errors.errors).toEqual([])
   })
 
-  test('U1 #12: /rankings con 4 categorías, top 20, posición propia y refresco de 60 s', async ({ page }) => {
+  test('U1 #12: /rankings con 11 categorías (total, 8 arquetipos, victorias, aura), top 20, posición propia y refresco de 60 s', async ({ page }) => {
     await installClock(page)
     await seedOnce(page)
     const errors = collectErrors(page)
 
     await page.goto('/rankings')
     await expect(page.getByRole('heading', { name: '📊 Rankings', exact: true })).toBeVisible()
-    await expect(page.getByText('Top 20 · se actualiza cada minuto')).toBeVisible()
+    await expect(page.getByText('Expertise total · Top 20 · se actualiza cada minuto')).toBeVisible()
     await expect(page.getByText('8 jugadores')).toBeVisible()
 
     const tabs = page.getByRole('tab')
-    await expect(tabs).toHaveCount(4)
-    expect((await tabs.allInnerTexts()).map((text) => text.trim())).toEqual([
-      'Aura Tech',
-      'Expertise',
-      'Contactos',
-      'Victorias',
-    ])
+    await expect(tabs).toHaveCount(11)
+    for (const label of ['Total', 'Developer', 'UX', 'DevOps', 'QA', 'Product', 'Management', 'IA', 'Multiclass', 'Victorias', 'Aura']) {
+      await expect(page.getByRole('tab', { name: label, exact: true })).toBeVisible()
+    }
+    await expect(page.getByRole('tab', { name: /Contactos/ })).toHaveCount(0)
     await expect(page.locator('#rankings-panel li')).toHaveCount(8)
 
-    // Posición propia en la categoría activa (Aura Tech: 27)
+    // Posición propia en la categoría activa por defecto (Expertise total: 34).
     const ownRow = page.locator('#rankings-panel li[aria-current="true"]')
     await expect(ownRow).toContainText('Ada E2E')
     await expect(ownRow).toContainText('(Tú)')
-    await expect(ownRow).toContainText('27')
+    await expect(ownRow).toContainText('34')
+    await expect(ownRow).toContainText('Nv.')
 
-    // Resto de categorías con la posición propia
-    await page.getByRole('tab', { name: 'Expertise' }).click()
-    await expect(page.getByRole('tab', { name: 'Expertise' })).toHaveAttribute('aria-selected', 'true')
-    await expect(page.locator('#rankings-panel li[aria-current="true"]')).toContainText('34')
-    await page.getByRole('tab', { name: 'Contactos' }).click()
-    await expect(page.locator('#rankings-panel li[aria-current="true"]')).toContainText('3')
-    await page.getByRole('tab', { name: 'Victorias' }).click()
+    // Resto de categorías con la posición propia.
+    await page.getByRole('tab', { name: 'Aura', exact: true }).click()
+    await expect(page.getByRole('tab', { name: 'Aura', exact: true })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.locator('#rankings-panel li[aria-current="true"]')).toContainText('27')
+    await page.getByRole('tab', { name: 'Victorias', exact: true }).click()
     await expect(page.locator('#rankings-panel li[aria-current="true"]')).toContainText('1')
+    await page.getByRole('tab', { name: 'UX', exact: true }).click()
+    await expect(page.locator('#rankings-panel li[aria-current="true"]')).toContainText('0')
 
     // Refresco: cambia la puntuación de otro usuario y avanza el reloj 60 s.
-    await page.getByRole('tab', { name: 'Aura Tech' }).click()
     await writeStorage(page, 'bilbostack_metrics_e2e-user-006', {
       expertise: 37,
       auraTech: 999,
+      expertiseByArchetype: {
+        developer: 0, ux: 0, devops: 0, qa: 0,
+        product: 0, management: 0, ia: 37, multiclass: 0,
+      },
       history: [
         { action: 'contact', expertise: 0, auraTech: 2, timestamp: '2027-01-01T10:00:00.000Z' },
       ],
     })
+    await page.getByRole('tab', { name: 'Aura', exact: true }).click()
     await page.clock.runFor(60_000)
     const andrejRow = page.locator('#rankings-panel li').filter({ hasText: 'Andrej IA' })
     await expect(andrejRow).toContainText('999')
@@ -404,15 +393,14 @@ test.describe('U1 — Participante estándar', () => {
     expect(await monsterSnapshot(page)).toEqual(before)
     expect(await metricValue(page, 'Expertise')).toBe(beforeExpertise)
     expect(await metricValue(page, 'Aura Tech')).toBe(beforeAura)
-    await page.getByRole('button', { name: /Contactos/ }).click()
-    const contactsPanel = page.locator('#panel-contacts')
-    await expect(contactsPanel).toBeVisible()
+    await page.goto('/contacts')
+    await expect(page.getByRole('heading', { name: 'Contactos', exact: true })).toBeVisible()
     for (const contact of beforeContacts.slice(0, 4)) {
       const name = await page.evaluate((id) => {
         const users = JSON.parse(localStorage.getItem('bilbostack_users') ?? '[]') as Array<{ id: string; name: string }>
         return users.find((user) => user.id === id)?.name ?? id
       }, contact.userId)
-      await expect(contactsPanel.getByText(name, { exact: true })).toBeVisible()
+      await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible()
     }
   })
 })
@@ -508,16 +496,6 @@ test.describe('U2 — Participante con otro arquetipo', () => {
       expect.objectContaining({ userId: SEED_PEOPLE.grace.id, origin: 'battle_win' }),
     ]))
 
-    // Panel Historial de la Home
-    await page.goto('/')
-    await expect(page.getByRole('heading', { name: 'Uma UX', exact: true })).toBeVisible()
-    await page.getByRole('button', { name: /Historial/ }).click()
-    const historyPanel = page.locator('#panel-history')
-    await expect(historyPanel).toBeVisible()
-    await expect(historyPanel.getByText('Check-in de charla')).toBeVisible()
-    await expect(historyPanel.getByText('Victoria en combate')).toBeVisible()
-    await expect(historyPanel.getByText(/Respuesta correcta/).first()).toBeVisible()
-
     expect(errors.pageErrors).toEqual([])
     expect(errors.errors).toEqual([])
   })
@@ -575,7 +553,7 @@ test.describe('U2 — Participante con otro arquetipo', () => {
     expect(errors.errors).toEqual([])
   })
 
-  test('U2 #3b: Historial y Contactos se paginan de 20 en 20 elementos', async ({ page }) => {
+  test('U2 #3b: Contactos se pagina de 20 en 20 elementos (pageSize configurable)', async ({ page }) => {
     const contacts = Array.from({ length: 25 }, (_, index) => ({
       userId: `e2e-extra-${String(index).padStart(3, '0')}`,
       name: `Contacto ${index + 1}`,
@@ -612,26 +590,17 @@ test.describe('U2 — Participante con otro arquetipo', () => {
     await expect(page.locator('main button.snes-blockquote')).toHaveCount(5)
     await expect(page.getByText('Página 2 de 2')).toBeVisible()
 
-    await page.goto('/')
-    await page.getByRole('button', { name: /Historial/ }).click()
-    const historyPanel = page.locator('#panel-history')
-    await expect(historyPanel).toBeVisible()
-    await expect(historyPanel.locator('ol li')).toHaveCount(20)
-    await historyPanel.getByRole('button', { name: 'Página siguiente' }).click()
-    await expect(historyPanel.locator('ol li')).toHaveCount(5)
-    await expect(historyPanel.getByText('Página 2 de 2')).toBeVisible()
-
     expect(errors.pageErrors).toEqual([])
     expect(errors.errors).toEqual([])
   })
 
-  test('U2 #4: ambos usuarios aparecen en las 4 categorías de /rankings', async ({ page }) => {
+  test('U2 #4: ambos usuarios aparecen en las 11 categorías de /rankings', async ({ page }) => {
     await seedOnce(page)
     await page.goto('/rankings')
     await expect(page.getByRole('heading', { name: '📊 Rankings', exact: true })).toBeVisible()
 
-    for (const tab of ['Aura Tech', 'Expertise', 'Contactos', 'Victorias']) {
-      await page.getByRole('tab', { name: tab }).click()
+    for (const tab of ['Total', 'Developer', 'UX', 'DevOps', 'QA', 'Product', 'Management', 'IA', 'Multiclass', 'Victorias', 'Aura']) {
+      await page.getByRole('tab', { name: tab, exact: true }).click()
       const panel = page.locator('#rankings-panel')
       await expect(panel.getByText('Ada E2E', { exact: false }), `${tab}: falta U1`).toBeVisible()
       await expect(panel.getByText('Grace Ops', { exact: false }), `${tab}: falta U2`).toBeVisible()
@@ -698,12 +667,17 @@ test.describe('Interacciones cruzadas (sección 12)', () => {
 
     await page.goto('/rankings')
     await expect(page.getByRole('heading', { name: '📊 Rankings', exact: true })).toBeVisible()
+    await page.getByRole('tab', { name: 'Aura', exact: true }).click()
     await expect(page.locator('#rankings-panel li').filter({ hasText: 'Andrej IA' })).toContainText('12')
 
     // "Otro usuario" (Andrej IA) gana Aura Tech en el almacén compartido.
     await writeStorage(page, 'bilbostack_metrics_e2e-user-006', {
       expertise: 37,
       auraTech: 999,
+      expertiseByArchetype: {
+        developer: 0, ux: 0, devops: 0, qa: 0,
+        product: 0, management: 0, ia: 37, multiclass: 0,
+      },
       history: [
         { action: 'talk_checkin', expertise: 0, auraTech: 5, timestamp: '2027-01-01T12:00:00.000Z' },
       ],
@@ -720,6 +694,10 @@ test.describe('Interacciones cruzadas (sección 12)', () => {
     await writeStorage(page, 'bilbostack_metrics_e2e-user-006', {
       expertise: 37,
       auraTech: 777,
+      expertiseByArchetype: {
+        developer: 0, ux: 0, devops: 0, qa: 0,
+        product: 0, management: 0, ia: 37, multiclass: 0,
+      },
       history: [
         { action: 'talk_checkin', expertise: 0, auraTech: 5, timestamp: '2027-01-01T12:00:00.000Z' },
       ],
@@ -807,9 +785,9 @@ test.describe('Criterios para darlo por cubierto', () => {
     await loginUI(page, 'grace@bilbostack.test', 'secreto123')
     await expect(page.getByRole('heading', { name: 'Grace Ops', exact: true })).toBeVisible()
 
+    // En la Home ya no hay bloques de Inventario/Misiones/Contactos.
     await expect(page.getByRole('button', { name: /Inventario/ })).toHaveCount(0)
-    await page.getByRole('button', { name: /Contactos/ }).click()
-    await expect(page.locator('#panel-contacts')).toBeVisible()
+    await expect(page.getByRole('button', { name: /Contactos/ })).toHaveCount(0)
     await expect(page.getByRole('link', { name: /Misiones/ })).toHaveCount(0)
 
     await page.goto('/inventory')
@@ -1202,8 +1180,11 @@ test.describe('U4 — Participante multi-dispositivo', () => {
     const auraAfter = Number(await metricValue(desktop, 'Aura Tech'))
     expect(auraAfter).toBeGreaterThan(auraBefore)
 
-    await desktop.getByRole('button', { name: /Historial/ }).click()
-    await expect(desktop.locator('#panel-history').getByText('Check-in de charla')).toBeVisible()
+    const desktopMetrics = (await readStorage<{ history: Array<{ action: string }> }>(
+      desktop,
+      'bilbostack_metrics_e2e-user-000',
+    )) ?? { history: [] }
+    expect(desktopMetrics.history.some(entry => entry.action === 'talk_checkin')).toBe(true)
 
     expect(errors.pageErrors).toEqual([])
     expect(errors.errors).toEqual([])

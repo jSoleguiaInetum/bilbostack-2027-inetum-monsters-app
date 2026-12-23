@@ -481,21 +481,19 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
       '02-participante',
       '01-home',
       'Home',
-      'Criatura del jugador con su nombre, especie, métricas y paneles de evolución, inventario, historial y contactos.',
+      'P1: Home con 3 contenedores — Monstruo (con tipo y evolución), Expertise (total y por arquetipo) y Accesos (logros y tarjeta).',
     )
 
-    await page.getByRole('button', { name: /Evolución/ }).click()
-    await expect(page.getByText('Progreso de evolución')).toBeVisible()
-    await page.locator('img[src^="/monster-assets/"]').first().waitFor()
+    await expect(page.getByRole('region', { name: 'Monstruo' }).getByRole('progressbar')).toBeVisible()
     await capture(
       page,
       '02-participante',
       '02-mi-criatura',
       'Monstruo · evolución',
-      'Criatura con su nombre, especie y el panel de evolución desplegado.',
+      'Criatura con su nombre, tipo, rareza, nivel y barra de progreso de evolución.',
     )
 
-    await page.getByRole('button', { name: 'Mi QR' }).click()
+    await spaNavigate(page, '/qr')
     await expect(page.getByRole('heading', { name: 'Mi Código QR', exact: true })).toBeVisible()
     await page.locator('img[alt="Mi QR"]').first().waitFor()
     await capture(
@@ -522,7 +520,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
     await spaNavigate(page, '/')
     await expect(page.getByRole('heading', { name: TEST_USER.name })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Tarjeta' }).click()
+    await page.getByRole('button', { name: /Tarjeta compartible/ }).click()
     const shareDialog = page.getByRole('dialog')
     await expect(shareDialog).toBeVisible()
     await expect(shareDialog.locator('canvas')).toBeVisible()
@@ -567,32 +565,32 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
     await capture(
       page,
       '02-participante',
-      '07-rankings-aura',
+      '07-rankings-expertise',
+      'Rankings · Expertise total',
+      'Categoría por defecto: Top 20 de Expertise total con la posición propia.',
+    )
+
+    await page.getByRole('tab', { name: 'Aura', exact: true }).click()
+    await settle(page, 600)
+    await capture(
+      page,
+      '02-participante',
+      '08-rankings-aura',
       'Rankings · Aura Tech',
-      'Top 20 de Aura Tech con la posición propia resaltada.',
+      'Clasificación por Aura Tech.',
     )
 
-    await page.getByRole('tab', { name: /Expertise/ }).click()
+    await page.getByRole('tab', { name: 'Developer', exact: true }).click()
     await settle(page, 600)
     await capture(
       page,
       '02-participante',
-      '08-rankings-expertise',
-      'Rankings · Expertise',
-      'Segunda categoría del ranking.',
+      '09-rankings-expertise-developer',
+      'Rankings · Expertise Developer',
+      'Ranking por arquetipo (uno de los 8 paneles nuevos).',
     )
 
-    await page.getByRole('tab', { name: /Contactos/ }).click()
-    await settle(page, 600)
-    await capture(
-      page,
-      '02-participante',
-      '09-rankings-contactos',
-      'Rankings · Contactos',
-      'Clasificación por número de contactos.',
-    )
-
-    await page.getByRole('tab', { name: /Victorias/ }).click()
+    await page.getByRole('tab', { name: 'Victorias', exact: true }).click()
     await settle(page, 600)
     await capture(
       page,

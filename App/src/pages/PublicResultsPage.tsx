@@ -1,25 +1,22 @@
 ﻿import { useEffect, useMemo, useState } from 'react'
+import QRCode from 'qrcode'
 import { useRepositories } from '../data/DataProvider'
 import { useFeatureFlags } from '../lib/FeatureFlagsProvider'
 import { Spinner } from '../components/Spinner'
 import { MonsterCard } from '../monster/MonsterCard'
 import { ARCHETYPES } from '../lib/constants'
-import type { EventParticipant } from '../lib/dashboard'
-import type { PublicDashboard } from '../lib/dashboard'
-import type { RankingCategory, RankingEntry } from '../lib/rankings'
+import { RANKING_META } from '../lib/rankings'
+import type { EventParticipant, PublicDashboard } from '../lib/dashboard'
+import type { RankingEntry } from '../lib/rankings'
 import type { Evolution } from '../monster/types'
 
 export const PUBLIC_RESULTS_REFRESH_MS = 30_000
 export const RESULTS_PARTICIPANTS_LIMIT = 60
 const CAROUSEL_PAGE_SIZE = 6
 const CAROUSEL_ROTATE_MS = 6_000
+const CAROUSEL_TRANSITION_MS = 700
 
-const CATEGORY_META: Array<{ category: RankingCategory; label: string; icon: string }> = [
-  { category: 'aura', label: 'Aura Tech', icon: '✨' },
-  { category: 'expertise', label: 'Expertise', icon: '⚡' },
-  { category: 'contacts', label: 'Contactos', icon: '👥' },
-  { category: 'wins', label: 'Victorias', icon: '⚔️' },
-]
+const RANKING_PANELS = RANKING_META
 
 const STAGE_ICONS: Record<Evolution, string> = {
   0: '🥚',
@@ -49,24 +46,56 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
   )
 }
 
+/**
+ * Carrusel con deslizamiento suave hacia la izquierda. Para que el salto de
+ * la última página a la primera no se note, se pinta una página clon al
+ * final y, al terminar la transición, se recoloca en la primera sin animar.
+ */
 function MonsterCarousel({ participants }: { participants: EventParticipant[] }) {
   const pages = useMemo(
     () => chunk(participants, CAROUSEL_PAGE_SIZE),
     [participants],
   )
-  const [pageIndex, setPageIndex] = useState(0)
+  const [index, setIndex] = useState(0)
+  const [animate, setAnimate] = useState(true)
+  const [reducedMotion, setReducedMotion] = useState(false)
 
   useEffect(() => {
-    setPageIndex(0)
+    if (typeof window.matchMedia !== 'function') return
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    setReducedMotion(media.matches)
+    const listener = (event: MediaQueryListEvent) => setReducedMotion(event.matches)
+    media.addEventListener?.('change', listener)
+    return () => media.removeEventListener?.('change', listener)
+  }, [])
+
+  useEffect(() => {
+    setIndex(0)
+    setAnimate(true)
   }, [participants])
 
   useEffect(() => {
     if (pages.length <= 1) return
     const timer = window.setInterval(() => {
-      setPageIndex(current => (current + 1) % pages.length)
+      setAnimate(true)
+      setIndex(current => current + 1)
     }, CAROUSEL_ROTATE_MS)
     return () => window.clearInterval(timer)
   }, [pages.length])
+
+  // Respaldo del `transitionend` para el salto del clon al primer slide
+  // (también funciona con relojes simulados donde no llega el evento CSS).
+  useEffect(() => {
+    if (pages.length <= 1 || index !== pages.length) return
+    const timer = window.setTimeout(() => {
+      setAnimate(false)
+      setIndex(0)
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => setAnimate(true))
+      })
+    }, reducedMotion ? 0 : CAROUSEL_TRANSITION_MS + 50)
+    return () => window.clearTimeout(timer)
+  }, [index, pages.length, reducedMotion])
 
   if (participants.length === 0) {
     return (
@@ -76,51 +105,79 @@ function MonsterCarousel({ participants }: { participants: EventParticipant[] })
     )
   }
 
-  const page = pages[pageIndex] ?? []
+  const hasMultiplePages = pages.length > 1
+  const slides = hasMultiplePages ? [...pages, pages[0]] : pages
+  const activePage = hasMultiplePages ? index % pages.length : 0
+
+  function handleTransitionEnd() {
+    if (!hasMultiplePages || index !== pages.length) return
+    setAnimate(false)
+    setIndex(0)
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => setAnimate(true))
+    })
+  }
 
   return (
     <div className="flex flex-col gap-4">
-      <div
-        key={pageIndex}
-        className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6"
-      >
-        {page.map(participant => {
-          const archetype = ARCHETYPES.find(item => item.key === participant.archetype)
-          return (
-            <figure
-              key={participant.userId}
-              className="pixel-panel flex flex-col items-center gap-2 p-4"
+      <div className="overflow-hidden">
+        <div
+          className="flex"
+          style={{
+            transform: `translateX(-${index * 100}%)`,
+            transition: animate && !reducedMotion ? `transform ${CAROUSEL_TRANSITION_MS}ms ease` : 'none',
+          }}
+          onTransitionEnd={handleTransitionEnd}
+        >
+          {slides.map((page, slideIndex) => (
+            <div
+              key={slideIndex}
+              className="w-full shrink-0"
+              data-active={slideIndex === index ? 'true' : undefined}
+              aria-hidden={slideIndex !== index ? true : undefined}
             >
-              <MonsterCard
-                params={participant.monster}
-                archetype={participant.archetype}
-                evolution={participant.stage}
-                size={132}
-              />
-              <figcaption className="flex flex-col items-center gap-1 text-center">
-                <p className="truncate text-[10px] font-bold text-white">
-                  {participant.monster.monsterName || participant.name}
-                </p>
-                <p className="truncate text-[8px] text-tech">
-                  {archetype?.icon ?? '🐾'} {participant.name}
-                </p>
-                <p className="text-[8px] font-bold text-accent">
-                  {STAGE_ICONS[participant.stage]} {participant.totalPoints} pts
-                </p>
-              </figcaption>
-            </figure>
-          )
-        })}
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+                {page.map(participant => {
+                  const archetype = ARCHETYPES.find(item => item.key === participant.archetype)
+                  return (
+                    <figure
+                      key={`${slideIndex}-${participant.userId}`}
+                      className="pixel-panel flex flex-col items-center gap-2 p-4"
+                    >
+                      <MonsterCard
+                        params={participant.monster}
+                        archetype={participant.archetype}
+                        evolution={participant.stage}
+                        size={132}
+                      />
+                      <figcaption className="flex flex-col items-center gap-1 text-center">
+                        <p className="truncate text-[10px] font-bold text-white">
+                          {participant.monster.monsterName || participant.name}
+                        </p>
+                        <p className="truncate text-[8px] text-tech">
+                          {archetype?.icon ?? '🐾'} {participant.name}
+                        </p>
+                        <p className="text-[8px] font-bold text-accent">
+                          {STAGE_ICONS[participant.stage]} {participant.totalPoints} pts
+                        </p>
+                      </figcaption>
+                    </figure>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
-      {pages.length > 1 && (
+      {hasMultiplePages && (
         <div className="flex items-center justify-center gap-2" aria-hidden="true">
-          {pages.map((_, index) => (
+          {pages.map((_, pageIndex) => (
             <span
-              key={index}
+              key={pageIndex}
               className={[
                 'h-2 w-2 rounded-full',
-                index === pageIndex ? 'bg-secondary' : 'bg-primary',
+                pageIndex === activePage ? 'bg-secondary' : 'bg-primary',
               ].join(' ')}
             />
           ))}
@@ -150,7 +207,10 @@ function RankingPanel({
               <li key={entry.userId} className="flex items-center gap-2">
                 <span className="w-5 text-center text-[10px] font-bold text-accent">{entry.rank}</span>
                 <span className="text-base">{archetype?.icon ?? '🐾'}</span>
-                <span className="min-w-0 flex-1 truncate text-[10px] text-white">{entry.name}</span>
+                <span className="min-w-0 flex-1 truncate text-[10px] text-white">
+                  {entry.name}
+                  <span className="ml-1 text-[8px] text-tech">Nv. {entry.level}</span>
+                </span>
                 <span className="text-[12px] font-bold text-tech">{entry.score}</span>
               </li>
             )
@@ -163,18 +223,50 @@ function RankingPanel({
   )
 }
 
-function ReservedQrPanel() {
+function EventQrPanel() {
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
+  const [appUrl, setAppUrl] = useState('')
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const url = window.location.origin
+    setAppUrl(url)
+    let active = true
+    QRCode.toDataURL(url, {
+      width: 360,
+      margin: 2,
+      color: { dark: '#232D4B', light: '#FFFFFF' },
+    }).then((dataUrl) => {
+      if (active) setQrDataUrl(dataUrl)
+    }).catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [])
+
   return (
-    <section className="pixel-panel flex flex-col items-center gap-3 p-6 text-center">
+    <section
+      aria-label="QR del evento"
+      className="pixel-panel flex flex-col items-center gap-3 p-6 text-center"
+    >
       <h2 className="text-[11px] font-bold text-accent">🔳 QR del evento</h2>
-      <div className="flex h-40 w-40 items-center justify-center border-2 border-dashed border-primary">
-        <span className="px-4 text-center text-[9px] text-tech">
-          Hueco reservado para el QR publicable (contenido por definir)
-        </span>
-      </div>
-      <p className="text-[8px] text-tech">
-        Se configura desde el panel de administración.
-      </p>
+      {qrDataUrl ? (
+        <div className="p-2" style={{ border: '3px solid #F5F340', backgroundColor: '#FFFFFF' }}>
+          <img
+            src={qrDataUrl}
+            alt="QR del evento"
+            width={180}
+            height={180}
+            className="rounded"
+          />
+        </div>
+      ) : (
+        <div className="flex h-40 w-40 items-center justify-center border-2 border-dashed border-primary">
+          <span className="px-4 text-center text-[9px] text-tech">Generando QR…</span>
+        </div>
+      )}
+      <p className="text-[9px] font-bold text-white">Escanea para acceder a la app</p>
+      {appUrl && <p className="break-all text-[8px] text-tech">{appUrl}</p>}
     </section>
   )
 }
@@ -182,7 +274,8 @@ function ReservedQrPanel() {
 /**
  * Pantalla pública de evento (`/dashboard-public-results`): pensada para
  * proyector o pantalla grande, sin autenticación ni navegación inferior.
- * Las secciones (carrusel, rankings y QR) se activan desde `/admin/flags`.
+ * Cada sección y cada panel de ranking se activan desde `/admin/flags`
+ * (13 flags del bloque «Pantalla del evento»).
  */
 export function PublicResultsPage() {
   const { dashboard: dashboardRepository } = useRepositories()
@@ -195,8 +288,9 @@ export function PublicResultsPage() {
   const [reloadKey, setReloadKey] = useState(0)
 
   const showMonsters = isEnabled('resultsMonsters')
-  const showRankings = isEnabled('resultsRankings')
   const showQr = isEnabled('resultsQr')
+  const activePanels = RANKING_PANELS.filter(meta => isEnabled(meta.flag))
+  const showRankings = activePanels.length > 0
 
   useEffect(() => {
     let active = true
@@ -298,20 +392,20 @@ export function PublicResultsPage() {
         {showRankings && overview && (
           <section aria-label="Rankings" className="mb-6 md:mb-8">
             <h2 className="mb-3 text-[12px] font-bold text-accent">📊 Rankings</h2>
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              {CATEGORY_META.map(meta => (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {activePanels.map(meta => (
                 <RankingPanel
                   key={meta.category}
                   label={meta.label}
                   icon={meta.icon}
-                  entries={overview.rankings[meta.category]}
+                  entries={overview.rankings[meta.category] ?? []}
                 />
               ))}
             </div>
           </section>
         )}
 
-        {showQr && <ReservedQrPanel />}
+        {showQr && <EventQrPanel />}
       </div>
     </div>
   )

@@ -44,24 +44,35 @@ describe('metrics', () => {
     expect(updated.history[0].archetype).toBeUndefined()
   })
 
-  it('credits battle expertise to the user archetype and derives the total', () => {
+  it('credits question expertise to the question archetype and derives the total', () => {
+    const initial = emptyMetrics()
+
+    const updated = applyReward(initial, 'question_correct', undefined, 'devops', 'ux')
+
+    expect(updated.expertise).toBe(1)
+    expect(updated.expertiseByArchetype.ux).toBe(1)
+    expect(updated.expertiseByArchetype.devops).toBe(0)
+    expect(updated.history[0]).toMatchObject({ action: 'question_correct', expertise: 1, archetype: 'ux' })
+  })
+
+  it('battle rewards only add aura tech (P1)', () => {
     const initial = emptyMetrics()
 
     const updated = applyReward(initial, 'battle_win', undefined, 'devops')
 
-    expect(updated.expertise).toBe(5)
-    expect(updated.expertiseByArchetype.devops).toBe(5)
-    expect(updated.expertiseByArchetype.ux).toBe(0)
-    expect(updated.history[0]).toMatchObject({ action: 'battle_win', expertise: 5, archetype: 'devops' })
+    expect(updated.expertise).toBe(0)
+    expect(updated.auraTech).toBe(5)
+    expect(updated.history[0]).toMatchObject({ action: 'battle_win', expertise: 0, auraTech: 5 })
   })
 
   it('does not mutate the original metrics', () => {
     const initial = metricFixture(1, 1)
 
-    applyReward(initial, 'battle_win')
+    applyReward(initial, 'question_correct', undefined, 'developer', 'ux')
 
     expect(initial.expertise).toBe(1)
     expect(initial.expertiseByArchetype.developer).toBe(1)
+    expect(initial.expertiseByArchetype.ux).toBe(0)
     expect(initial.history).toHaveLength(0)
   })
 

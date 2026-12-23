@@ -127,10 +127,10 @@ export function buildRehearsalMetrics(): PlayerMetrics {
     { action: 'register', expertise: 1, archetype, auraTech: 1, timestamp: offsetMinutes(0) },
     { action: 'contact_add', expertise: 0, auraTech: 2, timestamp: offsetMinutes(4) },
     { action: 'contact_diverse', expertise: 0, auraTech: 3, timestamp: offsetMinutes(9) },
-    { action: 'question_correct', expertise: 3, archetype, auraTech: 0, timestamp: offsetMinutes(15) },
-    { action: 'battle_win', expertise: 5, archetype, auraTech: 3, timestamp: offsetMinutes(22) },
+    { action: 'question_correct', expertise: 1, archetype, auraTech: 0, timestamp: offsetMinutes(15) },
+    { action: 'battle_win', expertise: 0, auraTech: 5, timestamp: offsetMinutes(22) },
     { action: 'talk_checkin', expertise: 0, auraTech: 5, timestamp: offsetMinutes(31) },
-    { action: 'battle_win', expertise: 5, archetype, auraTech: 3, timestamp: offsetMinutes(44) },
+    { action: 'battle_win', expertise: 0, auraTech: 5, timestamp: offsetMinutes(44) },
     { action: 'achievement', expertise: 0, auraTech: 2, timestamp: offsetMinutes(52) },
   ]
 
@@ -235,7 +235,7 @@ export function buildRehearsalUserDataset(users: User[], index: number) {
   const history: MetricsEntry[] = [
     { action: 'register', expertise: 1, archetype: user.archetype, auraTech: 1, timestamp: offsetMinutes(index) },
     { action: 'contact_add', expertise: 0, auraTech: 2, timestamp: offsetMinutes(index + 2) },
-    { action: 'question_correct', expertise: 3, archetype: user.archetype, auraTech: 0, timestamp: offsetMinutes(index + 5) },
+    { action: 'question_correct', expertise: 1, archetype: user.archetype, auraTech: 0, timestamp: offsetMinutes(index + 5) },
   ]
 
   const expertiseByArchetype = emptyExpertiseByArchetype()

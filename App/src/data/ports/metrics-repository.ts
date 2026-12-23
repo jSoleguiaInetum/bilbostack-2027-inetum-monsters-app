@@ -9,5 +9,7 @@ export interface MetricsRepository {
     action: ActionType,
     contactArchetype?: Archetype,
     userArchetype?: Archetype,
+    /** Arquetipo destino del expertise (p. ej. el de la pregunta acertada). */
+    expertiseArchetype?: Archetype,
   ): Promise<PlayerMetrics>
 }

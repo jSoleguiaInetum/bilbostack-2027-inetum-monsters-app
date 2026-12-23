@@ -1,7 +1,7 @@
 ﻿import { useEffect, useState, type FormEvent } from 'react'
 import { useRepositories } from '../data/DataProvider'
 import { useFeatureFlags } from '../lib/FeatureFlagsProvider'
-import { FEATURE_FLAG_DEFINITIONS } from '../lib/feature-flags'
+import { FEATURE_FLAG_DEFINITIONS, featureFlagDefinitionsFor } from '../lib/feature-flags'
 import {
   DEFAULT_PAGE_SIZE,
   MAX_PAGE_SIZE,
@@ -88,6 +88,48 @@ export function AdminFlagsPage() {
     }
   }
 
+  function renderFlag(definition: (typeof FEATURE_FLAG_DEFINITIONS)[number]) {
+    const enabled = featureFlagValues[definition.key]
+    const isUpdating = updatingFlag === definition.key
+
+    return (
+      <li
+        key={definition.key}
+        className="flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center"
+      >
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] font-bold text-white">{definition.name}</p>
+          <p className="text-[8px] text-tech">{definition.description}</p>
+        </div>
+        <span
+          className={[
+            'w-fit rounded-full border px-2 py-1 text-[8px] font-bold',
+            enabled
+              ? 'border-secondary text-secondary'
+              : 'border-primary text-tech',
+          ].join(' ')}
+        >
+          {enabled ? 'Habilitado' : 'Deshabilitado'}
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={enabled}
+          aria-label={`${definition.name}: ${enabled ? 'habilitado' : 'deshabilitado'}`}
+          onClick={() => void toggleFlag(definition.key, !enabled)}
+          disabled={flagsLoading || isUpdating}
+          className={[
+            'snes-button text-[9px]',
+            enabled ? 'has-phantom-color' : 'has-nature-color',
+            flagsLoading ? 'opacity-50' : '',
+          ].join(' ')}
+        >
+          {isUpdating ? 'Guardando...' : enabled ? 'Deshabilitar' : 'Habilitar'}
+        </button>
+      </li>
+    )
+  }
+
   return (
     <>
       <section aria-label="Feature flags" className="rounded-lg border border-primary bg-surface">
@@ -107,47 +149,24 @@ export function AdminFlagsPage() {
         )}
 
         <ul className="divide-y divide-primary">
-          {FEATURE_FLAG_DEFINITIONS.map(definition => {
-            const enabled = featureFlagValues[definition.key]
-            const isUpdating = updatingFlag === definition.key
+          {featureFlagDefinitionsFor('general').map(renderFlag)}
+        </ul>
+      </section>
 
-            return (
-              <li
-                key={definition.key}
-                className="flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-bold text-white">{definition.name}</p>
-                  <p className="text-[8px] text-tech">{definition.description}</p>
-                </div>
-                <span
-                  className={[
-                    'w-fit rounded-full border px-2 py-1 text-[8px] font-bold',
-                    enabled
-                      ? 'border-secondary text-secondary'
-                      : 'border-primary text-tech',
-                  ].join(' ')}
-                >
-                  {enabled ? 'Habilitado' : 'Deshabilitado'}
-                </span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={enabled}
-                  aria-label={`${definition.name}: ${enabled ? 'habilitado' : 'deshabilitado'}`}
-                  onClick={() => void toggleFlag(definition.key, !enabled)}
-                  disabled={flagsLoading || isUpdating}
-                  className={[
-                    'snes-button text-[9px]',
-                    enabled ? 'has-phantom-color' : 'has-nature-color',
-                    flagsLoading ? 'opacity-50' : '',
-                  ].join(' ')}
-                >
-                  {isUpdating ? 'Guardando...' : enabled ? 'Deshabilitar' : 'Habilitar'}
-                </button>
-              </li>
-            )
-          })}
+      <section
+        aria-label="Pantalla del evento"
+        className="mt-6 rounded-lg border border-primary bg-surface"
+      >
+        <header className="border-b border-primary px-4 py-3">
+          <h2 className="text-[11px] font-bold text-accent">📺 Pantalla del evento</h2>
+          <p className="mt-1 text-[9px] text-tech">
+            Secciones y paneles de <code>/dashboard-public-results</code>: carrusel de monstruos,
+            un flag por cada panel de ranking (11) y el QR de acceso a la app.
+          </p>
+        </header>
+
+        <ul className="divide-y divide-primary">
+          {featureFlagDefinitionsFor('event').map(renderFlag)}
         </ul>
       </section>
 

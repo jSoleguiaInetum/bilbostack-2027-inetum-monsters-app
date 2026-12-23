@@ -9,6 +9,8 @@ export interface User {
   archetype: Archetype
   role: UserRole
   createdAt: string
+  /** Nivel derivado; lo incluye la API en la ficha pública. */
+  level?: number
 }
 
 export interface AuthState {

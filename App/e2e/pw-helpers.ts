@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { buildSeed, isRelevantConsoleError, TEST_USER } from './seed'
+import { QUESTIONS } from '../src/lib/questions'
 
 /**
  * Helpers de la suite funcional generada a partir de los pasos marcados como
@@ -22,7 +23,24 @@ export interface SeedOptions {
   withSession?: boolean
   /** Fuerza la sesión inicial a otro usuario del seed (p. ej. `e2e-user-003`). */
   sessionUser?: string
-  flags?: Partial<Record<'inventory' | 'missions' | 'resultsMonsters' | 'resultsRankings' | 'resultsQr', boolean>>
+  flags?: Partial<Record<
+    | 'inventory'
+    | 'missions'
+    | 'resultsMonsters'
+    | 'resultsRankingsExpertise'
+    | 'resultsRankingsExpertiseDeveloper'
+    | 'resultsRankingsExpertiseUx'
+    | 'resultsRankingsExpertiseDevops'
+    | 'resultsRankingsExpertiseQa'
+    | 'resultsRankingsExpertiseProduct'
+    | 'resultsRankingsExpertiseManagement'
+    | 'resultsRankingsExpertiseIa'
+    | 'resultsRankingsExpertiseMulticlass'
+    | 'resultsRankingsWins'
+    | 'resultsRankingsAura'
+    | 'resultsQr',
+    boolean
+  >>
   mutate?: (seed: Record<string, string>) => void
 }
 
@@ -324,9 +342,13 @@ const DEV_CORRECT_OPTION: Record<string, string> = {
   '¿Qué tipo de testing prueba unidades individuales de código?': 'Unitario',
 }
 
+const ALL_CORRECT_OPTIONS: Record<string, string> = Object.fromEntries(
+  QUESTIONS.map(question => [question.text, question.options[question.correctIndex]]),
+)
+
 export function correctOptionForQuestion(questionText: string): string | null {
   const key = questionText.trim()
-  return UX_CORRECT_OPTION[key] ?? DEV_CORRECT_OPTION[key] ?? null
+  return ALL_CORRECT_OPTIONS[key] ?? UX_CORRECT_OPTION[key] ?? DEV_CORRECT_OPTION[key] ?? null
 }
 
 export function correctUxOption(questionText: string): string | null {

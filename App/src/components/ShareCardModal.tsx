@@ -13,9 +13,8 @@ import { drawShareCard, downloadShareCard } from '../lib/share-card-canvas'
 import { Spinner } from './Spinner'
 import type { User } from '../auth/types'
 import type { PlayerMetrics } from '../lib/metrics'
+import { RANKING_CATEGORIES } from '../lib/rankings'
 import type { RankingCategory } from '../lib/rankings'
-
-const RANKING_CATEGORIES: RankingCategory[] = ['aura', 'expertise', 'contacts', 'wins']
 
 /** Posición del usuario en cada ranking; un fallo de una categoría no rompe la tarjeta. */
 async function loadRankingPositions(
@@ -47,7 +46,7 @@ export function ShareCardModal({
   metrics,
   featuredAchievementId,
 }: ShareCardModalProps) {
-  const { achievements, rankings } = useRepositories()
+  const { achievements, rankings, battles } = useRepositories()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [model, setModel] = useState<ShareCardModel | null>(null)
   const [error, setError] = useState(false)
@@ -68,16 +67,19 @@ export function ShareCardModal({
       achievements.listDefinitions(),
       achievements.listUnlocked(user.id),
       loadRankingPositions(rankings, user.id),
-    ]).then(([{ params }, definitions, unlocked, rankingPositions]) => {
+      battles.list(user.id),
+    ]).then(([{ params }, definitions, unlocked, rankingPositions, battleList]) => {
       if (!active) return
 
       const unlockedIds = new Set(unlocked.map(achievement => achievement.id))
       const unlockedAchievements = definitions.filter(achievement => unlockedIds.has(achievement.id))
+      const wins = battleList.filter(battle => battle.outcome === 'win').length
       setModel(buildShareCardModel({
         user,
         metrics,
         params,
         achievements: unlockedAchievements,
+        wins,
         featuredAchievementId,
         rankings: rankingPositions,
       }))
@@ -88,7 +90,7 @@ export function ShareCardModal({
     return () => {
       active = false
     }
-  }, [open, user, metrics, achievements, rankings, featuredAchievementId])
+  }, [open, user, metrics, achievements, rankings, battles, featuredAchievementId])
 
   useEffect(() => {
     if (!open || !model || !canvasRef.current) return

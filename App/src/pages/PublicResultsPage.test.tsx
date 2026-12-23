@@ -2,8 +2,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { PublicResultsPage } from './PublicResultsPage'
+import { RANKING_CATEGORIES } from '../lib/rankings'
 import type { EventParticipant, PublicDashboard } from '../lib/dashboard'
 import type { FeatureFlagKey } from '../lib/feature-flags'
+
+const DEFAULT_ENABLED: FeatureFlagKey[] = [
+  'resultsMonsters',
+  'resultsRankingsExpertise',
+  'resultsRankingsExpertiseDeveloper',
+  'resultsRankingsExpertiseUx',
+  'resultsRankingsExpertiseDevops',
+  'resultsRankingsExpertiseQa',
+  'resultsRankingsExpertiseProduct',
+  'resultsRankingsExpertiseManagement',
+  'resultsRankingsExpertiseIa',
+  'resultsRankingsExpertiseMulticlass',
+  'resultsRankingsWins',
+  'resultsRankingsAura',
+  'resultsQr',
+]
 
 const mocks = vi.hoisted(() => {
   const getEventParticipants = vi.fn()
@@ -11,7 +28,7 @@ const mocks = vi.hoisted(() => {
   return {
     getEventParticipants,
     getOverview,
-    enabled: new Set<FeatureFlagKey>(['resultsMonsters', 'resultsRankings', 'resultsQr']),
+    enabled: new Set<FeatureFlagKey>(),
     repositories: {
       dashboard: { getEventParticipants, getOverview },
     },
@@ -54,6 +71,10 @@ const PARTICIPANT: EventParticipant = {
   },
 }
 
+const EMPTY_RANKINGS = Object.fromEntries(
+  RANKING_CATEGORIES.map(category => [category, []]),
+) as unknown as PublicDashboard['rankings']
+
 const OVERVIEW: PublicDashboard = {
   stats: {
     totalUsers: 8,
@@ -61,12 +82,7 @@ const OVERVIEW: PublicDashboard = {
     totalContacts: 3,
     totalAchievements: 3,
   },
-  rankings: {
-    aura: [],
-    expertise: [],
-    contacts: [],
-    wins: [],
-  },
+  rankings: EMPTY_RANKINGS,
   recentEvolutions: [],
 }
 
@@ -82,14 +98,14 @@ describe('PublicResultsPage', () => {
   beforeEach(() => {
     mocks.getEventParticipants.mockReset().mockResolvedValue([PARTICIPANT])
     mocks.getOverview.mockReset().mockResolvedValue(OVERVIEW)
-    mocks.enabled = new Set<FeatureFlagKey>(['resultsMonsters', 'resultsRankings', 'resultsQr'])
+    mocks.enabled = new Set<FeatureFlagKey>(DEFAULT_ENABLED)
   })
 
   afterEach(() => {
     cleanup()
   })
 
-  it('renders the carousel, the rankings and the reserved QR by default', async () => {
+  it('renders the carousel, the 11 ranking panels and the event QR by default', async () => {
     renderPage()
 
     expect(await screen.findByRole('heading', { name: 'Pantalla del evento' })).toBeTruthy()
@@ -97,6 +113,12 @@ describe('PublicResultsPage', () => {
     expect(screen.getByText(/Ada E2E/)).toBeTruthy()
     expect(screen.getByText('📊 Rankings')).toBeTruthy()
     expect(screen.getByText('🔳 QR del evento')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /Expertise total/i })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /Expertise UX \/ Design/i })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /Victorias/i })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /Aura Tech/i })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: /Contactos/i })).toBeNull()
+    expect(await screen.findByRole('img', { name: 'QR del evento' })).toBeTruthy()
   })
 
   it('hides every section when its flag is off', async () => {
@@ -114,8 +136,8 @@ describe('PublicResultsPage', () => {
     expect(screen.queryByText('👾 Monstruos de los participantes')).toBeNull()
   })
 
-  it('only loads what the visible sections need', async () => {
-    mocks.enabled = new Set<FeatureFlagKey>(['resultsRankings'])
+  it('only loads what the visible sections need and respects individual panel flags', async () => {
+    mocks.enabled = new Set<FeatureFlagKey>(['resultsRankingsAura'])
 
     renderPage()
 
@@ -124,5 +146,7 @@ describe('PublicResultsPage', () => {
     })
     expect(mocks.getEventParticipants).not.toHaveBeenCalled()
     expect(screen.queryByText('🔳 QR del evento')).toBeNull()
+    expect(screen.getByRole('heading', { name: /Aura Tech/i })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: /Expertise total/i })).toBeNull()
   })
 })

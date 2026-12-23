@@ -75,10 +75,11 @@ async function addReward(
   action: ActionType,
   contactArchetype?: Archetype,
   userArchetype?: Archetype,
+  expertiseArchetype?: Archetype,
 ): Promise<PlayerMetrics> {
   const current = await get(userId)
   const targetArchetype = userArchetype ?? await resolveUserArchetype(userId)
-  const updated = applyReward(current, action, contactArchetype, targetArchetype)
+  const updated = applyReward(current, action, contactArchetype, targetArchetype, expertiseArchetype)
   writeJson(metricsKey(userId), updated)
   return updated
 }

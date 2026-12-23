@@ -3,19 +3,13 @@ import { useRepositories } from '../data/DataProvider'
 import { Spinner } from '../components/Spinner'
 import { ARCHETYPES } from '../lib/constants'
 import { EVOLUTION_THRESHOLDS } from '../lib/evolution'
+import { RANKING_META } from '../lib/rankings'
 import type { PublicDashboard, RecentEvolution } from '../lib/dashboard'
-import type { RankingCategory, RankingEntry } from '../lib/rankings'
+import type { RankingEntry } from '../lib/rankings'
 
 export const PUBLIC_DASHBOARD_REFRESH_MS = 60_000
 export const DASHBOARD_RANKINGS_LIMIT = 5
 export const DASHBOARD_EVOLUTIONS_LIMIT = 8
-
-const CATEGORY_META: Array<{ category: RankingCategory; label: string; icon: string }> = [
-  { category: 'aura', label: 'Aura Tech', icon: '✨' },
-  { category: 'expertise', label: 'Expertise', icon: '⚡' },
-  { category: 'contacts', label: 'Contactos', icon: '👥' },
-  { category: 'wins', label: 'Victorias', icon: '⚔️' },
-]
 
 const STAGE_ICONS: Record<RecentEvolution['stage'], string> = {
   0: '🥚',
@@ -59,7 +53,10 @@ function RankingPanel({
               <li key={entry.userId} className="flex items-center gap-2">
                 <span className="w-5 text-center text-[10px] font-bold text-accent">{entry.rank}</span>
                 <span className="text-sm">{archetype?.icon ?? '🐾'}</span>
-                <span className="min-w-0 flex-1 truncate text-[10px] text-white">{entry.name}</span>
+                <span className="min-w-0 flex-1 truncate text-[10px] text-white">
+                  {entry.name}
+                  <span className="ml-1 text-[8px] text-tech">Nv. {entry.level}</span>
+                </span>
                 <span className="text-[11px] font-bold text-tech">{entry.score}</span>
               </li>
             )
@@ -220,13 +217,13 @@ export function PublicDashboardPage() {
         <StatCard icon="🏆" label="Logros" value={dashboard.stats.totalAchievements} />
       </section>
 
-      <section aria-label="Rankings" className="mb-6 grid gap-4 md:mb-8 lg:grid-cols-2 xl:grid-cols-4">
-        {CATEGORY_META.map(meta => (
+      <section aria-label="Rankings" className="mb-6 grid gap-4 md:mb-8 md:grid-cols-2 xl:grid-cols-4">
+        {RANKING_META.map(meta => (
           <RankingPanel
             key={meta.category}
             label={meta.label}
             icon={meta.icon}
-            entries={dashboard.rankings[meta.category]}
+            entries={dashboard.rankings[meta.category] ?? []}
           />
         ))}
       </section>

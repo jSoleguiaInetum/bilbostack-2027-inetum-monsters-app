@@ -190,6 +190,7 @@ describe('MetricsProvider missions integration', () => {
       'contact_add',
       undefined,
       'developer',
+      undefined,
     )
     expect(mocks.metricsAddReward).toHaveBeenNthCalledWith(
       2,
