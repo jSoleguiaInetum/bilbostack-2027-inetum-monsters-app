@@ -22,8 +22,22 @@ export function RegisterPage() {
   const [loading, setLoading] = useState(false)
 
   // Evita restauraciones de scroll raras al volver del callback de OAuth.
+  // Mitiga el viewport "encogido" al volver de OAuth/auto-zoom en iOS.
   useEffect(() => {
     window.scrollTo(0, 0)
+    const meta = document.querySelector('meta[name="viewport"]')
+    const content = meta?.getAttribute('content') ?? 'width=device-width, initial-scale=1.0'
+    const reset = () => {
+      meta?.setAttribute('content', content + ',maximum-scale=1')
+      window.setTimeout(() => meta?.setAttribute('content', content), 60)
+    }
+    reset()
+    window.addEventListener('pageshow', reset)
+    window.addEventListener('focusin', reset)
+    return () => {
+      window.removeEventListener('pageshow', reset)
+      window.removeEventListener('focusin', reset)
+    }
   }, [])
 
   if (user) {

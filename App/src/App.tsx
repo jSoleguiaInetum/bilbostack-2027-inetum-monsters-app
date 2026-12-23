@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router'
 import { AuthProvider } from './auth/AuthProvider'
 import { DataProvider } from './data/DataProvider'
@@ -45,7 +45,24 @@ function LazyFallback() {
   )
 }
 
+function useViewportReset() {
+  // Mitiga el viewport "encogido" en iOS al volver de OAuth/auto-zoom.
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="viewport"]')
+    const content = meta?.getAttribute('content') ?? 'width=device-width, initial-scale=1.0'
+    const reset = () => {
+      window.scrollTo(0, 0)
+      meta?.setAttribute('content', content + ',maximum-scale=1')
+      window.setTimeout(() => meta?.setAttribute('content', content), 60)
+    }
+    reset()
+    window.addEventListener('pageshow', reset)
+    return () => window.removeEventListener('pageshow', reset)
+  }, [])
+}
+
 export default function App() {
+  useViewportReset()
   return (
     <BrowserRouter>
       <DataProvider>
