@@ -131,9 +131,16 @@ export interface OgCardInput {
 
 const RANKING_LABELS: Record<RankingCategory, string> = {
   expertise: 'EXPERTISE',
-  aura: 'AURA TECH',
-  contacts: 'CONTACTOS',
+  expertise_developer: 'EXP. DEV',
+  expertise_ux: 'EXP. UX',
+  expertise_devops: 'EXP. DEVOPS',
+  expertise_qa: 'EXP. QA',
+  expertise_product: 'EXP. PRODUCT',
+  expertise_management: 'EXP. MGMT',
+  expertise_ia: 'EXP. IA',
+  expertise_multiclass: 'EXP. MULTI',
   wins: 'VICTORIAS',
+  aura: 'AURA TECH',
 }
 
 /** Rayo (⚡) vectorial: la fuente embebida no tiene glifos de símbolos. */

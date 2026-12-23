@@ -69,17 +69,32 @@ battlesRoutes.post('/:id/battles', async (c) => {
   const rounds = requireArray(body.rounds, 'rounds')
   const foughtAt = isoOrNow(body.timestamp)
 
+  // Tiempos del jugador para el desempate de rankings: suma y nº de rondas
+  // con un `playerTimeMs` numérico finito >= 0.
+  let playerTotalTimeMs = 0
+  let playerRoundCount = 0
+  for (const round of rounds) {
+    if (!round || typeof round !== 'object') continue
+    const value = (round as Record<string, unknown>).playerTimeMs
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
+      playerTotalTimeMs += Math.round(value)
+      playerRoundCount++
+    }
+  }
+
   const sql = db()
   const opponent = await sql`SELECT 1 FROM users WHERE id = ${opponentId}` as unknown[]
   if (opponent.length === 0) throw notFound('Oponente no encontrado')
 
   const inserted = await sql`
     INSERT INTO battles (
-      id, user_id, opponent_id, opponent_name, opponent_archetype, outcome, rounds, fought_at
+      id, user_id, opponent_id, opponent_name, opponent_archetype, outcome, rounds, fought_at,
+      player_total_time_ms, player_round_count
     )
     VALUES (
       ${id}, ${userId}, ${opponentId}, ${opponentName}, ${opponentArchetype}, ${outcome},
-      ${JSON.stringify(rounds)}::jsonb, ${foughtAt}
+      ${JSON.stringify(rounds)}::jsonb, ${foughtAt},
+      ${playerTotalTimeMs}, ${playerRoundCount}
     )
     ON CONFLICT (user_id, opponent_id) DO NOTHING
     RETURNING id

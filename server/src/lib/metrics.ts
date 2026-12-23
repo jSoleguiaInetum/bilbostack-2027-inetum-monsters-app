@@ -11,7 +11,6 @@ export type ActionType =
   | 'talk_checkin'
   | 'achievement'
   | 'question_correct'
-  | 'question_wrong'
   | 'mission_complete'
 
 export const ACTION_TYPES: readonly ActionType[] = [
@@ -24,7 +23,6 @@ export const ACTION_TYPES: readonly ActionType[] = [
   'talk_checkin',
   'achievement',
   'question_correct',
-  'question_wrong',
   'mission_complete',
 ]
 
@@ -32,13 +30,12 @@ export const REWARDS: Record<ActionType, { expertise: number; auraTech: number }
   register: { expertise: 1, auraTech: 1 },
   contact_add: { expertise: 0, auraTech: 2 },
   contact_diverse: { expertise: 0, auraTech: 3 },
-  battle_win: { expertise: 5, auraTech: 3 },
-  battle_loss: { expertise: 2, auraTech: 1 },
-  battle_draw: { expertise: 3, auraTech: 2 },
+  battle_win: { expertise: 0, auraTech: 5 },
+  battle_loss: { expertise: 0, auraTech: 1 },
+  battle_draw: { expertise: 0, auraTech: 3 },
   talk_checkin: { expertise: 0, auraTech: 5 },
   achievement: { expertise: 0, auraTech: 2 },
-  question_correct: { expertise: 3, auraTech: 0 },
-  question_wrong: { expertise: 1, auraTech: 0 },
+  question_correct: { expertise: 1, auraTech: 0 },
   mission_complete: { expertise: 0, auraTech: 0 },
 }
 

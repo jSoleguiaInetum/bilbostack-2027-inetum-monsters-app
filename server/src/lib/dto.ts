@@ -7,6 +7,7 @@ export interface UserDto {
   archetype: string
   role: string
   createdAt: string
+  level?: number
 }
 
 function toIsoString(value: Date | string): string {

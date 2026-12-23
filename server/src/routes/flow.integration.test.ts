@@ -109,11 +109,20 @@ Deno.test({
         opponentId: userIdB,
         opponentName: 'Usuario B',
         opponentArchetype: 'ux',
-        rounds: [{ round: 1, winner: 'player' }],
+        rounds: [
+          { questionId: 'dev-01', questionArchetype: 'developer', playerCorrect: true, playerTimeMs: 1200, opponentCorrect: true, opponentTimeMs: 1500, winner: 'player' },
+          { questionId: 'dev-02', questionArchetype: 'developer', playerCorrect: true, playerTimeMs: 2300, opponentCorrect: false, opponentTimeMs: 4000, winner: 'player' },
+          { questionId: 'ux-01', questionArchetype: 'ux', playerCorrect: false, playerTimeMs: 5000, opponentCorrect: true, opponentTimeMs: 3200, winner: 'opponent' },
+        ],
         outcome: 'win',
         timestamp: new Date().toISOString(),
       }, cookieA)
       assertEquals(battle.status, 204)
+      const battleTimes = await sql`
+        SELECT player_total_time_ms, player_round_count FROM battles WHERE id = ${battleId}
+      ` as { player_total_time_ms: number; player_round_count: number }[]
+      assertEquals(battleTimes[0]?.player_total_time_ms, 8500)
+      assertEquals(battleTimes[0]?.player_round_count, 3)
 
       const duplicateBattle = await postJson(`/users/${userA.id}/battles`, {
         id: crypto.randomUUID(),
@@ -184,13 +193,62 @@ Deno.test({
       const rankingBody = await json<{ currentUser: { score: number } | null }>(ranking)
       assertEquals(rankingBody.currentUser?.score, 19)
 
+      // P1: acierto de pregunta acredita +1 al arquetipo de la pregunta (ux);
+      // la victoria de combate solo suma +5 Aura Tech.
+      const questionReward = await postJson(`/users/${userA.id}/metrics/rewards`, {
+        action: 'question_correct',
+        expertiseArchetype: 'ux',
+      }, cookieA)
+      assertEquals(questionReward.status, 200)
+      const afterQuestion = await json<{
+        expertise: number
+        auraTech: number
+        expertiseByArchetype: Record<string, number>
+      }>(questionReward)
+      assertEquals(afterQuestion.expertise, 4)
+      assertEquals(afterQuestion.expertiseByArchetype.ux, 1)
+      assertEquals(afterQuestion.expertiseByArchetype.developer, 3)
+      assertEquals(afterQuestion.auraTech, 19)
+
+      const battleReward = await postJson(`/users/${userA.id}/metrics/rewards`, {
+        action: 'battle_win',
+      }, cookieA)
+      assertEquals(battleReward.status, 200)
+      const afterBattle = await json<{ expertise: number; auraTech: number }>(battleReward)
+      assertEquals(afterBattle.expertise, 4)
+      assertEquals(afterBattle.auraTech, 24)
+
+      const archetypeRanking = await request(`/rankings?category=expertise_ux&userId=${userA.id}`)
+      assertEquals(archetypeRanking.status, 200)
+      const archetypeBody = await json<{
+        entries: { level: number }[]
+        currentUser: { score: number; level: number } | null
+      }>(archetypeRanking)
+      assertEquals(archetypeBody.currentUser?.score, 1)
+      assert((archetypeBody.entries[0]?.level ?? 0) >= 1)
+
+      const publicProfile = await request(`/users/${userA.id}`)
+      assertEquals(publicProfile.status, 200)
+      const profileBody = await json<{ level?: number }>(publicProfile)
+      assert((profileBody.level ?? 0) >= 1)
+
       const flags = await request('/feature-flags')
       assertEquals(flags.status, 200)
       assertEquals(await json<Record<string, boolean>>(flags), {
         inventory: false,
         missions: false,
         resultsMonsters: true,
-        resultsRankings: true,
+        resultsRankingsExpertise: true,
+        resultsRankingsExpertiseDeveloper: true,
+        resultsRankingsExpertiseUx: true,
+        resultsRankingsExpertiseDevops: true,
+        resultsRankingsExpertiseQa: true,
+        resultsRankingsExpertiseProduct: true,
+        resultsRankingsExpertiseManagement: true,
+        resultsRankingsExpertiseIa: true,
+        resultsRankingsExpertiseMulticlass: true,
+        resultsRankingsWins: true,
+        resultsRankingsAura: true,
         resultsQr: true,
       })
 
@@ -338,8 +396,15 @@ Deno.test({
       assert(dashboardBody.stats.totalUsers >= 2)
       assertEquals(Object.keys(dashboardBody.rankings).sort(), [
         'aura',
-        'contacts',
         'expertise',
+        'expertise_developer',
+        'expertise_devops',
+        'expertise_ia',
+        'expertise_management',
+        'expertise_multiclass',
+        'expertise_product',
+        'expertise_qa',
+        'expertise_ux',
         'wins',
       ])
 
