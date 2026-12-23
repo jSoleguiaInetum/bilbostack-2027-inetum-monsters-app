@@ -1,7 +1,7 @@
 import type { User, UserRole } from '../../auth/types'
 import { isKnownRole } from '../../auth/roles'
 import type { Archetype, Evolution } from '../../monster/types'
-import type { PlayerMetrics } from '../../lib/metrics'
+import { normalizeMetrics, type PlayerMetrics } from '../../lib/metrics'
 import type { Contact } from '../../lib/contacts'
 import type { BattleResult } from '../../lib/battle'
 import type { CheckIn } from '../../lib/checkins'
@@ -62,6 +62,7 @@ export function toUser(dto: UserDto): User {
 export interface MetricsEntryDto {
   action: PlayerMetrics['history'][number]['action']
   expertise: number
+  archetype?: string | null
   auraTech: number
   timestamp: string
 }
@@ -69,15 +70,12 @@ export interface MetricsEntryDto {
 export interface MetricsDto {
   expertise: number
   auraTech: number
+  expertiseByArchetype?: Record<string, number>
   history: MetricsEntryDto[]
 }
 
 export function toMetrics(dto: MetricsDto): PlayerMetrics {
-  return {
-    expertise: dto.expertise ?? 0,
-    auraTech: dto.auraTech ?? 0,
-    history: (dto.history ?? []).map(entry => ({ ...entry })),
-  }
+  return normalizeMetrics(dto)
 }
 
 export interface ContactDto {

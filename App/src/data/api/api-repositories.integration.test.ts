@@ -115,9 +115,11 @@ describe.skipIf(apiUrl === undefined)('api repositories contra servidor real', (
   it('inicializa métricas y aplica recompensas con arquetipo distinto', async () => {
     bindSession(jarAdmin)
 
-    const metrics = await repositories.metrics.initialize(admin.id, 'Inusual')
+    const metrics = await repositories.metrics.initialize(admin.id, 'Inusual', admin.archetype)
     expect(metrics.expertise).toBeGreaterThanOrEqual(1)
     expect(metrics.auraTech).toBeGreaterThanOrEqual(1)
+    expect(metrics.expertiseByArchetype[admin.archetype]).toBeGreaterThanOrEqual(1)
+    expect(metrics.expertise).toBe(Object.values(metrics.expertiseByArchetype).reduce((a, b) => a + b, 0))
     expect(metrics.history.length).toBeGreaterThan(0)
 
     const before = await repositories.metrics.get(admin.id)

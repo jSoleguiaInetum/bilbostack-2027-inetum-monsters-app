@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApiRepositories } from './index'
 import { HttpClient } from './http-client'
+import { metricFixture } from '../../lib/metrics-test-helpers'
+import { emptyExpertiseByArchetype } from '../../lib/metrics'
 
 function jsonResponse(body: unknown, status = 200): Response {
   return {
@@ -91,9 +93,11 @@ describe('api domain repositories', () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({
       expertise: 5,
       auraTech: 3,
+      expertiseByArchetype: { ...emptyExpertiseByArchetype(), developer: 5 },
       history: [{
         action: 'battle_win',
         expertise: 5,
+        archetype: 'developer',
         auraTech: 3,
         timestamp: '2026-01-01T00:00:00.000Z',
       }],
@@ -102,7 +106,9 @@ describe('api domain repositories', () => {
     const metrics = await repositories.metrics.addReward('user-1', 'battle_win')
 
     expect(metrics).toMatchObject({ expertise: 5, auraTech: 3 })
+    expect(metrics.expertiseByArchetype.developer).toBe(5)
     expect(metrics.history).toHaveLength(1)
+    expect(metrics.history[0].archetype).toBe('developer')
   })
 
   it('derives fought opponents from the battle history', async () => {
@@ -509,9 +515,11 @@ describe('api domain repositories', () => {
       metrics: {
         expertise: 3,
         auraTech: 8,
+        expertiseByArchetype: { ...emptyExpertiseByArchetype(), developer: 3 },
         history: [{
           action: 'mission_complete',
           expertise: 3,
+          archetype: 'developer',
           auraTech: 3,
           timestamp: '2026-01-01T10:00:00.000Z',
         }],
@@ -542,7 +550,7 @@ describe('api domain repositories', () => {
 
     const unlocked = await repositories.achievements.checkAndUnlock('user-1', {
       userId: 'user-1',
-      metrics: { expertise: 0, auraTech: 0, history: [] },
+      metrics: metricFixture(0, 0),
       contactCount: 1,
       battleCount: 0,
       battleWins: 0,

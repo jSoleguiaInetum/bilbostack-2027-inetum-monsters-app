@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { getEvolutionStage, getNextEvolution } from './evolution'
 import type { PlayerMetrics } from './metrics'
+import { metricFixture } from './metrics-test-helpers'
 
 function metrics(expertise: number, auraTech: number): PlayerMetrics {
-  return { expertise, auraTech, history: [] }
+  return metricFixture(expertise, auraTech)
 }
 
 describe('evolution', () => {

@@ -6,6 +6,7 @@ import {
 } from './share-card'
 import type { Achievement } from './achievements'
 import type { PlayerMetrics } from './metrics'
+import { metricFixture } from './metrics-test-helpers'
 import type { MonsterParams } from '../monster/types'
 
 const user = {
@@ -28,7 +29,7 @@ const params: MonsterParams = {
   fullSpecies: "Dragón Digital de R'lyeh",
 }
 
-const metrics: PlayerMetrics = { expertise: 12, auraTech: 8, history: [] }
+const metrics: PlayerMetrics = metricFixture(12, 8)
 
 const achievement: Achievement = {
   id: 'first-contact',
@@ -80,7 +81,7 @@ describe('share card', () => {
   it('uses the evolved monster asset and evolution label', () => {
     const model = buildShareCardModel({
       user,
-      metrics: { expertise: 40, auraTech: 20, history: [] },
+      metrics: metricFixture(40, 20),
       params,
       achievements: [],
     })
@@ -92,7 +93,7 @@ describe('share card', () => {
   it('hides the evolution label in the base stage', () => {
     const model = buildShareCardModel({
       user,
-      metrics: { expertise: 5, auraTech: 5, history: [] },
+      metrics: metricFixture(5, 5),
       params,
       achievements: [],
     })

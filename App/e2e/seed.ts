@@ -45,9 +45,15 @@ const METRICS_BY_USER: Record<string, { expertise: number; auraTech: number }> =
 
 function metricsEntry(userId: string) {
   const base = METRICS_BY_USER[userId] ?? { expertise: 0, auraTech: 0 }
+  const archetype = ALL_USERS.find(user => user.id === userId)?.archetype ?? 'multiclass'
+  const expertiseByArchetype = Object.fromEntries(
+    ['developer', 'ux', 'devops', 'qa', 'product', 'management', 'ia', 'multiclass'].map(key => [key, 0]),
+  ) as Record<Archetype, number>
+  expertiseByArchetype[archetype] = base.expertise
   return {
     expertise: base.expertise,
     auraTech: base.auraTech,
+    expertiseByArchetype,
     history: [
       {
         action: 'contact',

@@ -4,7 +4,7 @@ import { DataProvider } from '../data/DataProvider'
 import { defaultRepositories } from '../data'
 import { ShareCardModal } from './ShareCardModal'
 import type { Achievement } from '../lib/achievements'
-import type { PlayerMetrics } from '../lib/metrics'
+import { metricFixture } from '../lib/metrics-test-helpers'
 import type { User } from '../auth/types'
 
 vi.mock('../lib/share-card-canvas', () => ({
@@ -21,7 +21,7 @@ const user: User = {
   createdAt: '2026-01-01T00:00:00.000Z',
 }
 
-const metrics: PlayerMetrics = { expertise: 12, auraTech: 8, history: [] }
+const metrics = metricFixture(12, 8)
 
 const achievement: Achievement = {
   id: 'first-contact',

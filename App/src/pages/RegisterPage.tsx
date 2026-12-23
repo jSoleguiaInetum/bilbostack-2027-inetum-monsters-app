@@ -79,7 +79,7 @@ export function RegisterPage() {
     try {
       const newUser = await signUpWithEmail(email, password, name.trim(), archetype)
       const { params } = await generateMonster(email.trim().toLowerCase())
-      await metrics.initialize(newUser.id, params.rarity.name)
+      await metrics.initialize(newUser.id, params.rarity.name, archetype)
       navigate('/')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al registrarse')

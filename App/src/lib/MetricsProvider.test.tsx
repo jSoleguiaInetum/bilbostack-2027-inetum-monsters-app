@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import type { ReactNode } from 'react'
 import { MetricsProvider, useMetrics } from './MetricsProvider'
 import { FeatureFlagsProvider } from './FeatureFlagsProvider'
+import { metricFixture } from './metrics-test-helpers'
 import { generateMonster } from '../monster/generator'
 
 const mocks = vi.hoisted(() => ({
@@ -92,19 +93,19 @@ describe('MetricsProvider missions integration', () => {
     mocks.featureFlagsSet.mockReset()
 
     // Ya inicializado (historial no vacío) para no disparar initialize en mount.
-    mocks.metricsGet.mockResolvedValue({ expertise: 1, auraTech: 1, history: [{ action: 'register', expertise: 1, auraTech: 1, timestamp: '2026-01-01T00:00:00.000Z' }] })
+    mocks.metricsGet.mockResolvedValue(metricFixture(1, 1, [{ action: 'register', expertise: 1, archetype: 'developer', auraTech: 1, timestamp: '2026-01-01T00:00:00.000Z' }]))
     mocks.metricsInitialize.mockImplementation(async (_userId: string, rarityName: string) => {
       const aura = rarityName === 'Legendario' ? 9 : 1
-      return { expertise: 1, auraTech: aura, history: [{ action: 'register', expertise: 1, auraTech: aura, timestamp: '2026-01-01T00:00:00.000Z' }] }
+      return metricFixture(1, aura, [{ action: 'register', expertise: 1, archetype: 'developer', auraTech: aura, timestamp: '2026-01-01T00:00:00.000Z' }])
     })
-    mocks.metricsAddReward.mockResolvedValue({ expertise: 1, auraTech: 3, history: [] })
+    mocks.metricsAddReward.mockResolvedValue(metricFixture(1, 3))
     mocks.contactsList.mockResolvedValue([])
     mocks.battlesList.mockResolvedValue([])
     mocks.achievementsCheckAndUnlock.mockResolvedValue([])
     mocks.achievementsListDefinitions.mockResolvedValue([])
     mocks.missionsCheckAndComplete.mockResolvedValue({
       completed: [],
-      metrics: { expertise: 1, auraTech: 3, history: [] },
+      metrics: metricFixture(1, 3),
       grantedObjectIds: [],
     })
     mocks.featureFlagsList.mockResolvedValue(mocks.flags)
@@ -144,7 +145,7 @@ describe('MetricsProvider missions integration', () => {
   })
 
   it('initializes metrics from monster rarity when history is empty', async () => {
-    mocks.metricsGet.mockResolvedValueOnce({ expertise: 0, auraTech: 0, history: [] })
+    mocks.metricsGet.mockResolvedValueOnce(metricFixture(0, 0))
     const { params } = await generateMonster(mocks.user.email)
     const aura = 1 + ({ Inusual: 0, Singular: 1, 'Único': 2, 'Épico': 4, Legendario: 8 } as Record<string, number>)[params.rarity.name]
 
@@ -153,14 +154,14 @@ describe('MetricsProvider missions integration', () => {
     await waitFor(() => {
       expect(screen.getByTestId('metrics').textContent).toBe(`1/${aura}`)
     })
-    expect(mocks.metricsInitialize).toHaveBeenCalledWith('user-1', params.rarity.name)
+    expect(mocks.metricsInitialize).toHaveBeenCalledWith('user-1', params.rarity.name, mocks.user.archetype)
   })
 
   it('awards +2 aura for each unlocked achievement', async () => {
     mocks.metricsAddReward
-      .mockResolvedValueOnce({ expertise: 0, auraTech: 0, history: [] })
-      .mockResolvedValueOnce({ expertise: 0, auraTech: 2, history: [] })
-      .mockResolvedValueOnce({ expertise: 0, auraTech: 4, history: [] })
+      .mockResolvedValueOnce(metricFixture(0, 0))
+      .mockResolvedValueOnce(metricFixture(0, 2))
+      .mockResolvedValueOnce(metricFixture(0, 4))
     mocks.achievementsCheckAndUnlock
       .mockResolvedValueOnce([
         { id: 'a-1', name: 'A1', description: '', icon: 'x', unlockedAt: '2026-01-01T00:00:00Z' },
@@ -169,7 +170,7 @@ describe('MetricsProvider missions integration', () => {
       .mockResolvedValueOnce([])
     mocks.missionsCheckAndComplete.mockResolvedValue({
       completed: [],
-      metrics: { expertise: 0, auraTech: 4, history: [] },
+      metrics: metricFixture(0, 4),
       grantedObjectIds: [],
     })
 

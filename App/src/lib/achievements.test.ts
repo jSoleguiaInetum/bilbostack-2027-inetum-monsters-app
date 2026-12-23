@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { evaluateAchievements } from './achievements'
 import type { Achievement, AchievementContext } from './achievements'
+import { metricFixture } from './metrics-test-helpers'
 
 function context(overrides: Partial<AchievementContext> = {}): AchievementContext {
   return {
     userId: 'user-1',
-    metrics: { expertise: 0, auraTech: 0, history: [] },
+    metrics: metricFixture(0, 0),
     contactCount: 0,
     battleCount: 0,
     battleWins: 0,
@@ -56,7 +57,7 @@ describe('achievements', () => {
       uniqueArchetypesContacted: 8,
       battleCount: 10,
       battleWins: 5,
-      metrics: { expertise: 50, auraTech: 50, history: [] },
+      metrics: metricFixture(50, 50),
     }))
 
     const ids = result.newlyUnlocked.map(achievement => achievement.id)

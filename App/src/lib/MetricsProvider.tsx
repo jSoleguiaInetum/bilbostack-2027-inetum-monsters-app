@@ -57,7 +57,7 @@ export function MetricsProvider({ children }: { children: ReactNode }) {
         let current = await metricsRepository.get(user.id)
         if (current.history.length === 0) {
           const { params } = await generateMonster(user.email)
-          current = await metricsRepository.initialize(user.id, params.rarity.name)
+          current = await metricsRepository.initialize(user.id, params.rarity.name, user.archetype)
         }
         if (active) setMetrics(current)
       } catch {

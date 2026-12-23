@@ -3,7 +3,7 @@ import type { ActionType, PlayerMetrics } from '../types'
 
 export interface MetricsRepository {
   get(userId: string): Promise<PlayerMetrics>
-  initialize(userId: string, rarityName: string): Promise<PlayerMetrics>
+  initialize(userId: string, rarityName: string, userArchetype: Archetype): Promise<PlayerMetrics>
   addReward(
     userId: string,
     action: ActionType,

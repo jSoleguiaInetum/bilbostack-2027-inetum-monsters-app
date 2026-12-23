@@ -9,10 +9,10 @@ export function createApiMetricsRepository(client: HttpClient): MetricsRepositor
     ))
   }
 
-  async function initialize(userId: string, rarityName: string) {
+  async function initialize(userId: string, rarityName: string, userArchetype?: Parameters<MetricsRepository['initialize']>[2]) {
     return toMetrics(await client.request<MetricsDto>(
       `/users/${encodeURIComponent(userId)}/metrics`,
-      { method: 'POST', body: { rarityName } },
+      { method: 'POST', body: { rarityName, userArchetype } },
     ))
   }
 

@@ -5,10 +5,11 @@ import {
   type Mission,
   type MissionContext,
 } from './missions'
+import { metricFixture } from './metrics-test-helpers'
 
 function context(overrides: Partial<MissionContext> = {}): MissionContext {
   return {
-    metrics: { expertise: 0, auraTech: 0, history: [] },
+    metrics: metricFixture(0, 0),
     contactCount: 0,
     battleCount: 0,
     battleWins: 0,
@@ -22,7 +23,7 @@ function context(overrides: Partial<MissionContext> = {}): MissionContext {
 describe('missions', () => {
   it('computes the progress value of every objective type', () => {
     const ctx = context({
-      metrics: { expertise: 12, auraTech: 9, history: [] },
+      metrics: metricFixture(12, 9),
       contactCount: 4,
       battleCount: 3,
       battleWins: 2,

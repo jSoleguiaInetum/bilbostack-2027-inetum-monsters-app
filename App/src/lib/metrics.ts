@@ -1,15 +1,20 @@
+import { ARCHETYPES } from './constants'
 import type { Archetype } from '../monster/types'
 
 export interface MetricsEntry {
   action: ActionType
   expertise: number
+  /** Arquetipo al que se acreditó el delta de expertise (ausente si expertise === 0). */
+  archetype?: Archetype
   auraTech: number
   timestamp: string
 }
 
 export interface PlayerMetrics {
+  /** Total derivado = suma de expertiseByArchetype. Se recalcula siempre al leer/escribir. */
   expertise: number
   auraTech: number
+  expertiseByArchetype: Record<Archetype, number>
   history: MetricsEntry[]
 }
 
@@ -48,19 +53,86 @@ const RARITY_AURA_BONUS: Record<string, number> = {
   Legendario:  8,
 }
 
-export function emptyMetrics(): PlayerMetrics {
-  return { expertise: 0, auraTech: 0, history: [] }
+function isArchetype(value: unknown): value is Archetype {
+  return typeof value === 'string' && ARCHETYPES.some(item => item.key === value)
 }
 
-export function createInitialMetrics(rarityName: string): PlayerMetrics {
-  const auraBonus = RARITY_AURA_BONUS[rarityName] ?? 0
+function asNonNegativeInt(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0
+}
+
+export function emptyExpertiseByArchetype(): Record<Archetype, number> {
+  return Object.fromEntries(ARCHETYPES.map(item => [item.key, 0])) as Record<Archetype, number>
+}
+
+export function totalExpertise(byArchetype: Record<Archetype, number>): number {
+  return ARCHETYPES.reduce((sum, item) => sum + asNonNegativeInt(byArchetype[item.key]), 0)
+}
+
+/** Normaliza el desglose: rellena las 8 claves, descarta desconocidas y clampa negativos. */
+export function normalizeExpertiseByArchetype(raw: unknown): Record<Archetype, number> {
+  const source = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {}
+  return Object.fromEntries(
+    ARCHETYPES.map(item => [item.key, asNonNegativeInt(source[item.key])]),
+  ) as Record<Archetype, number>
+}
+
+/**
+ * Normaliza métricas persistidas o recibidas de la API.
+ * Un registro con shape antiguo (sin expertiseByArchetype) conserva auraTech e
+ * history, pero reinicia el expertise a 0: no se inventa a qué arquetipo corresponde.
+ */
+export function normalizeMetrics(raw: unknown): PlayerMetrics {
+  const source = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {}
+  const expertiseByArchetype = normalizeExpertiseByArchetype(source.expertiseByArchetype)
+  const rawHistory = Array.isArray(source.history) ? source.history : []
+  const history: MetricsEntry[] = rawHistory.flatMap((entry) => {
+    if (!entry || typeof entry !== 'object') return []
+    const item = entry as Record<string, unknown>
+    const expertise = asNonNegativeInt(item.expertise)
+    const archetype = isArchetype(item.archetype) ? item.archetype : undefined
+    return [{
+      action: (typeof item.action === 'string' ? item.action : 'mission_complete') as ActionType,
+      expertise,
+      ...(expertise > 0 && archetype ? { archetype } : {}),
+      auraTech: asNonNegativeInt(item.auraTech),
+      timestamp: typeof item.timestamp === 'string' ? item.timestamp : new Date().toISOString(),
+    }]
+  })
+
   return {
-    expertise: 1,
-    auraTech: 1 + auraBonus,
+    expertise: totalExpertise(expertiseByArchetype),
+    auraTech: asNonNegativeInt(source.auraTech),
+    expertiseByArchetype,
+    history,
+  }
+}
+
+export function emptyMetrics(): PlayerMetrics {
+  return {
+    expertise: 0,
+    auraTech: 0,
+    expertiseByArchetype: emptyExpertiseByArchetype(),
+    history: [],
+  }
+}
+
+export function createInitialMetrics(
+  rarityName: string,
+  userArchetype: Archetype = 'multiclass',
+): PlayerMetrics {
+  const auraBonus = RARITY_AURA_BONUS[rarityName] ?? 0
+  const expertiseByArchetype = emptyExpertiseByArchetype()
+  expertiseByArchetype[userArchetype] += REWARDS.register.expertise
+  return {
+    expertise: REWARDS.register.expertise,
+    auraTech: REWARDS.register.auraTech + auraBonus,
+    expertiseByArchetype,
     history: [{
       action: 'register',
-      expertise: 1,
-      auraTech: 1 + auraBonus,
+      expertise: REWARDS.register.expertise,
+      archetype: userArchetype,
+      auraTech: REWARDS.register.auraTech + auraBonus,
       timestamp: new Date().toISOString(),
     }],
   }
@@ -82,14 +154,23 @@ export function applyReward(
     }
   }
 
+  const expertiseByArchetype = normalizeExpertiseByArchetype(metrics.expertiseByArchetype)
+  // En P0 el expertise se acredita siempre al arquetipo propio.
+  const targetArchetype: Archetype = isArchetype(userArchetype) ? userArchetype : 'multiclass'
+  if (reward.expertise > 0) {
+    expertiseByArchetype[targetArchetype] += reward.expertise
+  }
+
   return {
-    expertise: metrics.expertise + reward.expertise,
+    expertise: totalExpertise(expertiseByArchetype),
     auraTech: metrics.auraTech + reward.auraTech,
+    expertiseByArchetype,
     history: [
       ...metrics.history,
       {
         action,
         expertise: reward.expertise,
+        ...(reward.expertise > 0 ? { archetype: targetArchetype } : {}),
         auraTech: reward.auraTech,
         timestamp: new Date().toISOString(),
       },

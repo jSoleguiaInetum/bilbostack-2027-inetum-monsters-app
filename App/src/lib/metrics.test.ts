@@ -1,36 +1,94 @@
 import { describe, expect, it } from 'vitest'
-import { applyReward, createInitialMetrics, emptyMetrics } from './metrics'
+import {
+  applyReward,
+  createInitialMetrics,
+  emptyMetrics,
+  normalizeMetrics,
+} from './metrics'
+import { metricFixture } from './metrics-test-helpers'
 
 describe('metrics', () => {
-  it('creates initial metrics with the rarity aura bonus', () => {
-    const metrics = createInitialMetrics('Épico')
+  it('creates initial metrics with the rarity aura bonus and credits the user archetype', () => {
+    const metrics = createInitialMetrics('Épico', 'ux')
 
     expect(metrics.expertise).toBe(1)
     expect(metrics.auraTech).toBe(5)
+    expect(metrics.expertiseByArchetype.ux).toBe(1)
+    expect(metrics.expertiseByArchetype.developer).toBe(0)
     expect(metrics.history).toHaveLength(1)
-    expect(metrics.history[0].action).toBe('register')
+    expect(metrics.history[0]).toMatchObject({ action: 'register', expertise: 1, archetype: 'ux' })
   })
 
   it('returns empty metrics when there is no history', () => {
-    expect(emptyMetrics()).toEqual({ expertise: 0, auraTech: 0, history: [] })
+    expect(emptyMetrics()).toEqual({
+      expertise: 0,
+      auraTech: 0,
+      expertiseByArchetype: {
+        developer: 0, ux: 0, devops: 0, qa: 0,
+        product: 0, management: 0, ia: 0, multiclass: 0,
+      },
+      history: [],
+    })
   })
 
   it('adds the diverse contact bonus when archetypes differ', () => {
-    const initial = { expertise: 1, auraTech: 5, history: [] }
+    const initial = metricFixture(1, 5)
 
     const updated = applyReward(initial, 'contact_add', 'ux', 'developer')
 
     expect(updated.expertise).toBe(1)
     expect(updated.auraTech).toBe(10)
+    expect(updated.expertiseByArchetype.developer).toBe(1)
     expect(updated.history).toHaveLength(1)
     expect(updated.history[0]).toMatchObject({ action: 'contact_add', expertise: 0, auraTech: 5 })
+    expect(updated.history[0].archetype).toBeUndefined()
+  })
+
+  it('credits battle expertise to the user archetype and derives the total', () => {
+    const initial = emptyMetrics()
+
+    const updated = applyReward(initial, 'battle_win', undefined, 'devops')
+
+    expect(updated.expertise).toBe(5)
+    expect(updated.expertiseByArchetype.devops).toBe(5)
+    expect(updated.expertiseByArchetype.ux).toBe(0)
+    expect(updated.history[0]).toMatchObject({ action: 'battle_win', expertise: 5, archetype: 'devops' })
   })
 
   it('does not mutate the original metrics', () => {
-    const initial = { expertise: 1, auraTech: 1, history: [] }
+    const initial = metricFixture(1, 1)
 
     applyReward(initial, 'battle_win')
 
-    expect(initial).toEqual({ expertise: 1, auraTech: 1, history: [] })
+    expect(initial.expertise).toBe(1)
+    expect(initial.expertiseByArchetype.developer).toBe(1)
+    expect(initial.history).toHaveLength(0)
+  })
+
+  it('resets expertise on legacy persisted metrics without inventing archetype data', () => {
+    const legacy = { expertise: 42, auraTech: 7, history: [{ action: 'battle_win', expertise: 5, auraTech: 3, timestamp: '2026-01-01T00:00:00.000Z' }] }
+
+    const normalized = normalizeMetrics(legacy)
+
+    expect(normalized.expertise).toBe(0)
+    expect(normalized.auraTech).toBe(7)
+    expect(Object.values(normalized.expertiseByArchetype)).toEqual([0, 0, 0, 0, 0, 0, 0, 0])
+    expect(normalized.history).toHaveLength(1)
+    expect(normalized.history[0].archetype).toBeUndefined()
+  })
+
+  it('recomputes the total, fills missing archetypes and ignores unknown keys', () => {
+    const normalized = normalizeMetrics({
+      expertise: 999,
+      auraTech: 4,
+      expertiseByArchetype: { qa: 3, ia: -2, unknown: 10 },
+      history: [],
+    })
+
+    expect(normalized.expertise).toBe(3)
+    expect(normalized.expertiseByArchetype.qa).toBe(3)
+    expect(normalized.expertiseByArchetype.ia).toBe(0)
+    expect(normalized.expertiseByArchetype.developer).toBe(0)
+    expect('unknown' in normalized.expertiseByArchetype).toBe(false)
   })
 })

@@ -19,6 +19,8 @@ import type { BattleResult } from '../../lib/battle'
 import type { User } from '../../auth/types'
 import { encodeQRPayload } from '../../qr/qr-codec'
 import { STORAGE_KEYS, userKey, writeJson } from './storage'
+import { emptyExpertiseByArchetype, totalExpertise } from '../../lib/metrics'
+import { metricFixture } from '../../lib/metrics-test-helpers'
 
 beforeEach(() => {
   localStorage.clear()
@@ -114,7 +116,7 @@ describe('local user repository', () => {
 
 describe('local metrics repository', () => {
   it('initializes metrics with rarity bonus and appends rewards', async () => {
-    const initial = await localMetricsRepository.initialize('user-1', 'Épico')
+    const initial = await localMetricsRepository.initialize('user-1', 'Épico', 'developer')
     expect(initial).toMatchObject({ expertise: 1, auraTech: 5 })
 
     const updated = await localMetricsRepository.addReward('user-1', 'contact_add', 'ux', 'developer')
@@ -123,11 +125,7 @@ describe('local metrics repository', () => {
   })
 
   it('returns empty metrics for unknown users', async () => {
-    expect(await localMetricsRepository.get('missing')).toEqual({
-      expertise: 0,
-      auraTech: 0,
-      history: [],
-    })
+    expect(await localMetricsRepository.get('missing')).toEqual(metricFixture(0, 0))
   })
 })
 
@@ -174,7 +172,7 @@ describe('local achievements repository', () => {
   it('unlocks achievements once', async () => {
     const context: AchievementContext = {
       userId: 'user-1',
-      metrics: { expertise: 0, auraTech: 0, history: [] },
+      metrics: metricFixture(0, 0),
       contactCount: 1,
       battleCount: 0,
       battleWins: 0,
@@ -431,16 +429,16 @@ describe('local rankings repository', () => {
   async function seedRankings() {
     writeJson(STORAGE_KEYS.users, users)
 
-    await localMetricsRepository.initialize('alice', 'Inusual')
+    await localMetricsRepository.initialize('alice', 'Inusual', 'developer')
     await localMetricsRepository.addReward('alice', 'battle_win')
     await localMetricsRepository.addReward('alice', 'battle_win')
 
-    await localMetricsRepository.initialize('bob', 'Inusual')
+    await localMetricsRepository.initialize('bob', 'Inusual', 'ux')
     await localMetricsRepository.addReward('bob', 'talk_checkin')
     await localMetricsRepository.addReward('bob', 'talk_checkin')
     await localMetricsRepository.addReward('bob', 'talk_checkin')
 
-    await localMetricsRepository.initialize('carla', 'Inusual')
+    await localMetricsRepository.initialize('carla', 'Inusual', 'qa')
     await localMetricsRepository.addReward('carla', 'battle_win')
     await localMetricsRepository.addReward('carla', 'battle_loss')
     await localMetricsRepository.addReward('carla', 'battle_loss')
@@ -560,9 +558,13 @@ describe('local dashboard repository', () => {
       timestamp: string
     }>,
   ) {
+    const archetype = dashboardUsers.find(user => user.id === userId)?.archetype ?? 'multiclass'
+    const expertiseByArchetype = emptyExpertiseByArchetype()
+    expertiseByArchetype[archetype] = history.reduce((total, entry) => total + entry.expertise, 0)
     writeJson(userKey(STORAGE_KEYS.metrics, userId), {
-      expertise: history.reduce((total, entry) => total + entry.expertise, 0),
+      expertise: totalExpertise(expertiseByArchetype),
       auraTech: history.reduce((total, entry) => total + entry.auraTech, 0),
+      expertiseByArchetype,
       history,
     })
   }
@@ -779,7 +781,7 @@ describe('admin achievement definitions', () => {
 
     const unlocked = await localAchievementsRepository.checkAndUnlock('user-1', {
       userId: 'user-1',
-      metrics: { expertise: 0, auraTech: 0, history: [] },
+      metrics: metricFixture(0, 0),
       contactCount: 2,
       battleCount: 0,
       battleWins: 0,
