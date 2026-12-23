@@ -120,17 +120,16 @@
 
 ## Estado de la última sesión
 
-- **Sesión:** 2026-12-23 (P0 métricas por arquetipo + reset, y P1 de los cambios acordados)
-- **Hecho (2026-12-23):**
-  - **P0 modelo de métricas + reset desplegado y verificado** (commits `310f441`, `06082ad`, `97ef436`; detalle en `plan-p0-metricas-2026-12-23.md` §11).
-  - **P1 implementado y desplegado** (`plan-p1-cambios-2026-12-23.md`): reglas de combate (3 preguntas, +1 expertise al arquetipo de la pregunta, Aura +5/+3/+1), desempate multinivel por tiempos (migración `008`), Nivel `1 + floor((exp + 2·wins + 3·logros)/10)`, rankings de 11 categorías con nivel y desempate, Home de 3 contenedores, nav de 4 pestañas, tarjeta con nivel + 8 arquetipos, carrusel suave + QR real con la URL de la app en `/dashboard-public-results`, 13 flags de pantalla de evento (migración `009`) y `GET /users/:id` con `level`. Deploy `1c63d10b`; suites verdes (unit App 222, funcional iphone-14 88, visual 132/132, server unit+integration 50, integración App contra prod 14/14); BD limpia tras las suites (13 usuarios, todo a 0, flags por defecto, 12 logros seed, 0 QRs).
-  - **URL de producción cambiada** a `https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev` (commit `ddf7cd2`; detalle en `documentacion/06-journals/2026-12-23-cambio-url-prod-y-oauth-linkedin.md`): worker renombrado, secretos repuestos, subdominio → `powered-by-inetum`. QRs no afectados (los payloads no embeben la URL).
-  - **OAuth LinkedIn verificado en prod** (secretos `LINKEDIN_*` en el Worker, redirect URI nueva, login real el 23/12/2026; state firmado con `QR_SECRET`).
-- **En curso:** (1) D1 viewport diminuto al volver de LinkedIn en móvil — mitigación desplegada (`eef90865`) pero **no solucionada** (reproducido en Android); pendiente investigar el restore de viewport/zoom tras navegación cross-origin. (2) Combate síncrono: diseño preliminar en `plan-p1-cambios-2026-12-23.md` §8 (Durable Objects vs polling), pendiente de decisión.
-- **Bloqueos y decisiones:** Ninguno nuevo. Heredados: R-05 combates simultáneos (k6), QR firmado y OG HTML de `/share/:id` end-to-end en modo `api` desplegado, nota de privacidad R-09, prueba de carga con `--url` nueva (P2). Los 8 usuarios de prueba (`test-user-*@inetum.com`) deben re-login. `CLOUDFLARE_TOKEN` de `server/.env` ya no se usa; revocable.
-- **Cambios de P1 sin commitear aún** (App, server, docs) a la espera de autorización; commits propuestos en `plan-p1-cambios-2026-12-23.md` §9/estado.
-- **Primer paso al retomar:** commitear el P1 (si se autoriza) y decidir el alcance del combate síncrono (Durable Objects vs polling HTTP).
-- **Siguientes pasos:** (1) combate síncrono; (2) R-05 (k6) y prueba de carga estática con la URL nueva; (3) validación en dispositivo físico del P1 (Home 3 contenedores, nav 4, rankings 11, pantalla de evento y su QR); (4) ensayo general y runbook (Fase 4, historias 29-31).
+- **Cerrada:** 2026-12-23
+- **Hecho:**
+  - **P0 (modelo de métricas por arquetipo + reset de datos):** commits `310f441` (app), `06082ad` (server, migración `007`), `97ef436` (docs). Desplegado y verificado; BD reseteada conservando 13 usuarios y roles.
+  - **P1 (cambios acordados en reunión):** commits `3a09e0a` (app), `9c98c6a` (server, migraciones `008`+`009`), `ccb5544` (docs). Reglas de combate (3 preguntas, +1 expertise al arquetipo de la pregunta, Aura +5/+3/+1), desempate multinivel por tiempos, Nivel `1 + floor((exp + 2·wins + 3·logros)/10)`, rankings de 11 categorías, Home de 3 contenedores, nav de 4 pestañas, tarjeta con nivel + 8 arquetipos, carrusel suave + QR con la URL de la app y 13 flags de pantalla de evento. Deploy `1c63d10b`.
+  - **Verificación:** Vitest 222, Playwright funcional iphone-14 88, matriz visual 132/132, server unit+integración 50, integración App contra prod 14/14; `e2e:journey` regenerado (1 passed). BD limpia tras las suites.
+  - **Todo pusheado:** rama `backend-w-deno-deploy-neon` sincronizada con origin. Detalle completo de la sesión en `documentacion/06-journals/2026-12-23-p0-p1-metricas-nivel-rankings-deploy.md`.
+- **En curso:** nada a medias (árbol limpio).
+- **Bloqueos y decisiones:** (1) **Combate síncrono pendiente de decisión de alcance** (Durable Objects vs polling HTTP; diseño preliminar en `plan-p1-cambios-2026-12-23.md` §8). (2) Viewport Android post-LinkedIn sin resolver (heredado; reproducido en Android). (3) Decisiones cerradas 23/12: nivel con la fórmula anterior, umbrales 0/20/60/120 mantenidos, QR del evento = URL de la app. (4) Heredados: R-05 k6, OG HTML end-to-end, nota R-09, prueba de carga con URL nueva (P2). (5) Los 8 `test-user-*@inetum.com` deben re-login; `CLOUDFLARE_TOKEN` de `server/.env` revocable.
+- **Primer paso al retomar:** leer `plan-p1-cambios-2026-12-23.md` §8 y decidir el alcance del combate síncrono (Durable Objects + WebSocket vs polling HTTP sobre `battle_sessions`); después crear su tarea en `TODO.md` con plan propio.
+- **Siguientes pasos:** (1) implementar el combate síncrono; (2) R-05 (k6 combates simultáneos) y prueba de carga estática con la URL nueva; (3) validación en dispositivo físico del P1 y ensayo general + runbook (Fase 4, historias 29-31).
 
 ## Decisiones / bloqueos
 
