@@ -14,3 +14,6 @@ wrangler-dev*.log
 
 # Capturas generadas del recorrido completo (regenerables con `npm run e2e:journey`)
 documentacion/app-full-journey/
+
+# Listado generado de preguntas de combate
+documentacion/04-plan-y-riesgos/preguntas-combate-bilbostack-2027.html
