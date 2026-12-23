@@ -187,15 +187,18 @@ export function MetricsProvider({ children }: { children: ReactNode }) {
         if (cancelled) return
 
         const seen = getSeenAt(user.id)
-        if (seen === null) {
-          // Primera vez en este dispositivo: fijar base sin anunciar nada antiguo.
-          setSeenAt(user.id, new Date().toISOString())
+        // Primera vez en este dispositivo: no anunciar historial antiguo, pero
+        // sí los contactos espejados muy recientes (ventana de 2 ticks) para no
+        // perder el que acaba de ocurrir mientras se prueba.
+        const baseline = seen ?? new Date(Date.now() - CONTACT_POLL_MS * 2).toISOString()
+        const unseen = list
+          .filter(contact => contact.origin === 'mirror' && contact.connectedAt > baseline)
+          .sort((a, b) => a.connectedAt.localeCompare(b.connectedAt))
+
+        if (unseen.length === 0) {
+          if (seen === null) setSeenAt(user.id, new Date().toISOString())
           return
         }
-        const unseen = list
-          .filter(contact => contact.origin === 'mirror' && contact.connectedAt > seen)
-          .sort((a, b) => a.connectedAt.localeCompare(b.connectedAt))
-        if (unseen.length === 0) return
 
         setSeenAt(user.id, unseen[unseen.length - 1].connectedAt)
         setNoticeQueue(q => [
