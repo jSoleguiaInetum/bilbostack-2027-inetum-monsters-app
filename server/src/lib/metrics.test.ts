@@ -1,5 +1,5 @@
 import { assertEquals } from '@std/assert'
-import { computeReward } from './metrics.ts'
+import { computeReward, emptyExpertiseByArchetype, totalExpertise } from './metrics.ts'
 
 Deno.test('computeReward aplica la tabla base', () => {
   assertEquals(computeReward('register'), { expertise: 1, auraTech: 1 })
@@ -18,4 +18,12 @@ Deno.test('computeReward suma el bonus de arquetipo distinto', () => {
 
 Deno.test('computeReward solo aplica el bonus a contact_add', () => {
   assertEquals(computeReward('battle_win', 'ux', 'developer'), { expertise: 5, auraTech: 3 })
+})
+
+Deno.test('totalExpertise suma las 8 claves del desglose', () => {
+  const byArchetype = emptyExpertiseByArchetype()
+  assertEquals(totalExpertise(byArchetype), 0)
+  byArchetype.developer = 5
+  byArchetype.qa = 3
+  assertEquals(totalExpertise(byArchetype), 8)
 })

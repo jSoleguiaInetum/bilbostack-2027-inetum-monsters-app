@@ -38,9 +38,17 @@ await sql`DELETE FROM user_missions WHERE user_id = ${user.id}`
 await sql`DELETE FROM checkins WHERE user_id = ${user.id}`
 await sql`DELETE FROM sessions WHERE user_id = ${user.id}`
 await sql`
-  INSERT INTO user_metrics (user_id, expertise, aura_tech, updated_at)
-  VALUES (${user.id}, 0, 0, now())
-  ON CONFLICT (user_id) DO UPDATE SET expertise = 0, aura_tech = 0, updated_at = now()
+  INSERT INTO user_metrics (
+    user_id,
+    expertise_developer, expertise_ux, expertise_devops, expertise_qa,
+    expertise_product, expertise_management, expertise_ia, expertise_multiclass,
+    aura_tech, updated_at
+  )
+  VALUES (${user.id}, 0, 0, 0, 0, 0, 0, 0, 0, 0, now())
+  ON CONFLICT (user_id) DO UPDATE SET
+    expertise_developer = 0, expertise_ux = 0, expertise_devops = 0, expertise_qa = 0,
+    expertise_product = 0, expertise_management = 0, expertise_ia = 0, expertise_multiclass = 0,
+    aura_tech = 0, updated_at = now()
 `
 
 console.log(`OK: ${user.email} (${user.name}, role=${user.role}) reseteado a estado inicial.`)

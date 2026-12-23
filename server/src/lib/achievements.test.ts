@@ -5,9 +5,15 @@ import {
   matches,
   progressValue,
 } from './achievements.ts'
+import { emptyExpertiseByArchetype } from './metrics.ts'
 
 const context: AchievementContext = {
-  metrics: { expertise: 10, auraTech: 15, history: [] },
+  metrics: {
+    expertise: 10,
+    auraTech: 15,
+    expertiseByArchetype: { ...emptyExpertiseByArchetype(), developer: 10 },
+    history: [],
+  },
   contactCount: 4,
   battleCount: 3,
   battleWins: 2,

@@ -71,9 +71,15 @@ Deno.test({
 
       const init = await postJson(`/users/${userA.id}/metrics`, { rarityName: 'Inusual' }, cookieA)
       assertEquals(init.status, 200)
-      const initial = await json<{ expertise: number; auraTech: number }>(init)
+      const initial = await json<{
+        expertise: number
+        auraTech: number
+        expertiseByArchetype: Record<string, number>
+      }>(init)
       assertEquals(initial.expertise, 1)
       assertEquals(initial.auraTech, 1)
+      assertEquals(initial.expertiseByArchetype.developer, 1)
+      assertEquals(initial.expertiseByArchetype.ux, 0)
 
       const reward = await postJson(`/users/${userA.id}/metrics/rewards`, {
         action: 'contact_add',
@@ -155,7 +161,7 @@ Deno.test({
       assertEquals(missions.status, 200)
       const missionResult = await json<{
         completed: { id: string }[]
-        metrics: { expertise: number; auraTech: number }
+        metrics: { expertise: number; auraTech: number; expertiseByArchetype: Record<string, number> }
         grantedObjectIds: string[]
       }>(missions)
       const completedIds = missionResult.completed.map((mission) => mission.id)
@@ -170,6 +176,7 @@ Deno.test({
         assert(completedIds.includes(id), `Debe completarse ${id}`)
       }
       assertEquals(missionResult.metrics.expertise, 3)
+      assertEquals(missionResult.metrics.expertiseByArchetype.developer, 3)
       assertEquals(missionResult.metrics.auraTech, 19)
 
       const ranking = await request(`/rankings?category=aura&userId=${userA.id}`)
