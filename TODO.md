@@ -21,6 +21,23 @@
   - [ ] Runbook: cómo activar/desactivar inventario y misiones (feature flags), resetear datos demo, soporte in-situ
   - [ ] Checklist previo y plan B
 
+## Cambios acordados (reuni?n 2026-12-23)
+
+> Decisiones cerradas. Implementar en este orden (modelo/BD primero; luego combates/rankings/UI).
+
+- [ ] `P0` **Modelo de m?tricas (breaking):** sustituir Expertise/Aura Tech actuales por Aura Tech + expertise por arquetipo (8 claves: `developer, ux, devops, qa, product, management, ia, multiclass`) + `Expertise total = suma de los 8`. Aura Tech se mantiene como valor propio. Migraci?n: inicializar expertise por arquetipo a 0 para usuarios existentes y conservar `auraTech`; el total queda derivado (sin inventar datos). Actualizar tipos, `localStorage`, puertos/adaptadores local+api, DTO/BD Neon (migraci?n SQL) y tests.
+- [ ] `P0` **Reset de datos de prueba:** resetear todos los valores y datos de los usuarios registrados ahora mismo (local/BD prod) para volver a un punto de inicio limpio para las pruebas (tras la migraci?n de m?tricas).
+- [ ] `P1` **Evoluci?n:** recalcular en funci?n de `Expertise total (suma arquetipos) + Aura Tech`. Revisar la f?rmula y los umbrales actuales (0/20/60/120) y ajustarlos al nuevo modelo.
+- [ ] `P1` **Combates (reglas):** 3 preguntas por combate: 2 del arquetipo propio y 1 de otro arquetipo aleatorio distinto al propio (tambi?n cuando ambos jugadores comparten arquetipo). Cada acierto suma +1 al expertise del **arquetipo de la pregunta**; fallo suma 0. Se elimina la recompensa por respuesta (`question_correct/question_wrong`); la recompensa final queda: +5 Aura Tech victoria, +3 empate, +1 derrota. Contactos/charlas/logros siguen dando Aura Tech como hasta ahora. Se mantiene el l?mite de 1 combate por par y por direcci?n.
+- [ ] `P1` **Combates s?ncronos:** cambiar el sistema de combate a un sistema s?ncrono (ambos participantes en tiempo real). Definir alcance t?cnico (estado compartido/tiempo real) antes de implementar.
+- [ ] `P1` **Desempate por rapidez (rankings):** persistir todos los tiempos de respuesta. Desempate multinivel aplicado a todos los rankings: tiempo total ? tiempo medio ? tiempos concretos. Requiere modelar/guardar tiempos por respuesta/combate y usarlos en la ordenaci?n.
+- [ ] `P1` **Nivel de usuario:** calcular y mostrar un ?Nivel? a partir de (inputs) combates ganados + logros conseguidos + suma de expertise de todos los arquetipos. F?rmula/pesos pendientes de definir; preparar el c?lculo con esos inputs. Mostrar en Home, tarjeta compartible, ficha y junto al nombre en los rankings.
+- [ ] `P1` **Home (redise?o):** 3 contenedores. (1) Monstruo: imagen, nombre, tipo de monstruo (nombre de especie/tipo, p. ej. ?Wyrm de Algoritmos con mal genio?, `fullSpecies`/copy a definir) y evoluci?n. (2) Expertise: valor total + valor por cada arquetipo. (3) Accesos: bot?n a Logros (mostrando n? de logros desbloqueados) + bot?n a tarjeta compartible. El resto de bloques actuales sale de la Home (Contactos/Historial/Inventario/Misiones/etc. siguen accesibles por otras v?as; reubicar como botones en el contenedor 3 solo si se indica).
+- [ ] `P1` **Men? inferior:** solo 4 opciones: Monstruo (`/`), Escanear (`/scan`), QR (`/qr`), Logros (`/achievements`). Contactos y Rankings se quitan del nav inferior pero siguen accesibles.
+- [ ] `P1` **Tarjeta compartible:** a?adir los valores de expertise por cada arquetipo (adem?s del total/nivel seg?n aplique).
+- [ ] `P1` **Pantalla `/dashboard-public-results`:** (a) carrusel superior de monstruos con deslizamiento suave hacia la izquierda (sin parpadeo). (b) Ocultar ranking de Contactos y a?adir ranking por Arquetipo (un panel por arquetipo). Paneles de ranking resultantes: Expertise total, Expertise [Arquetipo] ?8, Victorias, Aura Tech. (c) La p?gina `/rankings` del participante adopta el mismo criterio. Los rankings por arquetipo ordenan por expertise de ese arquetipo (desempate por rapidez).
+- [ ] `P1` **Feature flags de pantalla de evento:** agrupar visualmente en `/admin/flags` los flags de ?Pantalla del evento? y separar con un flag por cada panel: carrusel de monstruos, cada panel de ranking (uno por cada panel resultante) y QR del evento (total 13 flags del bloque; renombrar/migrar los actuales `resultsMonsters/resultsRankings/resultsQr`).
+
 ## Feedback de pruebas (2026-12-21, implementado salvo D1 físico)
 
 > Plan de implementación detallado (lotes, archivos, snippets y criterios de aceptación): `documentacion/04-plan-y-riesgos/plan-feedback-2026-12-21.md`.
@@ -52,10 +69,11 @@
 
 ## Siguiente
 
+- [x] `P1` URL de producción cambiada a `https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev` (23/12/2026): worker renombrado `bilbostack-2027` → `bilbostack-2027-inetum-monsters` (`wrangler.jsonc` con vars nuevas, rebuild del front con `VITE_API_BASE_URL` nueva, secretos `DATABASE_URL`/`QR_SECRET` repuestos), subdominio de cuenta → `powered-by-inetum` (desde el dashboard: la API REST no renombra subdominios existentes, error 10036) y worker viejo borrado. Verificado: `/health`, SPA con bundle nuevo, `GET /dashboard/participants`, `/feature-flags` y **suite de integración 14/14** (tras `promote-admin`; BD limpia con `purge-test-users` + definiciones `origin = 'integration'` borradas); BD Neon intacta y QRs no afectados (los payloads no embeben la URL).
 - [x] `P1` ~~Redeploy del Worker (flags `results*`, `GET /dashboard/participants` y nombres del monstruo en `MonsterParams`) y suite de integración contra prod~~ (hecho el 17/12/2026: deploy `2c154c49`, suite **14/14**, BD limpia tras `purge-test-users`; nota: contra una BD no vacía hay que promocionar antes a `integ-admin@example.com` con `deno task promote-admin`).
 - [ ] `P1` OAuth LinkedIn: configurar `LINKEDIN_CLIENT_ID/SECRET` + redirect URI en el Worker, aplicar migración `004` en prod si falta, redeploy y validar flujo real
   - [x] Migración `004` ya aplicada (la BD de `server/.env` es la misma que prod). Login real verificado en local (`App/.env.development.local` + `deno task dev`).
-  - [ ] Faltan: secretos `LINKEDIN_*` en el Worker y redirect URI de prod (`https://bilbostack-2027.bilbostack-2027-server.workers.dev/auth/oauth/linkedin/callback`) en la consola de LinkedIn.
+  - [ ] Faltan: secretos `LINKEDIN_*` en el Worker y redirect URI de prod (`https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev/auth/oauth/linkedin/callback`) en la consola de LinkedIn.
 - [ ] `P1` R-05: prueba de carga de combates simultáneos (k6) — mín. 10 pares concurrentes (la carga del front estático ya está hecha)
 - [ ] `P1` Validar QR firmado end-to-end en modo `api` (crear QR en `/admin/qrs`, escanear y resolver vía `POST /qr/resolve`)
 - [ ] `P1` Validar OG dinámico end-to-end en modo `api` desplegado (`/share/:id` + `/share/:id/image`) y revisar preview en LinkedIn/X
@@ -67,7 +85,7 @@
 - [ ] `P1` Borrador de nota de privacidad (R-09, sin calendario fijo aún)
 - [x] `P2` Botones SNES sin color de paleta (login/registro/admin): declarado el orden de capas `theme, base, components, snes, utilities` en `App/src/index.css` (la base de Tailwind dejaba sin borde/padding a SNES.CSS en el build) y redeclarado fondo/color base y variantes `has-*-color` de `.snes-button` sin capa con `:where()`. El botón de LinkedIn usa `has-ocean-color` (azul de marca) en login y registro. Verificado en local y preview con estilos computados (borde pixelado, padding y color); desplegado el 18/12/2026.
 - [x] `P2` Admin: enlace a `/dashboard-public-results` ("Resultados públicos") en el menú superior de `AdminLayout`, visible desde todas las páginas `/admin/*`. Desplegado el 18/12/2026.
-- [ ] `P2` Repetir la prueba de carga contra el deploy (`--url https://bilbostack-2027.bilbostack-2027-server.workers.dev`) tras el redeploy (R-01/R-02/R-03 ya verificados en deploy 9/12/2026)
+- [ ] `P2` Repetir la prueba de carga contra el deploy (`--url https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev`) tras el redeploy (R-01/R-02/R-03 ya verificados en deploy 9/12/2026)
 
 ## Ajustes solicitados (2026-12-16)
 
@@ -119,7 +137,7 @@
 
 ## Decisiones / bloqueos
 
-- [x] Backend real: Cloudflare Workers (Hono) + PostgreSQL en Neon (migrado desde Deno Deploy). `server/` desplegado y verificado en `https://bilbostack-2027.bilbostack-2027-server.workers.dev` (9/12/2026).
+- [x] Backend real: Cloudflare Workers (Hono) + PostgreSQL en Neon (migrado desde Deno Deploy). `server/` desplegado y verificado en `https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev` (desde el 23/12/2026; URL original `https://bilbostack-2027.bilbostack-2027-server.workers.dev`, 9/12/2026).
 - [x] ~~Contrato de sesión en modo `api`~~ — cookie `credentials: 'include'` (implementada en server).
 - [x] ~~Firma/versionado de payload QR y `POST /qr/resolve`~~ — HMAC v2 con `QR_SECRET`, lectura retrocompatible de v1 y validación de persona en BD.
 - [!] OAuth: **solo LinkedIn** (Google eliminado a petición). Código listo (redirect/start+callback, state firmado HMAC, linking por email, creación de usuario sin contraseña). Falta config prod (redirect URI + secretos Worker) y redeploy.

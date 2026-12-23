@@ -7,7 +7,7 @@ Operativa de campo para el día del evento. Propietario: equipo organizador.
 
 | Pieza | Detalle |
 |---|---|
-| URL pública (API + SPA) | https://bilbostack-2027.bilbostack-2027-server.workers.dev |
+| URL pública (API + SPA) | https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev |
 | Hosting | Cloudflare Workers (free tier: 100 000 req/día, PBKDF2 100k, wasm precompilado) |
 | Base de datos | Neon PostgreSQL free tier (Frankfurt, auto-suspensión por inactividad) |
 | Dominio | `*.workers.dev` (cookie `Secure`+`Lax` same-site: funciona en iOS/Safari) |
@@ -20,7 +20,7 @@ Operativa de campo para el día del evento. Propietario: equipo organizador.
 ```powershell
 # Smoke completo contra producción:
 curl https://...workers.dev/health
-$env:INTEGRATION_API_URL='https://bilbostack-2027.bilbostack-2027-server.workers.dev'
+$env:INTEGRATION_API_URL='https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev'
 npx vitest run src/data/api/api-repositories.integration.test.ts   # 13/13
 node loadtest/loadtest.mjs --url https://...workers.dev --users 50 --duration 60 --think 3000
 

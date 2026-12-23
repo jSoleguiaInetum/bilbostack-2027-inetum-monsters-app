@@ -232,17 +232,17 @@ npx wrangler login           # una sola vez (cuenta gratuita, sin tarjeta)
 # Build del frontend en modo api apuntando a la URL pública del Worker:
 cd ../App
 $env:VITE_DATA_MODE='api'
-$env:VITE_API_BASE_URL='https://bilbostack-2027.<tu-subdominio>.workers.dev'
+$env:VITE_API_BASE_URL='https://bilbostack-2027-inetum-monsters.<tu-subdominio>.workers.dev'
 npm run build
 
 # Variables del Worker (secreto aparte):
 cd ../server
 npx wrangler secret put DATABASE_URL
 # y el resto como "Variables" del Worker en el dashboard o wrangler:
-#   ALLOWED_ORIGINS=https://bilbostack-2027.<sub>.workers.dev
+#   ALLOWED_ORIGINS=https://bilbostack-2027-inetum-monsters.<sub>.workers.dev
 #   QR_SECRET=<secreto>
-#   PUBLIC_APP_URL=https://bilbostack-2027.<sub>.workers.dev
-#   MONSTER_ASSETS_URL=https://bilbostack-2027.<sub>.workers.dev
+#   PUBLIC_APP_URL=https://bilbostack-2027-inetum-monsters.<sub>.workers.dev
+#   MONSTER_ASSETS_URL=https://bilbostack-2027-inetum-monsters.<sub>.workers.dev
 #   COOKIE_SECURE=true (default en Workers), COOKIE_SAME_SITE=lax (default)
 
 npx wrangler deploy
@@ -256,9 +256,15 @@ npx wrangler dev --port 8787
 # frontend apuntando a http://127.0.0.1:8787 (build) o vite dev + CORS
 ```
 
-**Estado (17 de diciembre de 2026): desplegado y verificado en producción.**
+**Estado (23 de diciembre de 2026): desplegado y verificado en producción.**
 
-- URL: `https://bilbostack-2027.bilbostack-2027-server.workers.dev`
+- URL: `https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev`
+  (renombrada el 23/12/2026; antes
+  `https://bilbostack-2027.bilbostack-2027-server.workers.dev`).
+- Worker: `bilbostack-2027-inetum-monsters`; subdominio de cuenta
+  `powered-by-inetum` (cambiado desde el dashboard: la API REST no renombra
+  subdominios existentes, error `10036`). El worker viejo `bilbostack-2027`
+  está borrado.
 - Secrets: `DATABASE_URL`, `QR_SECRET` (`wrangler secret put`); vars en `wrangler.jsonc`.
 - Verificado: suite de integración **14/14** contra la URL (incluye
   `GET /dashboard/participants`), OG real (PNG ~88 KB), carga 200 VUs con
