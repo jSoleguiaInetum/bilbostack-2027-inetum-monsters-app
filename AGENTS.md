@@ -18,6 +18,7 @@ PWA gamificada de networking para BilboStack 2027 (evento tech de un día, ~1000
 - **Documentación:** `documentacion/`
 - **Idioma:** UI y docs en español; identificadores de código en inglés.
 - **Estado:** Fases 0, 1, 2 y 3 completadas. El OG dinámico de la story 27 se movió a Fase 4 (requiere backend/prerender). CRUD de admin, incluido QRs por tipo, ya está implementado. Fase 4 pendiente. Ver `TODO.md`.
+- **Cambios de producto 23/12/2026 (P0+P1) implementados y desplegados:** expertise por arquetipo (8 claves, total derivado), reglas de combate P1 (3 preguntas: 2 del arquetipo propio + 1 de otro; acierto +1 al arquetipo de la pregunta; Aura +5/+3/+1), Nivel derivado `1 + floor((expertise + 2·victorias + 3·logros)/10)`, rankings de 11 categorías con desempate multinivel por tiempos de respuesta, Home de 3 contenedores, nav de 4 pestañas, tarjeta con nivel + desglose por arquetipo, pantalla de evento con carrusel suave + QR de la URL de la app y 13 flags de panel. Pendiente: combate síncrono (diseño preliminar en `documentacion/04-plan-y-riesgos/plan-p1-cambios-2026-12-23.md` §8).
 - **Backend:** en `server/` (Deno en desarrollo, **Cloudflare Workers en producción** + PostgreSQL en Neon): contrato REST completo (auth, usuarios, métricas, contactos, combates, logros, inventario, misiones, rankings, dashboards, feature flags, QRs de admin y OG dinámicos de tarjetas), rate limit por IP de registro/login (429 `RATE_LIMIT`) y limpieza oportunista de sesiones expiradas. **Desplegado y verificado el 9/12/2026**; URL de prod desde el 23/12/2026: `https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev` (antes `https://bilbostack-2027.bilbostack-2027-server.workers.dev`) (un solo Worker sirve API y SPA; cookie Lax same-site en iOS sin dominio propio; PBKDF2 a 100k por tope de Workers y assets del OG vía binding `ASSETS` por el error 1042). El frontend sigue usando `localStorage` por defecto (`VITE_DATA_MODE=local`); los adaptadores `api` están validados contra el backend real (suite de integración `App/src/data/api/api-repositories.integration.test.ts`, opcional vía `INTEGRATION_API_URL`). Los QR de admin se firman con HMAC (v2, `QR_SECRET`) y el escáner los verifica vía `POST /qr/resolve`; los QR de persona siguen siendo v1.
 
 ## 2. Stack
@@ -255,7 +256,10 @@ En modo `api`, `POST /users/:id/achievements/check` solo desbloquea logros y dev
 - **Generación determinista:** mismo email = misma criatura, siempre.
 - **7 capas SVG** con 16 variantes por capa (152 assets totales).
 - **Un combate por par y por dirección:** cada jugador puede combatir una vez contra cada monstruo (la tabla `battles` tiene unique `(user_id, opponent_id)`, así que A puede combatir contra B y B contra A).
-- Tabla de recompensas actual (`src/lib/metrics.ts`): victoria +5/+3, derrota +2/+1, empate +3/+2, respuesta correcta +3/+0, incorrecta +1/+0, contacto +0/+2 (+3 extra si arquetipo distinto), charla +0/+5, logro +0/+2.
+- **Combate (P1, 23/12/2026):** 3 preguntas por combate — 2 del arquetipo propio (`multiclass` usa el banco universal) y 1 de otro arquetipo aleatorio distinto al propio. Cada acierto suma **+1 al expertise del arquetipo de la pregunta** (`expertiseArchetype`); el fallo no suma. Recompensa final solo Aura Tech: victoria +5, empate +3, derrota +1. Sin recompensa por respuesta (`question_wrong` eliminado).
+- Tabla de recompensas actual (`src/lib/metrics.ts`): victoria +0/+5, derrota +0/+1, empate +0/+3, respuesta correcta +1/+0 (al arquetipo de la pregunta), respuesta incorrecta sin recompensa, contacto +0/+2 (+3 extra si arquetipo distinto), charla +0/+5, logro +0/+2, registro +1/+1.
+- **Nivel (P1):** `1 + floor((expertise + 2·victorias + 3·logros) / 10)` (derivado, no se persiste; `lib/level.ts` en App y server).
+- **Rankings (P1):** 11 categorías — `expertise` (total), `expertise_<arquetipo>` ×8, `wins`, `aura` (sin contactos). Desempate multinivel: tiempo total → tiempo medio → tiempos concretos → nombre; quien no tiene tiempos queda al final del empate.
 - **Rarezas:** Inusual 60%, Singular 22%, Único 11%, Épico 5%, Legendario 2%.
 
 ## 8. Reglas de UI/CSS
@@ -271,7 +275,7 @@ unlayered         ← overrides globales
 - No añadir `!important` nuevos sin justificar; ya hay overrides necesarios para SNES.CSS.
 - `* { font-family: "Press Start 2P" !important }` es intencional.
 - No re-añadir `<StrictMode>` en `main.tsx`: el escáner QR hace doble montaje y rompe `html5-qrcode`. Si se quiere reactivar, primero corregir el ciclo de vida del scanner.
-- Mobile-first, verificar a 375px. El nav inferior tiene 5 tabs (Inicio, QR, Contactos, Logros, Rankings); no agregar tabs sin revisar el fit.
+- Mobile-first, verificar a 375px. El nav inferior tiene 4 tabs (Monstruo, Escanear, QR, Logros); Contactos y Rankings están fuera del nav pero siguen accesibles por URL. No agregar tabs sin revisar el fit.
 - No hardcodear colores nuevos: usar el `@theme` de `index.css` (`primary`, `secondary`, `accent`, `tech`, `surface`, `background`, etc.).
 
 ## 9. Convenciones de código
