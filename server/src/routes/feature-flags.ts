@@ -6,6 +6,7 @@ import { asRecord, readJson, requireBoolean, requireOneOf } from '../lib/http.ts
 export const FEATURE_FLAG_KEYS = [
   'inventory',
   'missions',
+  'syncBattles',
   'resultsMonsters',
   'resultsRankingsExpertise',
   'resultsRankingsExpertiseDeveloper',
@@ -25,6 +26,7 @@ export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number]
 const DEFAULTS: Record<FeatureFlagKey, boolean> = {
   inventory: false,
   missions: false,
+  syncBattles: false,
   resultsMonsters: true,
   resultsRankingsExpertise: true,
   resultsRankingsExpertiseDeveloper: true,

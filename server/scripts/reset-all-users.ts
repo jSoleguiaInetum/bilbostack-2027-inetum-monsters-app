@@ -1,6 +1,6 @@
 /**
  * Resetea TODOS los usuarios a estado "nuevo": conserva cuentas y roles,
- * pone a 0 métricas (8 arquetipos + aura), historial, contactos, combates,
+ * pone a 0 mǸtricas (8 arquetipos + aura), historial, contactos, combates,
  * logros, inventario, misiones, check-ins y sesiones. Idempotente.
  * Uso: deno task reset-all-users --yes
  */
@@ -21,6 +21,7 @@ const counts = await sql`
     (SELECT count(*)::int FROM metrics_history) AS history,
     (SELECT count(*)::int FROM contacts) AS contacts,
     (SELECT count(*)::int FROM battles) AS battles,
+    (SELECT count(*)::int FROM battle_rooms) AS battle_rooms,
     (SELECT count(*)::int FROM user_achievements) AS achievements,
     (SELECT count(*)::int FROM user_inventory) AS inventory,
     (SELECT count(*)::int FROM user_missions) AS missions,
@@ -33,6 +34,7 @@ console.log('Antes:', counts[0])
 await sql`DELETE FROM metrics_history`
 await sql`DELETE FROM contacts`
 await sql`DELETE FROM battles`
+await sql`DELETE FROM battle_rooms`
 await sql`DELETE FROM user_achievements`
 await sql`DELETE FROM user_inventory`
 await sql`DELETE FROM user_missions`
@@ -61,6 +63,7 @@ const after = await sql`
     (SELECT count(*)::int FROM metrics_history) AS history,
     (SELECT count(*)::int FROM contacts) AS contacts,
     (SELECT count(*)::int FROM battles) AS battles,
+    (SELECT count(*)::int FROM battle_rooms) AS battle_rooms,
     (SELECT count(*)::int FROM user_achievements) AS achievements,
     (SELECT count(*)::int FROM user_inventory) AS inventory,
     (SELECT count(*)::int FROM user_missions) AS missions,
@@ -70,4 +73,4 @@ const after = await sql`
     (SELECT COALESCE(sum(aura_tech), 0)::int FROM user_metrics) AS aura_tech
 ` as Record<string, number>[]
 
-console.log('Después:', after[0])
+console.log('DespuǸs:', after[0])

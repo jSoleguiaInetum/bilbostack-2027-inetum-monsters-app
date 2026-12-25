@@ -1,5 +1,5 @@
 /**
- * Resetea un usuario a estado "nuevo": conserva cuenta y rol, borra métricas,
+ * Resetea un usuario a estado "nuevo": conserva cuenta y rol, borra mǸtricas,
  * historial, contactos, combates, logros, inventario, misiones, check-ins y
  * sesiones. Idempotente.
  * Uso: deno task reset-user <email> [--yes]
@@ -25,13 +25,14 @@ const found = await sql`
 
 const user = found[0]
 if (!user) {
-  console.log(`No hay ningún usuario registrado con email ${email}.`)
+  console.log(`No hay ningǧn usuario registrado con email ${email}.`)
   Deno.exit(1)
 }
 
 await sql`DELETE FROM metrics_history WHERE user_id = ${user.id}`
 await sql`DELETE FROM contacts WHERE user_id = ${user.id} OR contact_user_id = ${user.id}`
 await sql`DELETE FROM battles WHERE user_id = ${user.id} OR opponent_id = ${user.id}`
+await sql`DELETE FROM battle_rooms WHERE challenger_id = ${user.id} OR opponent_id = ${user.id}`
 await sql`DELETE FROM user_achievements WHERE user_id = ${user.id}`
 await sql`DELETE FROM user_inventory WHERE user_id = ${user.id}`
 await sql`DELETE FROM user_missions WHERE user_id = ${user.id}`

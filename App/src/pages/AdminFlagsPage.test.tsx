@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+﻿import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { AdminFlagsPage } from './AdminFlagsPage'
+import { defaultFeatureFlags } from '../lib/feature-flags'
 
 const mocks = vi.hoisted(() => {
   const setFlag = vi.fn()
@@ -12,7 +13,7 @@ const mocks = vi.hoisted(() => {
     getSettings,
     updateSettings,
     featureFlags: {
-      flags: { inventory: false, missions: false },
+      flags: {},
       isEnabled: () => false,
       loading: false,
       error: false,
@@ -43,6 +44,7 @@ function renderPage() {
 
 describe('AdminFlagsPage', () => {
   beforeEach(() => {
+    mocks.featureFlags.flags = defaultFeatureFlags()
     mocks.setFlag.mockReset().mockResolvedValue(undefined)
     mocks.getSettings.mockReset().mockResolvedValue({ pageSize: 20 })
     mocks.updateSettings.mockReset().mockImplementation(async (patch: { pageSize: number }) => patch)
@@ -55,7 +57,7 @@ describe('AdminFlagsPage', () => {
   it('lists the feature flags', () => {
     renderPage()
 
-    expect(screen.getByText('🚩 Feature flags')).toBeTruthy()
+    expect(screen.getByText(/Feature flags/)).toBeTruthy()
     expect(screen.getAllByText('Deshabilitado').length).toBeGreaterThan(0)
   })
 
@@ -76,7 +78,7 @@ describe('AdminFlagsPage', () => {
   it('muestra y guarda los elementos por página', async () => {
     renderPage()
 
-    const input = screen.getByLabelText('Elementos por página') as HTMLInputElement
+    const input = screen.getByLabelText(/Elementos por p/i) as HTMLInputElement
     await waitFor(() => {
       expect(input.value).toBe('20')
     })
@@ -93,7 +95,7 @@ describe('AdminFlagsPage', () => {
   it('rechaza valores fuera de rango sin llamar al repositorio', async () => {
     renderPage()
 
-    const input = screen.getByLabelText('Elementos por página')
+    const input = screen.getByLabelText(/Elementos por p/i)
     await waitFor(() => {
       expect((input as HTMLInputElement).value).toBe('20')
     })

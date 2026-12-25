@@ -1,6 +1,6 @@
-import { RANKING_META } from './rankings'
+﻿import { RANKING_META } from './rankings'
 
-export type GeneralFeatureFlagKey = 'inventory' | 'missions'
+export type GeneralFeatureFlagKey = 'inventory' | 'missions' | 'syncBattles'
 
 export type EventFeatureFlagKey =
   | 'resultsMonsters'
@@ -41,6 +41,13 @@ export const FEATURE_FLAG_DEFINITIONS: readonly FeatureFlagDefinition[] = [
     key: 'missions',
     name: 'Misiones',
     description: 'Activa las misiones base y sus recompensas automáticas.',
+    defaultValue: false,
+    group: 'general',
+  },
+  {
+    key: 'syncBattles',
+    name: 'Combates síncronos',
+    description: 'Permite retar a un participante escaneado y disputar el combate en tiempo real (un combate por par y dirección). Si se apaga, vuelve el combate simulado.',
     defaultValue: false,
     group: 'general',
   },
