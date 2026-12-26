@@ -5,7 +5,7 @@ frontend funcione con `VITE_DATA_MODE=api`.
 
 - **Runtime:** [Deno](https://deno.com/) 2 (TypeScript nativo, sin build).
 - **Framework:** [Hono](https://hono.dev/) 4 (router y middlewares).
-- **Base de datos:** PostgreSQL en [Neon](https://neon.com/) free tier (región Frankfurt por GDPR).
+- **Base de datos:** PostgreSQL en [Neon](https://neon.com/) free tier (región Frankfurt por GDPR) + Durable Objects SQLite (Cloudflare) para el combate síncrono.
 - **Sesión:** cookie `HttpOnly` opaca; en la tabla `sessions` solo se guarda el `SHA-256` del token.
 - **Contraseñas:** PBKDF2-SHA256 (100 000 iteraciones en Workers por límite de WebCrypto; el formato embebe las iteraciones) con sal por usuario.
 - **Coste:** 0 €/mes (Cloudflare Workers Free + Neon Free; el mes del evento, 5 €/mes elimina el tope de peticiones si hiciera falta).
@@ -84,7 +84,7 @@ Públicos: `/`, `/health`, `/talks`, `/rankings`, `/dashboard/public`, `/objects
 | GET               | `/dashboard/public`                  | —            | Stats, 4 rankings y evoluciones recientes      |
 | GET               | `/dashboard/admin`                   | admin        | Stats y medias de Expertise/Aura               |
 | GET               | `/feature-flags`                     | —            | Flags globales                                 |
-| PATCH             | `/feature-flags/:key`                | admin        | Activar/desactivar `inventory` o `missions`    |
+| PATCH             | `/feature-flags/:key`                | admin        | Activar/desactivar flags (`inventory`, `missions`, `syncBattles`, evento) |
 | GET               | `/settings`                          | -            | Ajustes globales (`pageSize`, 1–100)           |
 | PATCH             | `/settings`                          | admin        | Actualizar `pageSize` (paginado de 20 por defecto) |
 | GET/POST          | `/admin/qrs`                         | admin        | Listar o crear QR de admin (v2 firmado)        |
@@ -92,6 +92,16 @@ Públicos: `/`, `/health`, `/talks`, `/rankings`, `/dashboard/public`, `/objects
 | POST              | `/qr/resolve`                        | cookie       | Verifica firma v2 y valida personas v1         |
 | GET               | `/share/:userId`                     | —            | HTML con OG dinámico + redirect al perfil     |
 | GET               | `/share/:userId/image`               | —            | PNG 1200×630 de la tarjeta (og:image)         |
+| POST              | `/battles/challenges`                | cookie       | Crear reto síncrono (TTL 90 s; fusión/ocupado) |
+| GET               | `/battles/challenges/:roomId`        | participante | Estado de un reto/sala                         |
+| POST              | `/battles/challenges/:roomId/accept` | retado       | Aceptar reto e iniciar la sala                 |
+| POST              | `/battles/challenges/:roomId/decline` | retado      | Rechazar reto                                  |
+| POST              | `/battles/challenges/:roomId/cancel` | retador      | Cancelar reto (410 si ya expiró)               |
+| POST              | `/battles/rooms/:roomId/finalize`    | participante | Empujar la finalización al DO (204)            |
+| WS                | `/battles/inbox/ws`                  | cookie       | Buzón de retos/avisos del usuario              |
+| WS                | `/battles/rooms/:roomId/ws`          | participante | Sala de combate síncrono                       |
+| POST              | `/internal/battles/rooms/:roomId/finalize` | HMAC DO | Escritura final idempotente en Neon           |
+| POST              | `/internal/battles/rooms/:roomId/cancel`   | HMAC DO | Cancelar sala en Neon                         |
 
 Los errores siguen el formato `{ "message": "...", "code": "..." }` y los códigos HTTP que espera
 `App/src/data/api/http-client.ts` (400/401/404/409/501).
@@ -125,25 +135,37 @@ server/
 ├── assets/fonts/              Press Start 2P (TTF, OFL) fuente de og-font-b64
 ├── assets/wasm/resvg.wasm.bin wasm precompilado para Workers (regla CompiledWasm)
 ├── main.ts                    entrypoint Deno (dev local: deno task dev/start)
-├── worker.ts                  entrypoint Cloudflare Workers (API + SPA)
+├── worker.ts                  entrypoint Cloudflare Workers (API + SPA + upgrades WS)
 ├── migrations/
 │   ├── 001_initial_schema.sql esquema completo del dominio
 │   ├── 002_seed_feature_flags.sql
 │   ├── 003_seed_content.sql   objetos, logros, misiones y charlas
-│   └── 004_oauth_password_nullable.sql permite usuarios OAuth sin contraseña
-├── scripts/migrate.ts         runner de migraciones (transaccional)
+│   ├── 004_oauth_password_nullable.sql permite usuarios OAuth sin contraseña
+│   ├── 006_app_settings.sql   ajustes generales (pageSize)
+│   ├── 007…009                expertise por arquetipo, tiempos de combate, flags de evento
+│   └── 010_sync_battles.sql   salas de combate síncrono + flag syncBattles + battles.sync_room_id
+├── scripts/
+│   ├── migrate.ts             runner de migraciones (transaccional)
+│   ├── purge-test-users.ts    borra usuarios @example.com en cascada
+│   └── sync-smoke.ts          smoke de dos WS (reto → 3 rondas → finalize)
 └── src/
     ├── app.ts                 Hono + CORS + manejo de errores + rutas
     ├── db.ts                  cliente HTTP de Neon (lazy) + queryRows
+    ├── durable/
+    │   ├── battle-room.ts     Durable Object BattleRoom (sala síncrona, WS hibernable, alarms)
+    │   ├── user-inbox.ts      Durable Object UserInbox (buzón WS stateless por usuario)
+    │   └── cloudflare-workers-stub.ts  tipos para deno check (wrangler usa el real)
     ├── env.ts                 configuración por variables de entorno
     ├── errors.ts              AppError y helpers de status
     ├── types.ts               filas de base de datos
     ├── lib/
     │   ├── achievements.ts    definiciones, contexto y desbloqueo
     │   ├── authz.ts           requireSelfOrAdmin / requireAdmin / UUID
+    │   ├── battle-room-machine.ts  máquina pura de sala (estados, rondas, final)
     │   ├── dashboard.ts       stats, rankings y evoluciones recientes
     │   ├── dto.ts             fila → DTO de usuario
     │   ├── http.ts            parseo y validación de payloads
+    │   ├── internal-hmac.ts   firma interna DO → Worker (QR_SECRET, por roomId)
     │   ├── inventory.ts       objetos, inventario y CRUD
     │   ├── metrics.ts         tabla de recompensas y persistencia
     │   ├── missions.ts        progreso, recompensas y objetos
@@ -153,9 +175,14 @@ server/
     │   ├── password.ts        PBKDF2 + comparación en tiempo constante
     │   ├── platform-env.ts    env portable: bindings de Workers o Deno.env
     │   ├── qr-sign.ts         canonical JSON + firma/verificación HMAC de QR
+    │   ├── questions.ts       banco compartido (shared/questions.json) y selección P1
     │   ├── rankings.ts        candidatos y ranking por categoría
     │   ├── rate-limit.ts      ventana deslizante por IP para auth
     │   ├── session.ts         cookie, token y consulta de sesión
+    │   ├── sync-battles.ts    decisiones de reto, salas, activateRoom, finalizeRoom idempotente
+    │   ├── sync-battles-decision.ts  reglas puras de retos
+    │   ├── sync-battles-runtime.ts   stubs de DO / entrega al buzón
+    │   ├── sync-battles-ws.ts vistas WS por jugador (sin correctIndex)
     │   └── validation.ts      validación de registro y login
     └── routes/
         ├── achievement-definitions.ts
@@ -173,6 +200,8 @@ server/
         ├── qr.ts
         ├── rankings.ts
         ├── share.ts
+        ├── sync-battles.ts    retos, accept/decline/cancel, finalize e internos HMAC
+        ├── sync-battles.integration.test.ts
         ├── talks.ts
         ├── user-achievements.ts
         ├── user-inventory.ts
@@ -210,8 +239,17 @@ Arquitectura del Worker (`worker.ts` + `wrangler.jsonc`):
 
 - Prefijos de la API (`/auth`, `/users`, `/qr`, `/share`, `/admin`, `/talks`,
   `/rankings`, `/dashboard`, `/feature-flags`, `/settings`, `/objects`, `/achievements`,
-  `/health`) van a la app Hono; todo lo demás al binding `ASSETS` (SPA con
-  fallback a `index.html`).
+  `/battles`, `/internal`, `/health`) van a la app Hono; todo lo demás al binding `ASSETS`
+  (SPA con fallback a `index.html`).
+- **Combate síncrono:** el Worker autentica los upgrades WebSocket
+  (`/battles/inbox/ws` y `/battles/rooms/:roomId/ws`) por la cookie `bs_session` y los
+  reenvía a los Durable Objects `UserInbox` (buzón stateless) y `BattleRoom` (sala con un blob
+  JSON, WS hibernable y un solo alarm) mediante los bindings `USER_INBOX` y `BATTLE_ROOMS`
+  (migración DO `v1 new_sqlite_classes`). El DO lee `QR_SECRET` y `PUBLIC_APP_URL` de su
+  constructor y llama a `/internal/battles/...` firmando con HMAC por `roomId`. Endpoints de
+  retos/sala en `src/routes/sync-battles.ts` y máquina pura en `src/lib/battle-room-machine.ts`.
+  El flag `syncBattles` (migración `010`) actúa como interruptor de emergencia: apagado,
+  los endpoints y WS responden 404 y la App vuelve al combate simulado.
 - `/rankings` es también una página del frontend: la navegación del navegador
   (`Accept: text/html`) recibe la SPA; el resto, el JSON de la API.
 - El wasm de resvg (OG) va **precompilado en build-time**
@@ -252,11 +290,22 @@ npx wrangler deploy
 
 ```powershell
 # .dev.vars (gitignored) con las mismas variables que .env
+# PUBLIC_APP_URL=http://127.0.0.1:8787 para que el DO llame al mismo origen
 npx wrangler dev --port 8787
 # frontend apuntando a http://127.0.0.1:8787 (build) o vite dev + CORS
 ```
 
-**Estado (23 de diciembre de 2026): desplegado y verificado en producción.**
+El smoke de dos WebSockets contra el Worker (local o prod) se lanza con:
+
+```powershell
+deno run --allow-net --allow-env --allow-read --env-file=.env scripts/sync-smoke.ts https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev
+```
+
+Lee el flag, lo enciende temporalmente, registra dos usuarios `smoke-*`, juega un combate
+completo por WS (reto → aceptar → 3 rondas → finalize HMAC), comprueba sala `finished`, 2 filas
+en `battles` y 2 contactos espejo, y en `finally` borra los usuarios y restaura el flag.
+
+**Estado (26 de diciembre de 2026): desplegado y verificado en producción.**
 
 - URL: `https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev`
   (renombrada el 23/12/2026; antes
@@ -265,6 +314,11 @@ npx wrangler dev --port 8787
   `powered-by-inetum` (cambiado desde el dashboard: la API REST no renombra
   subdominios existentes, error `10036`). El worker viejo `bilbostack-2027`
   está borrado.
+- **26/12/2026:** migración `010_sync_battles.sql` aplicada, deploy con
+  Durable Objects `BattleRoom`/`UserInbox` (versión
+  `cef11765-d996-4627-8249-b7740e7fd5c5`), smoke real de dos WS contra prod OK
+  (sala `finished`, 2 `battles`, 2 contactos espejo), integración API 14/14 y
+  flag `syncBattles` activado tras validación (apagable en `/admin/flags`).
 - Secrets: `DATABASE_URL`, `QR_SECRET`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`
   (`wrangler secret put`); vars en `wrangler.jsonc`. OAuth LinkedIn verificado en prod
   (login real, 23/12/2026); el state OAuth firma con `QR_SECRET`.

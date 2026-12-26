@@ -12,14 +12,14 @@ PWA gamificada de networking para BilboStack 2027, conferencia tech de un dia (~
 
 **Restriccion clave:** Los combates son vehiculo de networking, no competicion pura.
 
-## Estado actual: Fases 0-2 completadas, Fase 3 en curso
+## Estado actual: Fases 0-3 y combate síncrono completados y desplegados; Fase 4 en curso
 
-### Implementado (Fases 1-3 parcial)
+### Implementado (Fases 1-3 + combate síncrono)
 - Auth mock (localStorage) y capa `src/data` backend-agnostica (modos `local`/`api`)
 - Generacion procedural de criaturas (SHA-256 email → 7 capas SVG, 16 variantes por capa)
 - 4 estadios de evolucion visual con animacion (ping + bounce)
 - Metricas: Expertise (⚡) + Aura Tech (✨) con tabla de recompensas
-- Combates: mejor de 3, countdown 10s, preguntas por arquetipo, oponente simulado
+- Combates: mejor de 3, countdown 10s, preguntas por arquetipo; simulado en modo `local` y síncrono en modo `api` con flag `syncBattles` (Durable Objects + WebSocket, reto con TTL 90 s, 3 rondas con reloj de servidor, recompensas solo en servidor; desplegado y activado en prod el 26/12/2026)
 - Contactos con iconos de origen (contacto directo vs combate con resultado)
 - 12 logros con evaluacion automatica
 - Check-in de charlas via QR (+5 Aura Tech)
@@ -35,10 +35,10 @@ PWA gamificada de networking para BilboStack 2027, conferencia tech de un dia (~
 - Backend real en `server/` (Deno + Hono + PostgreSQL en Neon): contrato REST casi completo, migraciones, seeds y 22 tests (unitarios + integracion)
 
 ### Pendiente (Fase 4)
-- Backend: validar los adaptadores `api` contra `server/`, firmar los QR, OG dinamicos y deploy (la API ya existe)
-- OG dinamicos de tarjetas compartibles (movidos desde la story 27; requieren backend o prerender)
-- PWA con service worker
-- Prueba de carga y ensayo general
+- Ensayo general + runbook + content freeze
+- R-05: prueba de carga de combates simultáneos (k6) y prueba de carga estática con la URL nueva
+- Validación física en dispositivos reales (flujo síncrono: recarga/avión/abandono; P1/OG)
+- Viewport Android post-LinkedIn y nota de privacidad R-09
 
 ## Stack
 

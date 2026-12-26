@@ -17,9 +17,9 @@ PWA gamificada de networking para BilboStack 2027 (evento tech de un día, ~1000
 - **Código:** `App/` (no existe `plan/App/...`, aunque la documentación vieja lo mencione)
 - **Documentación:** `documentacion/`
 - **Idioma:** UI y docs en español; identificadores de código en inglés.
-- **Estado:** Fases 0, 1, 2 y 3 completadas. El OG dinámico de la story 27 se movió a Fase 4 (requiere backend/prerender). CRUD de admin, incluido QRs por tipo, ya está implementado. Fase 4 pendiente. Ver `TODO.md`.
-- **Cambios de producto 23/12/2026 (P0+P1) implementados y desplegados:** expertise por arquetipo (8 claves, total derivado), reglas de combate P1 (3 preguntas: 2 del arquetipo propio + 1 de otro; acierto +1 al arquetipo de la pregunta; Aura +5/+3/+1), Nivel derivado `1 + floor((expertise + 2·victorias + 3·logros)/10)`, rankings de 11 categorías con desempate multinivel por tiempos de respuesta, Home de 3 contenedores, nav de 4 pestañas, tarjeta con nivel + desglose por arquetipo, pantalla de evento con carrusel suave + QR de la URL de la app y 13 flags de panel. Pendiente: combate síncrono (diseño preliminar en `documentacion/04-plan-y-riesgos/plan-p1-cambios-2026-12-23.md` §8).
-- **Backend:** en `server/` (Deno en desarrollo, **Cloudflare Workers en producción** + PostgreSQL en Neon): contrato REST completo (auth, usuarios, métricas, contactos, combates, logros, inventario, misiones, rankings, dashboards, feature flags, QRs de admin y OG dinámicos de tarjetas), rate limit por IP de registro/login (429 `RATE_LIMIT`) y limpieza oportunista de sesiones expiradas. **Desplegado y verificado el 9/12/2026**; URL de prod desde el 23/12/2026: `https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev` (antes `https://bilbostack-2027.bilbostack-2027-server.workers.dev`) (un solo Worker sirve API y SPA; cookie Lax same-site en iOS sin dominio propio; PBKDF2 a 100k por tope de Workers y assets del OG vía binding `ASSETS` por el error 1042). El frontend sigue usando `localStorage` por defecto (`VITE_DATA_MODE=local`); los adaptadores `api` están validados contra el backend real (suite de integración `App/src/data/api/api-repositories.integration.test.ts`, opcional vía `INTEGRATION_API_URL`). Los QR de admin se firman con HMAC (v2, `QR_SECRET`) y el escáner los verifica vía `POST /qr/resolve`; los QR de persona siguen siendo v1.
+- **Estado:** Fases 0, 1, 2 y 3 completadas; **combate síncrono (P1) completado, desplegado y verificado en prod el 26/12/2026** (Worker `cef11765-d996-4627-8249-b7740e7fd5c5`, flag `syncBattles` activado en prod; ver `documentacion/04-plan-y-riesgos/plan-combate-sincrono-2026-12-25.md` §13). El OG dinámico de la story 27 se movió a Fase 4 (requiere backend/prerender). CRUD de admin, incluido QRs por tipo, ya está implementado. Fase 4 (ensayo general, runbook, content freeze) pendiente. Ver `TODO.md`.
+- **Cambios de producto 23/12/2026 (P0+P1) implementados y desplegados:** expertise por arquetipo (8 claves, total derivado), reglas de combate P1 (3 preguntas: 2 del arquetipo propio + 1 de otro; acierto +1 al arquetipo de la pregunta; Aura +5/+3/+1), Nivel derivado `1 + floor((expertise + 2·victorias + 3·logros)/10)`, rankings de 11 categorías con desempate multinivel por tiempos de respuesta, Home de 3 contenedores, nav de 4 pestañas, tarjeta con nivel + desglose por arquetipo, pantalla de evento con carrusel suave + QR de la URL de la app y 13 flags de panel.
+- **Backend:** en `server/` (Deno en desarrollo, **Cloudflare Workers en producción** + PostgreSQL en Neon + Durable Objects SQLite): contrato REST completo (auth, usuarios, métricas, contactos, combates, logros, inventario, misiones, rankings, dashboards, feature flags, QRs de admin, **retos/combate síncrono y OG dinámicos de tarjetas**), rate limit por IP de registro/login (429 `RATE_LIMIT`) y limpieza oportunista de sesiones expiradas. **Desplegado y verificado el 9/12/2026**; URL de prod desde el 23/12/2026: `https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev` (antes `https://bilbostack-2027.bilbostack-2027-server.workers.dev`) (un solo Worker sirve API y SPA; cookie Lax same-site en iOS sin dominio propio; PBKDF2 a 100k por tope de Workers y assets del OG vía binding `ASSETS` por el error 1042). El frontend sigue usando `localStorage` por defecto (`VITE_DATA_MODE=local`); los adaptadores `api` están validados contra el backend real (suite de integración `App/src/data/api/api-repositories.integration.test.ts`, opcional vía `INTEGRATION_API_URL`). Los QR de admin se firman con HMAC (v2, `QR_SECRET`) y el escáner los verifica vía `POST /qr/resolve`; los QR de persona siguen siendo v1.
 
 ## 2. Stack
 
@@ -60,23 +60,24 @@ No ejecutar `npm run build` como verificación automática después de cada camb
 ## 4. Estructura
 
 ```
-server/                        API REST (Deno + Hono + PostgreSQL en Neon). Ver server/README.md
+server/                        API REST (Deno + Hono + PostgreSQL en Neon) + Durable Objects (Cloudflare Workers). Ver server/README.md
+├── src/durable/               BattleRoom (sala síncrona) y UserInbox (buzón WS) + stub de tipos cloudflare:workers
 App/
 ├── public/monster-assets/     152 SVGs (cuerpos con evoluciones, ojos, bocas, accesorios, patrones, auras, badges)
 ├── src/
-│   ├── App.tsx                Router + lazy loading + providers
+│   ├── App.tsx                Router + lazy loading + providers (incluye SyncBattlesProvider)
 │   ├── main.tsx               Entry point (SIN StrictMode a propósito)
 │   ├── index.css              Cascada SNES/Tailwind + tema + overrides QR
 │   ├── auth/                  AuthProvider, ProtectedRoute, AdminRoute, roles, types
-│   ├── data/                  ports/, local/, api/, talks.json, DataProvider, types, errors, config
+│   ├── data/                  ports/ (incl. sync-battles-repository), local/, api/ (incl. ws-url + sync-battles), talks.json, DataProvider, types, errors, config
 │   ├── monster/               generator.ts, MonsterCard, RarityBadge, types
 │   ├── qr/                    QRDisplay, QRScanner, qr-codec, types (persona, charla, NPC, misión, objeto, evento)
-│   ├── lib/                   metrics, battle, achievements, evolution, questions, rankings, seed-talks, constants, crypto, MetricsProvider
-│   ├── components/            Layout, MetricsDisplay, EvolutionProgress, Spinner, MonsterSkeleton, AchievementToast, ArchetypeSelector, ErrorBoundary, admin/ (AdminLayout + CRUD de logros, objetos y QRs)
-│   └── pages/                 Home, Login, Register, MyMonster, MyQr, UserCard, Scan, QrInfo, Contacts, Battle, Achievements, TalkCheckIn, Rankings, PublicDashboard, PublicResults, Admin (+ AdminUsers, AdminFlags), Inventory, Missions, DevSeed
+│   ├── lib/                   metrics, battle, achievements, evolution, questions, rankings, seed-talks, constants, crypto, MetricsProvider, FeatureFlagsProvider, SyncBattlesProvider
+│   ├── components/            Layout, MetricsDisplay, EvolutionProgress, Spinner, MonsterSkeleton, AchievementToast, ArchetypeSelector, ErrorBoundary, FeatureFlagRoute, SyncBattlesGuard, admin/ (AdminLayout + CRUD de logros, objetos y QRs)
+│   └── pages/                 Home, Login, Register, MyMonster, MyQr, UserCard, Scan, QrInfo, Contacts, Battle, ChallengeWaiting, SyncBattle, Achievements, TalkCheckIn, Rankings, PublicDashboard, PublicResults, Admin (+ AdminUsers, AdminFlags), Inventory, Missions, DevSeed
 ```
 
-Rutas: `/` (Home), `/login`, `/register`, `/dashboard` y `/dashboard-public-results` (públicas, sin sesión), `/my-monster`, `/qr`, `/scan`, `/qr-info` (QRs de NPC/misión/objeto/evento), `/user/:id`, `/contacts`, `/battle/:id`, `/achievements`, `/rankings`, `/inventory` (flag), `/missions` (flag), `/talk-checkin`, `/admin` + `/admin/users`, `/admin/flags`, `/admin/achievements`, `/admin/objects`, `/admin/qrs` (admin, páginas con menú superior), `/dev-seed`, `/rehearsal` (dev).
+Rutas: `/` (Home), `/login`, `/register`, `/dashboard` y `/dashboard-public-results` (públicas, sin sesión), `/my-monster`, `/qr`, `/scan`, `/qr-info` (QRs de NPC/misión/objeto/evento), `/user/:id`, `/contacts`, `/battle/:id` (simulado), `/battle/waiting/:roomId` y `/battle/sync/:roomId` (síncrono, solo modo `api` + flag `syncBattles`), `/achievements`, `/rankings`, `/inventory` (flag), `/missions` (flag), `/talk-checkin`, `/admin` + `/admin/users`, `/admin/flags`, `/admin/achievements`, `/admin/objects`, `/admin/qrs` (admin, páginas con menú superior), `/dev-seed`, `/rehearsal` (dev).
 
 ## 5. Estado actual
 
@@ -89,7 +90,8 @@ Rutas: `/` (Home), `/login`, `/register`, `/dashboard` y `/dashboard-public-resu
 - 7 capas SVG: aura → body (con evolución) → pattern → eyes → mouth → accessory → badge.
 - 4 estadios de evolución (umbrales 0/20/60/120) con animación.
 - Métricas Expertise (⚡) y Aura Tech (✨), tabla de recompensas e historial.
-- Combates mejor de 3, timer 10s, preguntas por arquetipo, oponente simulado, 1 combate por par.
+- Combates mejor de 3, timer 10s, preguntas por arquetipo, oponente simulado, 1 combate por par (modo `local` y flag `syncBattles` apagado).
+- **Combate síncrono (modo `api` + flag `syncBattles`):** `SyncBattlesRepository` (HTTP + WebSocket, stub local `NOT_SUPPORTED`), `SyncBattlesProvider` (buzón WS con reconexión/visibilidad, `clockOffset`, modal de reto entrante y banner de sala activa), `ChallengeWaitingPage` (`/battle/waiting/:roomId`, TTL 90 s, cancelar/rechazo/expiración) y `SyncBattlePage` (`/battle/sync/:roomId`, 3 rondas de 10 s con reloj de servidor, reconexión/snapshot, resultado y finalize). En `UserCardPage` «Combatir» solo aparece al escanear a un no contacto y no combatido; desaparece tras añadir contacto o combatir. Backend: Durable Objects SQLite `BattleRoom`/`UserInbox` (WS hibernable), endpoints `/battles/challenges*` y `/internal/battles/*` (HMAC), `finalizeRoom` idempotente; recompensas y contactos espejados solo en servidor. Flag `syncBattles` activado en prod el 26/12/2026 (interruptor de emergencia en `/admin/flags`).
 - Contactos con iconos de origen (🤝 / ⚔️👑 / ⚔️💀 / ⚔️🤗).
 - 12 logros con evaluación automática, recompensa de +2 Aura Tech y toast. El modelo admite `objectId` opcional y entrega el objeto vía `InventoryRepository` (`source: 'achievement'`). Las condiciones son declarativas (`conditionType` + `conditionTarget`) y el mapping logro → objeto se edita desde `/admin`.
 - QR personal, escáner, check-in de charlas (+5 Aura Tech), 10 charlas reales de BilboStack 2027 en `/dev-seed` (datos en `src/data/talks.json`). El escáner acepta QR de persona, charla, NPC, misión, objeto y evento; los de objeto entregan el objeto al inventario.
@@ -110,7 +112,7 @@ Rutas: `/` (Home), `/login`, `/register`, `/dashboard` y `/dashboard-public-resu
 
 ### Pendiente
 
-- **Fase 4:** ensayo general, runbook y content freeze pendientes. Ya hechos: PWA (manifest + SW + iconos), detección de navegadores in-app, E2E visual (132 tests, 6 perfiles), prueba de carga local (200 VUs PASS), firma de QR, OG dinámicos, migración a Cloudflare Workers y **deploy real verificado el 9/12/2026, redeploy el 17/12/2026 y cambio de URL el 23/12/2026** (URL de prod: `https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev`, antes `https://bilbostack-2027.bilbostack-2027-server.workers.dev`; versión `2c154c49`, suite integración 14/14 contra la URL con `GET /dashboard/participants` y flags de la pantalla de evento). OAuth LinkedIn implementado en código (state HMAC firmado, linking por email, usuarios sin contraseña; verificado en local y en prod el 23/12/2026: secretos `LINKEDIN_*` en el Worker, redirect URI de prod en la consola de LinkedIn y login real completado). Pendiente: R-05 (test de combates simultáneos).
+- **Fase 4:** ensayo general, runbook y content freeze pendientes. Ya hechos: PWA (manifest + SW + iconos), detección de navegadores in-app, E2E visual (132 tests, 6 perfiles), prueba de carga local (200 VUs PASS), firma de QR, OG dinámicos, migración a Cloudflare Workers, **combate síncrono desplegado el 26/12/2026** (Worker `cef11765-d996-4627-8249-b7740e7fd5c5`, migración `010`, smoke real de dos WS OK, integración API 14/14 contra prod) y **cambio de URL el 23/12/2026** (URL de prod: `https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev`; antes `2c154c49`/`1c63d10b`). OAuth LinkedIn implementado y verificado en prod el 23/12/2026. Pendiente: R-05 (test de combates simultáneos), validación física en móviles reales del flujo síncrono (recarga/avión/abandono) y del P1/OG, ensayo general + runbook.
 - Backend real: `server/` cubre el contrato completo (incluidos `POST /qr/resolve` y los OG dinámicos de `/share/:userId`); adaptadores `api` validados contra el backend real.
 - Documentación: `documentacion/05-stories/fase-2/` solo tiene `README.md`; faltan las stories 11-19 detalladas.
 
@@ -150,6 +152,7 @@ Crear interfaces (puertos) y dos implementaciones por dominio. La UI/providers s
 | `FeatureFlagsRepository` | list, set (flags globales; `inventory` y `missions` apagados por defecto; `resultsMonsters`, `resultsRankings` y `resultsQr` de la pantalla de evento encendidos) |
 | `InventoryRepository` | listDefinitions, listAllDefinitions, createDefinition, updateDefinition, deleteDefinition, listOwned, has, add |
 | `QrRepository` | list, create, delete (QRs de admin por tipo) |
+| `SyncBattlesRepository` | challenge, getChallenge, accept, decline, cancel, finalize, connectInbox (WS), connectRoom (WS); stub `local` con `NOT_SUPPORTED` |
 | `RehearsalRepository` | seed, reset, saveFeedback, listFeedback (utilidad de ensayo, solo en modo `local`) |
 
 ### Reglas obligatorias
@@ -238,6 +241,16 @@ DELETE /admin/qrs/:id
 POST   /qr/resolve
 GET    /share/:userId
 GET    /share/:userId/image
+POST   /battles/challenges
+GET    /battles/challenges/:roomId
+POST   /battles/challenges/:roomId/accept
+POST   /battles/challenges/:roomId/decline
+POST   /battles/challenges/:roomId/cancel
+POST   /battles/rooms/:roomId/finalize
+WS     /battles/inbox/ws
+WS     /battles/rooms/:roomId/ws
+POST   /internal/battles/rooms/:roomId/finalize   (HMAC interno del DO)
+POST   /internal/battles/rooms/:roomId/cancel     (HMAC interno del DO)
 ```
 
 En modo `api`, `POST /users/:id/achievements/check` solo desbloquea logros y devuelve `objectId` si el logro tiene objeto; el cliente aplica la recompensa con `POST /users/:id/metrics/rewards` (`action: 'achievement'`) y entrega el objeto con `POST /users/:id/inventory` (`source: 'achievement'`).
@@ -257,6 +270,7 @@ En modo `api`, `POST /users/:id/achievements/check` solo desbloquea logros y dev
 - **7 capas SVG** con 16 variantes por capa (152 assets totales).
 - **Un combate por par y por dirección:** cada jugador puede combatir una vez contra cada monstruo (la tabla `battles` tiene unique `(user_id, opponent_id)`, así que A puede combatir contra B y B contra A).
 - **Combate (P1, 23/12/2026):** 3 preguntas por combate — 2 del arquetipo propio (`multiclass` usa el banco universal) y 1 de otro arquetipo aleatorio distinto al propio. Cada acierto suma **+1 al expertise del arquetipo de la pregunta** (`expertiseArchetype`); el fallo no suma. Recompensa final solo Aura Tech: victoria +5, empate +3, derrota +1. Sin recompensa por respuesta (`question_wrong` eliminado).
+- **Combate síncrono (P1, 26/12/2026):** en modo `api` con flag `syncBattles`; reto pendiente con TTL 90 s, una sala viva por pareja (retos cruzados se fusionan), aviso por buzón WS, 3 rondas de 10 s con tiempos medidos en servidor, abandono mutuo >60 s cancela sin recompensas y salas estancadas >10 min se expiran. Solo el Durable Object escribe el resultado (idempotente) y **nunca** exponer `correctIndex` ni respuestas del rival antes del reveal. En modo `local` o con el flag apagado el combate sigue siendo simulado.
 - Tabla de recompensas actual (`src/lib/metrics.ts`): victoria +0/+5, derrota +0/+1, empate +0/+3, respuesta correcta +1/+0 (al arquetipo de la pregunta), respuesta incorrecta sin recompensa, contacto +0/+2 (+3 extra si arquetipo distinto), charla +0/+5, logro +0/+2, registro +1/+1.
 - **Nivel (P1):** `1 + floor((expertise + 2·victorias + 3·logros) / 10)` (derivado, no se persiste; `lib/level.ts` en App y server).
 - **Rankings (P1):** 11 categorías — `expertise` (total), `expertise_<arquetipo>` ×8, `wins`, `aura` (sin contactos). Desempate multinivel: tiempo total → tiempo medio → tiempos concretos → nombre; quien no tiene tiempos queda al final del empate.
@@ -323,7 +337,7 @@ unlayered         ← overrides globales
 - La documentación referencia `plan/App/bilbostack-app/` y `plan/Claude-plan/...`; esos paths ya no existen. El código real está en `App/`.
 - El README de `documentacion/` dice 154 SVGs; hay 152.
 - `documentacion/README.md` menciona 19 stories; faltan las detalladas de fase 2 (11–19) y varias de fase 3 (24–28).
-- El combate es 100% local y simulado; no hay sincronización entre dispositivos.
+- El combate es simulado en modo `local` y cuando el flag `syncBattles` está apagado. El combate síncrono real vive en modo `api` (Worker + Durable Objects SQLite + WS hibernable, mismo origen). Los WS viajan con la cookie `bs_session` y **no** funcionan con Vite en otro puerto: usar build `VITE_DATA_MODE=api` + `wrangler dev` (que necesita `App/dist`) o prod. El flag `syncBattles` es el interruptor de emergencia (apagarlo desde `/admin/flags` devuelve a todos al combate simulado sin deploy). El config del DO se lee del `env` del constructor (`QR_SECRET`, `PUBLIC_APP_URL`), nunca de `platform-env`.
 - Los QR de admin están firmados (v2 HMAC con `QR_SECRET`, verificados en `POST /qr/resolve` en modo `api`); los QR de persona siguen sin firma (v1) y en modo `local` no se verifica nada: no asumir seguridad anti-falsificación fuera del modo `api`.
 - El service worker solo se registra en producción (`import.meta.env.PROD`): en dev cachearía assets de HMR. Al cambiar la estrategia del SW, subir `VERSION` en `public/sw.js` para forzar la actualización.
 - El inventario y las misiones están apagados por defecto (MVP inicial). Se habilitan desde `/admin/flags` → Feature flags; en modo `local` persisten en `bilbostack_feature_flags`.
@@ -339,6 +353,8 @@ unlayered         ← overrides globales
 5. ~~Añadir tests y runner~~ (hecho).
 6. ~~PWA, endurecimiento~~ (PWA hecha), prueba de carga y deploy.
 7. ~~Ajustes solicitados del 2026-12-16 (ver `TODO.md`): flags que ocultan la funcionalidad, contraste de inputs, Home según el prototipo anterior, reset de datos de usuario en BD, admin por páginas con menú superior y pantalla pública de evento `/dashboard-public-results`~~ (hechos). Queda por definir el contenido del QR publicable de la pantalla de evento.
+8. ~~Combate síncrono P1 (lotes 1–4): Durable Objects + WS, adaptador/puerto App, provider/modal/banner, páginas de espera y sala, deploy y validación en prod~~ (hecho el 26/12/2026; ver `documentacion/04-plan-y-riesgos/plan-combate-sincrono-2026-12-25.md` §13).
+9. Fase 4: R-05 (k6 combates simultáneos), ensayo general + runbook + content freeze, validación física en dispositivos reales (síncrono, P1, OG), viewport Android post-LinkedIn.
 
 ## 13. Definition of Done para cambios
 

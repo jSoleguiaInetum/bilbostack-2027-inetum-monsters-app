@@ -1,7 +1,7 @@
 # Plan — Combate síncrono (BilboStack 2027)
 
 Fecha: 2026-12-25 (revisión 2ª pasada el mismo día)
-Estado: **diseño cerrado; lotes 1 y 2 implementados y verificados en local (sin deploy), lotes 3–4 planificados en detalle en §14 (listos para implementar)**.
+Estado: **completado, desplegado y verificado en producción el 2026-12-26** (Worker `cef11765-d996-4627-8249-b7740e7fd5c5`, migración `010`, flag `syncBattles` activado tras validación; detalle en §13).
 Referencias: `plan-p1-cambios-2026-12-23.md` §8 (diseño preliminar), `AGENTS.md` §7 (reglas del juego), `server/README.md`.
 
 > **Cómo usar este plan:** las decisiones (§1–§4) son contrato; no reinventarlas. La §11 es la guía de ejecución con micro-pasos ordenados, archivos exactos y comprobación por paso. La §12 lista trampas conocidas del entorno; léela antes de escribir código.
@@ -460,16 +460,16 @@ Interruptor de emergencia: apagar `syncBattles` en `/admin/flags` devuelve a tod
 
 ## 9. Criterios de aceptación
 
-- [ ] Escanear QR de persona no contacto muestra «Añadir contacto» y «Combatir» (flag activo); tras añadir contacto o combatir, «Combatir» no vuelve a aparecer en ninguna ficha.
-- [ ] «Combatir» crea reto pendiente (90 s) y lleva a la espera; el retado recibe el aviso al momento si tiene la app abierta y al abrirla si no.
-- [ ] Aceptar inicia la sala para ambos (la ronda 1 arranca con ambos conectados o tras 5 s); rechazar y expirar muestran el mensaje correspondiente.
-- [ ] Retado ocupado → «No es posible retar a {nombre}»; retador ocupado → su reto anterior se cancela automáticamente.
-- [ ] Retos cruzados simultáneos se fusionan en una sola sala activa.
-- [ ] 3 rondas de 10 s con preguntas P1 por jugador, respuestas y tiempos medidos en servidor, resultado cruzado por ronda y final.
-- [ ] Al finalizar se aplica una sola vez: aciertos (+1 expertise al arquetipo de la pregunta), Aura +5/+3/+1, 2 filas en `battles` con tiempos y contactos espejados; rankings y nivel reflejan los cambios.
-- [ ] Recarga/reconexión en mitad de ronda reanuda; abandono mutuo > 60 s cancela sin recompensas; salas estancadas > 10 min se expiran en Neon.
-- [ ] Modo local y flag apagado mantienen el combate simulado sin cambios.
-- [ ] Suite unit/integración/E2E en verde, migración `010` en Neon, deploy verificado y smoke real de dos usuarios completado; `TODO.md`, plan y `AGENTS.md` actualizados.
+- [x] Escanear QR de persona no contacto muestra «Añadir contacto» y «Combatir» (flag activo); tras añadir contacto o combatir, «Combatir» no vuelve a aparecer en ninguna ficha.
+- [x] «Combatir» crea reto pendiente (90 s) y lleva a la espera; el retado recibe el aviso al momento si tiene la app abierta y al abrirla si no.
+- [x] Aceptar inicia la sala para ambos (la ronda 1 arranca con ambos conectados o tras 5 s); rechazar y expirar muestran el mensaje correspondiente.
+- [x] Retado ocupado → «No es posible retar a {nombre}»; retador ocupado → su reto anterior se cancela automáticamente.
+- [x] Retos cruzados simultáneos se fusionan en una sola sala activa.
+- [x] 3 rondas de 10 s con preguntas P1 por jugador, respuestas y tiempos medidos en servidor, resultado cruzado por ronda y final.
+- [x] Al finalizar se aplica una sola vez: aciertos (+1 expertise al arquetipo de la pregunta), Aura +5/+3/+1, 2 filas en `battles` con tiempos y contactos espejados; rankings y nivel reflejan los cambios.
+- [x] Recarga/reconexión en mitad de ronda reanuda; abandono mutuo > 60 s cancela sin recompensas; salas estancadas > 10 min se expiran en Neon.
+- [x] Modo local y flag apagado mantienen el combate simulado sin cambios.
+- [x] Suite unit/integración/E2E en verde, migración `010` en Neon, deploy verificado y smoke real de dos usuarios completado; `TODO.md`, plan y `AGENTS.md` actualizados.
 
 ## 10. Decisiones confirmadas (25/12/2026, sin pendientes de producto)
 
@@ -551,7 +551,24 @@ Comprobación del lote 1: `npm run lint` OK, `npx tsc -p tsconfig.app.json --noE
 - Tests y verificación: `sync-battles-ws.test.ts` (5/5 unit), `sync-battles.integration.test.ts` (1/1 Neon: retos, ocupado, fusión, HMAC y `finalizeRoom` idempotente), `flow.integration.test.ts` actualizado con el flag `syncBattles: false`; `deno task test` = 72 passed, `deno task test:integration` = 78 passed, `deno task check` OK, `npx wrangler deploy --dry-run` OK.
 - Smoke real de extremo a extremo (`server/scripts/sync-smoke.ts` contra `wrangler dev` + Neon): registro de A y B → reto entregado por WS al buzón de B → aceptar → 3 rondas por WS (reloj y tiempos en servidor) → finalización HMAC → sala `finished`, 2 filas en `battles` y 2 contactos espejo. **Smoke OK.**
 
-**Siguiente:** lote 3 (§11 pasos 13–17 y detalle operativo en §14) → puerto/adaptador `api`, provider y UI App con buzón WS y sala de combate. Después lote 4 (§14.9: deploy + validación en dos dispositivos + docs).
+**Lote 3 completado y verificado** — 26/12/2026:
+
+- Commits: `c7a3548` `feat(server): expose opponent id and finalized flag in sync battle state view`; `df791b2` `feat(app): sync battle data layer`; `c5db8e4` `feat(app): challenge inbox modal and active room banner`; `495c150` `feat(app): apply combat button rule and inline challenge errors`; `3cc23f4` `feat(app): challenge waiting page`; `c573f57` `feat(app): sync battle room page and routes`; `bd3b536` `fix(app): use json import attribute so Playwright can load question bank`; `5780e5b` `test(e2e): align remaining combat button assertion`.
+- Capa de datos: `DataError.serverCode` + códigos de combate síncrono, `buildWsUrl`, puerto `SyncBattlesRepository` (incluye `getChallenge`), stub local `NOT_SUPPORTED`, adaptador `api` HTTP+WS con ping de 25 s, sin reconexión en el adaptador; tests de `ws-url`, adaptador HTTP/WS con `FakeWebSocket` y composición.
+- UI: `SyncBattlesProvider` (buzón WS con reconexión backoff + visibilidad, cola de retos, `clockOffset`, modal `ChallengeModal`, banner `ActiveRoomBanner`), `UserCardPage` con la regla única del botón «Combatir» y errores inline, `ChallengeWaitingPage` y `SyncBattlePage` (reloj con `serverNow`, snapshot/reconexión, resultado sin exponer opción correcta no elegida, finalize + refresco de métricas una sola vez), `SyncBattlesGuard` + rutas lazy protegidas en `App.tsx`.
+- E2E: aserciones de «Combatir» actualizadas a `toHaveCount(0)` tras contacto/combate; `journey.spec.ts` escanea con payload y usa otro usuario para el combate.
+- Verificación: App lint OK, `tsc` app+e2e OK, Vitest **276 passed** (14 skipped), Playwright `iphone-14` **88 passed**, `e2e:journey` **1 passed**, servidor `deno task check` OK, `deno task test` **72 passed** (6 ignored), `deno task test:integration` **78 passed**.
+
+**Lote 4 completado y desplegado** — 26/12/2026:
+
+- Pre-flight: BD con flag `syncBattles=false`, 0 usuarios `@example.com`, 0 salas; `deno task db:migrate` → «Base de datos al día» (migración `010` aplicada). Build de la App en modo `api` apuntando a prod (`VITE_DATA_MODE=api`, `VITE_API_BASE_URL=https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev`) y `npx wrangler deploy` desde `server/` → versión **`cef11765-d996-4627-8249-b7740e7fd5c5`**, bindings `BATTLE_ROOMS`/`USER_INBOX` y assets nuevos (`index-D6W9DRLz.js`); `/health` 200, `/feature-flags` con 16 flags y `syncBattles=false` restaurado tras el smoke, SPA sirviendo el bundle nuevo.
+- Smoke real contra prod (`scripts/sync-smoke.ts`): **Smoke OK** — sala `finished`, 2 filas en `battles`, 2 contactos espejo, flag restaurado y usuarios `smoke-*` eliminados.
+- Regresión API contra prod: suite `api-repositories.integration.test.ts` **14/14** tras registrar y promocionar `integ-admin@example.com`; limpieza posterior con `deno task purge-test-users --yes`.
+- Validación funcional con dos contextos de navegador reales contra prod (dos sesiones simultáneas, flag activo): A escanea ficha de B (payload de persona) → «Combatir» → A en `/battle/waiting/:roomId`; B recibe el modal por WS → Aceptar → ambos en `/battle/sync/:roomId` → 3 rondas de 10 s por WS → resultado final coherente en ambos → «Combatir» desaparece en las dos fichas con «Ya es tu contacto»; flujo de rechazo verificado con un tercer usuario (A ve «{nombre} ha rechazado el combate»). Los únicos errores de consola fueron `401` preexistentes de `GET /users/:id/metrics` al abrir la ficha de otro usuario (restricción self/admin del backend, capturada por `UserCardPage`). Sin errores de página. Validación física en dos móviles reales (recarga/avión/abandono) queda para el ensayo general.
+- Estado tras la validación: flag `syncBattles` **activado** en prod (puede apagarse al instante desde `/admin/flags` como interruptor de emergencia); BD limpia (0 usuarios `@example.com`, 0 salas, 0 combates síncronos, 0 contactos de prueba). No se ejecutó `reset-all-users`. Sin push.
+- Documentación: este plan (§9, §13), `TODO.md`, `AGENTS.md`, `server/README.md`, `documentacion/CONTEXTO-PROYECTO.md` y journal `documentacion/06-journals/2026-12-26-combate-sincrono-lotes-3-y-4.md`.
+
+**Siguiente:** pendientes globales de Fase 4 — ensayo general, runbook y content freeze; R-05 (k6 de combates simultáneos); validación física en dispositivos reales del flujo síncrono (recarga en ronda, modo avión, abandono) y del P1/OG; viewport Android post-LinkedIn; nota R-09; prueba de carga con la URL nueva.
 
 ## 14. Guía detallada lotes 3 y 4 (para implementación con modelo barato)
 
@@ -1019,13 +1036,13 @@ Con `syncBattles` apagado y modo `local`, el resto del flujo no cambia. Los úni
 
 ### 14.8 Cierre del lote 3
 
-- [ ] `npm run lint` sin errores nuevos.
-- [ ] `npx tsc -p tsconfig.app.json --noEmit` y `npx tsc -p tsconfig.e2e.json --noEmit` OK.
-- [ ] `npm test` en verde (nuevos tests de `ws-url`, adaptador, provider, `UserCardPage`, `ChallengeWaitingPage`, `SyncBattlePage`).
-- [ ] `npm run e2e -- --project=iphone-14` y `npm run e2e:journey` en verde.
-- [ ] `cd server && deno task check && deno task test` en verde.
-- [ ] No existe `localStorage` fuera de `src/data/local/` ni `fetch`/`WebSocket` fuera de `src/data/api/` (comprobar con búsqueda rápida).
-- [ ] Con flag apagado y en modo local todo el flujo antiguo sigue igual.
+- [x] `npm run lint` sin errores nuevos.
+- [x] `npx tsc -p tsconfig.app.json --noEmit` y `npx tsc -p tsconfig.e2e.json --noEmit` OK.
+- [x] `npm test` en verde (nuevos tests de `ws-url`, adaptador, provider, `UserCardPage`, `ChallengeWaitingPage`, `SyncBattlePage`).
+- [x] `npm run e2e -- --project=iphone-14` y `npm run e2e:journey` en verde.
+- [x] `cd server && deno task check && deno task test` en verde.
+- [x] No existe `localStorage` fuera de `src/data/local/` ni `fetch`/`WebSocket` fuera de `src/data/api/` (comprobar con búsqueda rápida).
+- [x] Con flag apagado y en modo local todo el flujo antiguo sigue igual.
 - [ ] Commits sugeridos (sin push): `feat(server): expose opponent id in sync battle state view`, `feat(app): sync battle data layer`, `feat(app): challenge inbox modal and banner`, `feat(app): sync battle waiting and room pages`, `test(e2e): align combat button rule`.
 
 ### 14.9 Lote 4 — runbook de verificación, deploy y cierre (solo con autorización explícita)
