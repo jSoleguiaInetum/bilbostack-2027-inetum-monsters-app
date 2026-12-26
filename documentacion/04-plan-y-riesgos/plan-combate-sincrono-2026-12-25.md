@@ -1,7 +1,7 @@
 # Plan — Combate síncrono (BilboStack 2027)
 
 Fecha: 2026-12-25 (revisión 2ª pasada el mismo día)
-Estado: **diseño cerrado; lote 1 implementado (sin deploy), lotes 2–4 pendientes**.
+Estado: **diseño cerrado; lotes 1 y 2 implementados y verificados en local (sin deploy), lotes 3–4 pendientes**.
 Referencias: `plan-p1-cambios-2026-12-23.md` §8 (diseño preliminar), `AGENTS.md` §7 (reglas del juego), `server/README.md`.
 
 > **Cómo usar este plan:** las decisiones (§1–§4) son contrato; no reinventarlas. La §11 es la guía de ejecución con micro-pasos ordenados, archivos exactos y comprobación por paso. La §12 lista trampas conocidas del entorno; léela antes de escribir código.
@@ -493,8 +493,16 @@ Desviaciones/ajustes respecto al diseño original (ya reflejados en §4.4–§4.
 - `decideChallenge` y tipos de fila se separaron en `sync-battles-decision.ts` para poder ejecutar sus tests sin cargar `db.ts`/Neon (`deno test --allow-read` sin `--allow-env`); `sync-battles.ts` los reexporta.
 - `battle_rooms.status` no incluye `revealing`: ese estado existe solo en `RoomState` del DO; la CAS y la expiración perezosa operan sobre `status = 'active'`.
 - En `metrics_history`, las filas `battle_win`/`battle_loss`/`battle_draw` llevan `archetype = null` (paridad con `addReward`); `question_correct` lleva el arquetipo de la pregunta (o el propio si es `universal`/`crossover`).
-- Aún no hay tests de integración Neon de `finalizeRoom` (se añadirán con el lote 2); tampoco hay wiring HTTP/DO/WS ni cambios en la App.
+- Los tests de integración Neon de `finalizeRoom` y el wiring HTTP/DO/WS se añadieron con el lote 2; la App aún no cambia (lote 3).
 
 Comprobación del lote 1: `npm run lint` OK, `npx tsc -p tsconfig.app.json --noEmit` OK, `deno check` (módulos server tocados) OK, `deno test --allow-read` (machine + decision + questions) = 22 passed, vitest dirigido (`questions` / `AdminFlagsPage`) = 4 passed.
 
-**Siguiente:** lote 2 (§11 pasos 7–12) → DO + endpoints + worker/wrangler + smoke. Después lote 3 (App) y lote 4 (verificación/deploy/docs).
+**Lote 2 completado y verificado en local (sin deploy, sin push)** — 26/12/2026:
+
+- Durable Objects: `server/src/durable/battle-room.ts` (blob único `state`, WS hibernable, alarm único, `/init`, `/ws`, `/retry-finalize`, `/cancel`, `finalizePromise` contra reentradas) y `server/src/durable/user-inbox.ts` (buzón stateless `/deliver`, `/ws`, auto-respuesta `ping`→`pong`). Declarados en `server/wrangler.jsonc` (`BATTLE_ROOMS`, `USER_INBOX`, migración `v1 new_sqlite_classes`) y exportados en `server/worker.ts`.
+- Endpoints: `server/src/routes/sync-battles.ts` (`/battles/challenges`, `/accept`, `/decline`, `/cancel`, `/rooms/:roomId/finalize`, `/internal/battles/...` protegidos con HMAC) y `server/src/app.ts`; upgrades WS autenticados por cookie `bs_session` en `worker.ts` vía `getUserFromToken`/`getSessionTokenFromCookieHeader` (`session.ts`).
+- Seguridad y portabilidad: HMAC interno `x-bs-internal: hex(hmac_sha256(QR_SECRET, 'battle-room:' + roomId))` leído desde `env` del constructor del DO (`internal-hmac.ts`); `activateRoom` común para aceptación y fusión de retos cruzados (`sync-battles.ts`); vistas WS (`sync-battles-ws.ts`) sin exponer nunca `correctIndex`; `platform-env.ts` para acceder a bindings desde el adapter Hono.
+- Tests y verificación: `sync-battles-ws.test.ts` (5/5 unit), `sync-battles.integration.test.ts` (1/1 Neon: retos, ocupado, fusión, HMAC y `finalizeRoom` idempotente), `flow.integration.test.ts` actualizado con el flag `syncBattles: false`; `deno task test` = 72 passed, `deno task test:integration` = 78 passed, `deno task check` OK, `npx wrangler deploy --dry-run` OK.
+- Smoke real de extremo a extremo (`server/scripts/sync-smoke.ts` contra `wrangler dev` + Neon): registro de A y B → reto entregado por WS al buzón de B → aceptar → 3 rondas por WS (reloj y tiempos en servidor) → finalización HMAC → sala `finished`, 2 filas en `battles` y 2 contactos espejo. **Smoke OK.**
+
+**Siguiente:** lote 3 (§11 pasos 13–16) → puerto/adaptador `api` y UI App con buzón WS y sala de combate. Después lote 4 (deploy + validación en dos dispositivos + docs).
