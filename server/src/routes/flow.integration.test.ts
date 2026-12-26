@@ -250,6 +250,7 @@ Deno.test({
         resultsRankingsWins: true,
         resultsRankingsAura: true,
         resultsQr: true,
+        syncBattles: false,
       })
 
       const updatedFlags = await request('/feature-flags/inventory', {

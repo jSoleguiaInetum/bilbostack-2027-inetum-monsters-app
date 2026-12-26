@@ -48,8 +48,24 @@ export async function destroySession(c: Context): Promise<void> {
   deleteCookie(c, SESSION_COOKIE, { path: '/' })
 }
 
-export async function getSessionUser(c: Context): Promise<UserRow | null> {
-  const token = getCookie(c, SESSION_COOKIE)
+/** Extrae el token de sesión de una cabecera Cookie (para el upgrade WS del Worker). */
+export function getSessionTokenFromCookieHeader(cookieHeader: string | null): string | null {
+  if (!cookieHeader) return null
+  for (const part of cookieHeader.split(';')) {
+    const index = part.indexOf('=')
+    if (index === -1) continue
+    if (part.slice(0, index).trim() !== SESSION_COOKIE) continue
+    try {
+      return decodeURIComponent(part.slice(index + 1).trim())
+    } catch {
+      return part.slice(index + 1).trim()
+    }
+  }
+  return null
+}
+
+/** Valida un token de sesión contra Neon; reutilizado por Hono y por el Worker. */
+export async function getUserFromToken(token: string | null | undefined): Promise<UserRow | null> {
   if (!token) return null
 
   const sql = db()
@@ -62,6 +78,10 @@ export async function getSessionUser(c: Context): Promise<UserRow | null> {
   ` as UserRow[]
 
   return rows[0] ?? null
+}
+
+export async function getSessionUser(c: Context): Promise<UserRow | null> {
+  return await getUserFromToken(getCookie(c, SESSION_COOKIE))
 }
 
 export async function requireUser(c: Context): Promise<UserRow> {

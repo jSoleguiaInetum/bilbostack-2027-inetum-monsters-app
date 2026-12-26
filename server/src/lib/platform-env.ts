@@ -12,12 +12,23 @@ interface AssetsFetcher {
 }
 
 let platformAssets: AssetsFetcher | null = null
+let platformBindings: Record<string, unknown> | null = null
 
 export function setPlatformEnv(bindings: Record<string, unknown> | undefined): void {
   platformEnv = {}
   for (const [key, value] of Object.entries(bindings ?? {})) {
     if (typeof value === 'string') platformEnv[key] = value
   }
+}
+
+/** Registra el objeto `env` completo (incluidos bindings no-string como DO/ASSETS). */
+export function setPlatformBindings(bindings: Record<string, unknown> | undefined): void {
+  platformBindings = bindings ?? null
+  setPlatformEnv(bindings)
+}
+
+export function getPlatformBinding<T = unknown>(name: string): T | undefined {
+  return platformBindings?.[name] as T | undefined
 }
 
 export function setPlatformAssets(assets: AssetsFetcher | undefined): void {
@@ -29,7 +40,8 @@ export function getPlatformAssets(): AssetsFetcher | null {
 }
 
 export function getPlatformEnv(name: string): string | undefined {
-  if (platformEnv) return platformEnv[name]
+  if (platformEnv && platformEnv[name] !== undefined) return platformEnv[name]
+  // En Deno, los bindings parciales de tests no deben ocultar las variables de .env.
   try {
     return Deno.env.get(name)
   } catch {
