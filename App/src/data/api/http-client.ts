@@ -20,13 +20,15 @@ const STATUS_CODES: Record<number, DataErrorCode> = {
 
 async function toHttpError(response: Response): Promise<DataError> {
   let message = response.statusText || `Error HTTP ${response.status}`
+  let serverCode: string | undefined
   try {
-    const payload = await response.json() as { message?: string }
+    const payload = await response.json() as { message?: string; code?: string }
     if (typeof payload.message === 'string') message = payload.message
+    if (typeof payload.code === 'string') serverCode = payload.code
   } catch {
     // La respuesta de error no era JSON.
   }
-  return new DataError(STATUS_CODES[response.status] ?? 'UNKNOWN', message)
+  return new DataError(STATUS_CODES[response.status] ?? 'UNKNOWN', message, serverCode)
 }
 
 export class HttpClient {

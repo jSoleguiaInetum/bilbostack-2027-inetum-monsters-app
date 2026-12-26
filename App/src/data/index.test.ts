@@ -13,6 +13,7 @@ describe('data composition root', () => {
     expect(repositories.missions).toBeDefined()
     expect(repositories.featureFlags).toBeDefined()
     expect(repositories.settings).toBeDefined()
+    expect(repositories.syncBattles).toBeDefined()
   })
 
   it('returns API repositories in API mode', () => {
@@ -26,5 +27,6 @@ describe('data composition root', () => {
     expect(repositories.missions).toBeDefined()
     expect(repositories.featureFlags).toBeDefined()
     expect(repositories.settings).toBeDefined()
+    expect(repositories.syncBattles).toBeDefined()
   })
 })

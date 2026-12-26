@@ -5,16 +5,24 @@ export type DataErrorCode =
   | 'UNAUTHORIZED'
   | 'RATE_LIMIT'
   | 'NOT_IMPLEMENTED'
+  | 'OPPONENT_BUSY'
+  | 'ALREADY_FOUGHT'
+  | 'YOU_ARE_BUSY'
+  | 'ROOM_EXPIRED'
+  | 'NOT_YOUR_CHALLENGE'
+  | 'NOT_SUPPORTED'
   | 'NETWORK'
   | 'UNKNOWN'
 
 export class DataError extends Error {
   code: DataErrorCode
+  serverCode?: string
 
-  constructor(code: DataErrorCode, message: string) {
+  constructor(code: DataErrorCode, message: string, serverCode?: string) {
     super(message)
     this.name = 'DataError'
     this.code = code
+    this.serverCode = serverCode
   }
 }
 

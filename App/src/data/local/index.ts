@@ -13,6 +13,7 @@ import { localQrRepository } from './qr-repository'
 import { localRankingsRepository } from './rankings-repository'
 import { localRehearsalRepository } from './rehearsal-repository'
 import { localSettingsRepository } from './settings-repository'
+import { localSyncBattlesRepository } from './sync-battles-repository'
 import { localTalksRepository } from './talks-repository'
 import { localUserRepository } from './user-repository'
 
@@ -33,4 +34,5 @@ export const localRepositories: Repositories = {
   settings: localSettingsRepository,
   qrs: localQrRepository,
   rehearsal: localRehearsalRepository,
+  syncBattles: localSyncBattlesRepository,
 }

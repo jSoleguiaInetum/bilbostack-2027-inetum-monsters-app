@@ -14,6 +14,7 @@ import { createApiQrRepository } from './qr-repository'
 import { createApiRankingsRepository } from './rankings-repository'
 import { apiRehearsalRepository } from './rehearsal-repository'
 import { createApiSettingsRepository } from './settings-repository'
+import { createApiSyncBattlesRepository } from './sync-battles-repository'
 import { createApiTalksRepository } from './talks-repository'
 import { createApiUserRepository } from './user-repository'
 
@@ -35,6 +36,7 @@ export function createApiRepositories(client: HttpClient = httpClient): Reposito
     settings: createApiSettingsRepository(client),
     qrs: createApiQrRepository(client),
     rehearsal: apiRehearsalRepository,
+    syncBattles: createApiSyncBattlesRepository(client),
   }
 }
 

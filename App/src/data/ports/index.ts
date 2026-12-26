@@ -12,6 +12,7 @@ import type { QrRepository } from './qr-repository'
 import type { RankingsRepository } from './rankings-repository'
 import type { RehearsalRepository } from './rehearsal-repository'
 import type { SettingsRepository } from './settings-repository'
+import type { SyncBattlesRepository } from './sync-battles-repository'
 import type { TalksRepository } from './talks-repository'
 import type { UserRepository } from './user-repository'
 
@@ -32,6 +33,7 @@ export interface Repositories {
   settings: SettingsRepository
   qrs: QrRepository
   rehearsal: RehearsalRepository
+  syncBattles: SyncBattlesRepository
 }
 
 export type {
@@ -49,9 +51,27 @@ export type {
   RankingsRepository,
   RehearsalRepository,
   SettingsRepository,
+  SyncBattlesRepository,
   TalksRepository,
   UserRepository,
 }
+export type {
+  ChallengeInfo,
+  ChallengeResolvedReason,
+  ChallengeResult,
+  ChallengeState,
+  ChallengeStatus,
+  InboxHandlers,
+  RoomAnswerView,
+  RoomConnection,
+  RoomFinalPlayerResultView,
+  RoomFinalView,
+  RoomHandlers,
+  RoomQuestionView,
+  RoomRoundResultView,
+  RoomStateView,
+  StateRoundView,
+} from './sync-battles-repository'
 export type { NewContact } from './contacts-repository'
 export type { NewCheckIn } from './checkins-repository'
 export type { NewUserObject } from './inventory-repository'
