@@ -39,11 +39,12 @@ export interface StateView {
   status: RoomState['status']
   roundIndex: number
   you: { id: string; name: string }
-  opponent: { name: string; archetype: string }
+  opponent: { id: string; name: string; archetype: string }
   rounds: StateRoundView[]
   question?: RoomQuestionView
   deadlineAt?: number
   final?: RoomState['final']
+  finalized: boolean
   serverNow: number
 }
 
@@ -83,7 +84,7 @@ export function stateViewFor(state: RoomState, playerId: string, serverNow: numb
     status: state.status,
     roundIndex: state.roundIndex,
     you: { id: me.id, name: me.name },
-    opponent: { name: opponent.name, archetype: opponent.archetype },
+    opponent: { id: opponent.id, name: opponent.name, archetype: opponent.archetype },
     rounds: state.rounds.map((round, index) => ({
       round: index,
       winnerId: round.winnerId,
@@ -92,6 +93,7 @@ export function stateViewFor(state: RoomState, playerId: string, serverNow: numb
       opponentCorrect: round.byPlayer[idx === 0 ? 1 : 0].correct,
       opponentTimeMs: round.byPlayer[idx === 0 ? 1 : 0].timeMs,
     })),
+    finalized: state.finalized,
     serverNow,
   }
   if (state.status === 'question') {
