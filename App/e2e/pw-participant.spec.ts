@@ -737,7 +737,7 @@ test.describe('Criterios para darlo por cubierto', () => {
     await expect(page.getByRole('heading', { name: '👤 Participante encontrado' })).toBeVisible()
     await page.getByRole('button', { name: /Añadir contacto/ }).click()
     await expect(page.getByRole('button', { name: /Añadir contacto/ })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /Combatir/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Combatir/ })).toHaveCount(0)
 
     // Librar un combate
     await spaNavigate(page, `/battle/${SEED_PEOPLE.grace.id}`, {
