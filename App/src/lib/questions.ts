@@ -1,5 +1,5 @@
 import type { Archetype } from '../monster/types'
-import rawQuestions from '../../../shared/questions.json'
+import rawQuestions from '../../../shared/questions.json' with { type: 'json' }
 
 export interface Question {
   id: string
