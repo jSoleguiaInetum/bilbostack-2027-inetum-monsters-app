@@ -4,9 +4,11 @@ import { AuthProvider } from './auth/AuthProvider'
 import { DataProvider } from './data/DataProvider'
 import { FeatureFlagsProvider } from './lib/FeatureFlagsProvider'
 import { MetricsProvider } from './lib/MetricsProvider'
+import { SyncBattlesProvider } from './lib/SyncBattlesProvider'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { AdminRoute } from './auth/AdminRoute'
 import { FeatureFlagRoute } from './components/FeatureFlagRoute'
+import { SyncBattlesGuard } from './components/SyncBattlesGuard'
 import { Layout } from './components/Layout'
 import { Spinner } from './components/Spinner'
 import { LoginPage } from './pages/LoginPage'
@@ -19,6 +21,8 @@ const MyQrPage = lazy(() => import('./pages/MyQrPage').then(m => ({ default: m.M
 const ScanPage = lazy(() => import('./pages/ScanPage').then(m => ({ default: m.ScanPage })))
 const ContactsPage = lazy(() => import('./pages/ContactsPage').then(m => ({ default: m.ContactsPage })))
 const BattlePage = lazy(() => import('./pages/BattlePage').then(m => ({ default: m.BattlePage })))
+const ChallengeWaitingPage = lazy(() => import('./pages/ChallengeWaitingPage').then(m => ({ default: m.ChallengeWaitingPage })))
+const SyncBattlePage = lazy(() => import('./pages/SyncBattlePage').then(m => ({ default: m.SyncBattlePage })))
 const AchievementsPage = lazy(() => import('./pages/AchievementsPage').then(m => ({ default: m.AchievementsPage })))
 const TalkCheckInPage = lazy(() => import('./pages/TalkCheckInPage').then(m => ({ default: m.TalkCheckInPage })))
 const QrInfoPage = lazy(() => import('./pages/QrInfoPage').then(m => ({ default: m.QrInfoPage })))
@@ -69,8 +73,9 @@ export default function App() {
         <FeatureFlagsProvider>
           <AuthProvider>
             <MetricsProvider>
-              <Suspense fallback={<LazyFallback />}>
-                <Routes>
+              <SyncBattlesProvider>
+                <Suspense fallback={<LazyFallback />}>
+                  <Routes>
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/register" element={<RegisterPage />} />
                   <Route path="/dashboard" element={<PublicDashboardPage />} />
@@ -103,6 +108,20 @@ export default function App() {
                   <Route path="/contacts" element={
                     <ProtectedRoute>
                       <Layout><ContactsPage /></Layout>
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/battle/waiting/:roomId" element={
+                    <ProtectedRoute>
+                      <SyncBattlesGuard>
+                        <ChallengeWaitingPage />
+                      </SyncBattlesGuard>
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/battle/sync/:roomId" element={
+                    <ProtectedRoute>
+                      <SyncBattlesGuard>
+                        <SyncBattlePage />
+                      </SyncBattlesGuard>
                     </ProtectedRoute>
                   } />
                   <Route path="/battle/:id" element={
@@ -159,8 +178,9 @@ export default function App() {
                   <Route path="/dev-seed" element={<DevSeedPage />} />
                   <Route path="/rehearsal" element={<RehearsalPage />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
-                </Routes>
-              </Suspense>
+                  </Routes>
+                </Suspense>
+              </SyncBattlesProvider>
             </MetricsProvider>
           </AuthProvider>
         </FeatureFlagsProvider>

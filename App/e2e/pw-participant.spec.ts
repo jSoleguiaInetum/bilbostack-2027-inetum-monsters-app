@@ -451,7 +451,7 @@ test.describe('U2 — Participante con otro arquetipo', () => {
     await expect(page.getByRole('heading', { name: '👤 Participante encontrado' })).toBeVisible()
     await page.getByRole('button', { name: /Añadir contacto/ }).click()
     await expect(page.getByRole('button', { name: /Añadir contacto/ })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /Combatir/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Combatir/ })).toHaveCount(0)
 
     // 2) Librar un combate contra un usuario con el que no ha combatido.
     await spaNavigate(page, `/battle/${SEED_PEOPLE.grace.id}`, {
@@ -623,7 +623,7 @@ test.describe('Interacciones cruzadas (sección 12)', () => {
     await expect(page.getByRole('heading', { name: '👤 Participante encontrado' })).toBeVisible()
     await page.getByRole('button', { name: /Añadir contacto/ }).click()
     await expect(page.getByRole('button', { name: /Añadir contacto/ })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /Combatir/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Combatir/ })).toHaveCount(0)
 
     const edsgerMetrics = await page.evaluate(() =>
       JSON.parse(localStorage.getItem('bilbostack_metrics_e2e-user-004') ?? '{}'),
@@ -642,7 +642,7 @@ test.describe('Interacciones cruzadas (sección 12)', () => {
     })
     await page.getByRole('button', { name: /Añadir contacto/ }).click()
     await expect(page.getByRole('button', { name: /Añadir contacto/ })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /Combatir/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Combatir/ })).toHaveCount(0)
 
     const edsgerContacts = await page.evaluate(() =>
       JSON.parse(localStorage.getItem('bilbostack_contacts_e2e-user-004') ?? '[]'),

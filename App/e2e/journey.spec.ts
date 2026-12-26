@@ -645,10 +645,18 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
       '02-participante',
       '14-jugador-encontrado',
       'Jugador encontrado (ya conectado)',
-      'Ficha de otro asistente tras escanear su QR, con la acción de combate.',
+      'Ficha de otro asistente que ya está en contactos.',
     )
 
-    await spaNavigate(page, '/user/e2e-user-004')
+    await spaNavigate(page, '/user/e2e-user-004', {
+      payload: {
+        type: 'person',
+        userId: 'e2e-user-004',
+        name: 'Edsger PM',
+        email: 'edsger@bilbostack.test',
+        archetype: 'product',
+      },
+    })
     await expect(page.getByRole('heading', { name: 'Participante encontrado' })).toBeVisible()
     await expect(page.getByText(/Edsger PM/)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Añadir contacto' })).toBeVisible()
@@ -662,7 +670,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
 
     await page.getByRole('button', { name: 'Añadir contacto' }).click()
     await expect(page.getByRole('button', { name: 'Añadir contacto' })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /Combatir/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Combatir/ })).toHaveCount(0)
     await settle(page, 800)
     await capture(
       page,
@@ -672,6 +680,16 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
       'Confirmación de contacto y recompensa de Aura Tech (con toast de logro si aplica).',
     )
 
+    await spaNavigate(page, '/user/e2e-user-007', {
+      payload: {
+        type: 'person',
+        userId: 'e2e-user-007',
+        name: 'Alan Kay',
+        email: 'alan-k@bilbostack.test',
+        archetype: 'multiclass',
+      },
+    })
+    await expect(page.getByRole('heading', { name: 'Participante encontrado' })).toBeVisible()
     await page.getByRole('button', { name: /Combatir/ }).click()
     await expect(page.getByRole('heading', { name: /COMBATE/ })).toBeVisible()
     await settle(page, 500)

@@ -190,9 +190,13 @@ export function SyncBattlesProvider({ children }: { children: ReactNode }) {
     }
   }, [syncBattles])
 
-  const declineChallenge = useCallback((roomId: string) => {
+  const declineChallenge = useCallback(async (roomId: string): Promise<void> => {
     setChallenges((prev) => prev.filter((item) => item.roomId !== roomId))
-    void syncBattles.decline(roomId).catch(() => {})
+    try {
+      await syncBattles.decline(roomId)
+    } catch {
+      // Rechazo optimista: si el reto ya caducó no hay nada que hacer.
+    }
   }, [syncBattles])
 
   const dismissChallenge = useCallback((roomId: string) => {
