@@ -10,20 +10,28 @@ import { generateMonster } from '../monster/generator'
 import { getEvolutionStage } from '../lib/evolution'
 import { computeLevel } from '../lib/level'
 import { useRepositories } from '../data/DataProvider'
+import { DATA_MODE } from '../data/config'
+import { DataError } from '../data/errors'
+import { useFeatureFlags } from '../lib/FeatureFlagsProvider'
 import { ARCHETYPES } from '../lib/constants'
 import type { User } from '../auth/types'
 import type { MonsterParams, Archetype } from '../monster/types'
 import type { QRPayload } from '../qr/types'
 import type { PlayerMetrics } from '../lib/metrics'
 
+export function appShouldUseSyncBattles(mode: string, enabled: boolean): boolean {
+  return mode === 'api' && enabled
+}
+
 export function UserCardPage() {
   const { id } = useParams<{ id: string }>()
   const location = useLocation()
   const navigate = useNavigate()
   const { user, getUserById } = useAuth()
-  const { contacts, battles, metrics: metricsRepository, achievements } = useRepositories()
+  const { contacts, battles, metrics: metricsRepository, achievements, syncBattles } = useRepositories()
 
   const { addMetricsReward } = useMetrics()
+  const { isEnabled } = useFeatureFlags()
 
   const rawPayload = (location.state as { payload?: QRPayload })?.payload
   const payloadFromState = rawPayload?.type === 'person' ? rawPayload : undefined
@@ -42,6 +50,9 @@ export function UserCardPage() {
   const [targetLevel, setTargetLevel] = useState<number | null>(null)
   const [connected, setConnected] = useState(false)
   const [alreadyFought, setAlreadyFought] = useState(false)
+  const [relationshipLoaded, setRelationshipLoaded] = useState(false)
+  const [challenging, setChallenging] = useState(false)
+  const [challengeError, setChallengeError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!id) {
@@ -127,20 +138,20 @@ export function UserCardPage() {
     if (!user || !targetId) {
       setConnected(false)
       setAlreadyFought(false)
+      setRelationshipLoaded(false)
       return
     }
 
     let active = true
-    contacts.isContact(user.id, targetId).then((value) => {
-      if (active) setConnected(value)
-    }).catch(() => {
-      if (active) setConnected(false)
-    })
-
-    battles.hasFought(user.id, targetId).then((fought) => {
-      if (active) setAlreadyFought(fought)
-    }).catch(() => {
-      if (active) setAlreadyFought(false)
+    setRelationshipLoaded(false)
+    Promise.allSettled([
+      contacts.isContact(user.id, targetId),
+      battles.hasFought(user.id, targetId),
+    ]).then(([contactResult, foughtResult]) => {
+      if (!active) return
+      setConnected(contactResult.status === 'fulfilled' ? contactResult.value : false)
+      setAlreadyFought(foughtResult.status === 'fulfilled' ? foughtResult.value : false)
+      setRelationshipLoaded(true)
     })
 
     return () => {
@@ -163,6 +174,9 @@ export function UserCardPage() {
   const archetypeInfo = ARCHETYPES.find(a => a.key === targetArchetype)
   const evolution = targetMetrics ? getEvolutionStage(targetMetrics) : 0
 
+  const showCombat = Boolean(payloadFromState) && !connected && !alreadyFought && targetId !== user?.id
+  const syncEnabled = appShouldUseSyncBattles(DATA_MODE, isEnabled('syncBattles'))
+
   async function handleConnect() {
     if (!user || !targetId || !targetName || !targetEmail) return
     const added = await contacts.add(user.id, {
@@ -174,6 +188,44 @@ export function UserCardPage() {
     if (added) {
       setConnected(true)
       await addMetricsReward('contact_add', targetArchetype)
+    }
+  }
+
+  async function handleCombat() {
+    if (!user || !targetId) return
+    if (!syncEnabled) {
+      navigate(`/battle/${targetId}`, {
+        state: { name: targetName, email: targetEmail, archetype: targetArchetype },
+      })
+      return
+    }
+    setChallenging(true)
+    setChallengeError(null)
+    try {
+      const result = await syncBattles.challenge(targetId)
+      if (result.status === 'active') {
+        navigate(`/battle/sync/${result.roomId}`, { replace: true })
+      } else {
+        navigate(`/battle/waiting/${result.roomId}`, {
+          state: {
+            opponentId: targetId,
+            opponentName: targetName,
+            opponentEmail: targetEmail,
+            opponentArchetype: targetArchetype,
+            expiresAt: result.expiresAt,
+          },
+        })
+      }
+    } catch (error) {
+      const code = error instanceof DataError ? error.code : 'UNKNOWN'
+      if (code === 'OPPONENT_BUSY') setChallengeError(`No es posible retar a ${targetName}`)
+      else if (code === 'ALREADY_FOUGHT') setChallengeError(`Ya has combatido con ${targetName}`)
+      else if (code === 'YOU_ARE_BUSY') setChallengeError('Resuelve tu reto o combate pendiente')
+      else if (code === 'NOT_FOUND') setChallengeError('No se pudo encontrar a este participante')
+      else if (code === 'VALIDATION') setChallengeError('No puedes retarte a ti mismo')
+      else setChallengeError('No se pudo iniciar el reto. Inténtalo de nuevo.')
+    } finally {
+      setChallenging(false)
     }
   }
 
@@ -217,28 +269,31 @@ export function UserCardPage() {
           )}
         </div>
 
-        {connected && alreadyFought ? (
-          <p className="text-tech text-[10px] text-center">
-            ✅ Ya es tu contacto · ⚔️ Ya combatiste
-          </p>
-        ) : (
-          <div className={[
-            'grid gap-3 w-full max-w-sm',
-            connected ? 'grid-cols-1' : 'grid-cols-1 min-[360px]:grid-cols-2',
-          ].join(' ')}>
-            {!alreadyFought && (
-              <button
-                onClick={() => navigate(`/battle/${targetId}`, {
-                  state: { name: targetName, email: targetEmail, archetype: targetArchetype }
-                })}
-                className="snes-button has-rose-color flex flex-col items-center justify-center gap-3 py-3 min-h-[44px]"
-              >
-                <span className="text-2xl leading-none">⚔️</span>
-                <span className="leading-relaxed text-center">Combatir</span>
-              </button>
-            )}
+        {relationshipLoaded && (
+          connected && alreadyFought ? (
+            <p className="text-tech text-[10px] text-center">
+              ✅ Ya es tu contacto · ⚔️ Ya combatiste
+            </p>
+          ) : connected ? (
+            <p className="text-tech text-[10px] text-center">
+              ✅ Ya es tu contacto
+            </p>
+          ) : (
+            <div className={[
+              'grid gap-3 w-full max-w-sm',
+              showCombat ? 'grid-cols-1 min-[360px]:grid-cols-2' : 'grid-cols-1',
+            ].join(' ')}>
+              {showCombat && (
+                <button
+                  onClick={handleCombat}
+                  disabled={challenging}
+                  className="snes-button has-rose-color flex flex-col items-center justify-center gap-3 py-3 min-h-[44px]"
+                >
+                  <span className="text-2xl leading-none">⚔️</span>
+                  <span className="leading-relaxed text-center">{challenging ? 'Retando…' : 'Combatir'}</span>
+                </button>
+              )}
 
-            {!connected && (
               <button
                 onClick={handleConnect}
                 className="snes-button has-turquoise-color flex flex-col items-center justify-center gap-3 py-3 min-h-[44px]"
@@ -246,8 +301,12 @@ export function UserCardPage() {
                 <span className="text-2xl leading-none">🤝</span>
                 <span className="leading-relaxed text-center">Añadir contacto</span>
               </button>
-            )}
-          </div>
+            </div>
+          )
+        )}
+
+        {challengeError && (
+          <p role="alert" className="text-secondary text-[11px] text-center">{challengeError}</p>
         )}
       </main>
     </div>
