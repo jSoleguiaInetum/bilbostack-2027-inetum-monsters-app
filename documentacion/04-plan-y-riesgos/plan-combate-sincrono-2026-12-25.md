@@ -1,7 +1,7 @@
 # Plan — Combate síncrono (BilboStack 2027)
 
 Fecha: 2026-12-25 (revisión 2ª pasada el mismo día)
-Estado: **diseño cerrado, pendiente de implementar**.
+Estado: **diseño cerrado; lote 1 implementado (sin deploy), lotes 2–4 pendientes**.
 Referencias: `plan-p1-cambios-2026-12-23.md` §8 (diseño preliminar), `AGENTS.md` §7 (reglas del juego), `server/README.md`.
 
 > **Cómo usar este plan:** las decisiones (§1–§4) son contrato; no reinventarlas. La §11 es la guía de ejecución con micro-pasos ordenados, archivos exactos y comprobación por paso. La §12 lista trampas conocidas del entorno; léela antes de escribir código.
@@ -39,7 +39,7 @@ Fallos detectados en la 1ª versión y cómo se resuelven aquí:
 - **Retador ocupado** (ya tiene una sala `pending`/`active` propia): su reto pendiente anterior se **cancela automáticamente** y se crea el nuevo (UX pensada para el evento; el retado anterior recibe `challenge_resolved` con `cancelled`).
 - **TTL del reto pendiente:** **90 s** (`CHALLENGE_TTL_MS = 90_000`).
 - **Modo local:** sin cambios (combate simulado). El síncrono es solo `api` y detrás del flag general **`syncBattles`** (apagado por defecto).
-- **Preguntas (por defecto, confirmar antes de implementar):** cada jugador responde **sus 3 preguntas P1** (2 de su arquetipo — `multiclass` usa el banco universal — y 1 de otro arquetipo aleatorio distinto), mismo reloj de 10 s por ronda, revelación cruzada de acierto/tiempo. Alternativa descartada por ahora: mismas 3 preguntas para ambos.
+- **Preguntas (confirmado 25/12):** cada jugador responde **sus 3 preguntas P1** (2 de su arquetipo — `multiclass` usa el banco universal — y 1 de otro arquetipo aleatorio distinto), mismo reloj de 10 s por ronda, revelación cruzada de acierto/tiempo. Descartada: mismas 3 preguntas para ambos.
 - **Inicio de ronda 1:** cuando **ambos jugadores están conectados por WS** a la sala, o a los **5 s** de la activación (gracia), lo que ocurra antes. `roundStartedAt` se fija entonces; nadie empieza con desventaja de tiempo. Si al disparar la gracia **no hay ningún jugador conectado**, re-armar la alarma cada 5 s hasta 60 s; si sigue sin nadie, cancelar la sala (abandono mutuo).
 
 ## 2. Reglas del combate síncrono
@@ -57,7 +57,7 @@ Fallos detectados en la 1ª versión y cómo se resuelven aquí:
 - **Sala activa abandonada:**
   - Solo un jugador desconectado: las rondas del ausente vencen por timeout; el combate termina con resultado normal.
   - Ambos desconectados sin terminar: a los **60 s** el DO cancela la sala → `cancelled`, sin recompensas, sin consumir el combate.
-  - Red de seguridad en Neon: salas `active`/`revealing` con `last_activity_at` anterior a 10 min se marcan `cancelled` de forma perezosa (al crear/aceptar cualquier reto nuevo).
+  - Red de seguridad en Neon: salas `active` con `last_activity_at` anterior a 10 min se marcan `cancelled` de forma perezosa (al crear/aceptar cualquier reto nuevo). `revealing` es solo un estado interno del DO, no un valor de `battle_rooms.status`.
 - **Pendientes huérfanas:** cuando un usuario queda ocupado (acepta otro reto), sus pendientes entrantes se marcan `expired` y se notifica a cada retador.
 
 ## 3. UX paso a paso
@@ -195,7 +195,7 @@ export interface RoomPlayer {
 }
 export interface RoomQuestion {
   id: string
-  archetype: Archetype | 'universal'
+  archetype: Archetype | 'universal' | 'crossover'
   difficulty: number
   text: string
   options: string[]
@@ -206,11 +206,12 @@ export interface RoomState {
   roomId: string
   status: 'waiting' | 'question' | 'revealing' | 'finished' | 'cancelled'
   players: [RoomPlayer, RoomPlayer]            // [challenger, opponent]
-  questions: [RoomQuestion, RoomQuestion]      // índice = jugador
+  questions: [RoomQuestion[], RoomQuestion[]]  // 3 preguntas por jugador; índice = jugador
   roundIndex: number
   roundStartedAt: number | null
   deadlineAt: number | null
   answers: [RoomAnswer | null, RoomAnswer | null]
+  connected: [boolean, boolean]
   rounds: Array<{ winnerId: string | null; byPlayer: [RoomAnswer, RoomAnswer] }>
   final: RoomFinal | null
   finalized: boolean
@@ -243,14 +244,18 @@ Protocolo WS (JSON; **todo mensaje del servidor lleva `serverNow: number`** para
 
 `server/src/lib/battle-room-machine.ts`: funciones puras sobre `RoomState`, sin APIs de Cloudflare:
 
-- `initRoom(roomId, players, questions, now): RoomState` (status `waiting`).
-- `connectPlayer(state, playerId, now)`: registra conexión; si ambos conectados → `startRound`.
-- `startRound(state, index, now)`: `status='question'`, `roundStartedAt=now`, `deadlineAt=now+10_000`, limpia `answers`, carga la pregunta de cada jugador.
-- `applyAnswer(state, playerId, optionIndex, now)`: valida ronda/índice/no respondido; registra `RoomAnswer` con `timeMs = max(0, now - roundStartedAt)`; si ambos han respondido → `closeRound`.
-- `closeRound(state, now)`: para cada jugador aplica timeout (`optionIndex: null, correct: false, timeMs: 10_000`) a quien falte; calcula `winnerId` con la semántica de `resolveRound`; añade a `rounds`; `status='revealing'`.
-- `advance(state, now)`: si quedan rondas → `startRound(index+1)`; si no → `finishRoom`.
-- `finishRoom(state)`: calcula `RoomFinal` con la semántica de `resolveBattle`; `status='finished'`.
+Firmas implementadas en `server/src/lib/battle-room-machine.ts` (fuente de verdad):
+
+- `initRoom(roomId, players, questions): RoomState` (status `waiting`, `connected: [false, false]`).
+- `connectPlayer(state, playerId, now)` / `disconnectPlayer(state, playerId)` / `bothDisconnected(state)`: gestionan `connected`; si ambos conectados en `waiting` → `startRound(state, 0, now)`.
+- `startByGraceIfReady(state, now)`: si hay al menos un conectado en `waiting`, arranca la ronda 0 tras la gracia de 5 s.
+- `startRound(state, roundIndex, now)`: `status='question'`, `roundStartedAt=now`, `deadlineAt=now+ROUND_MS (10_000)`, limpia `answers`.
+- `applyAnswer(state, playerId, round, optionIndex, now)`: valida ronda/índice/no respondido; registra `RoomAnswer` con `timeMs = clamp(now - roundStartedAt, 0, 10_000)`; si ambos han respondido → `closeRound`.
+- `closeRound(state)`: para cada jugador aplica timeout (`optionIndex: null, correct: false, timeMs: 10_000`) a quien falte; calcula `winnerId` con la semántica de `resolveRound`; añade a `rounds`; `status='revealing'`.
+- `advance(state, now)`: si quedan rondas → `startRound(roundIndex+1, now)`; si no → `finishRoom`.
+- `finishRoom(state)`: calcula `RoomFinal` con la semántica de `resolveBattle` y `questionCreditArchetype` (aciertos de `universal`/`crossover` acreditan al arquetipo propio); `status='finished'`.
 - `cancelRoom(state)`: `status='cancelled'` (solo si no `finished`).
+- Constantes: `ROUND_MS=10_000`, `REVEAL_MS=1_500`, `START_GRACE_MS=5_000`, `ABANDON_MS=60_000`, `STALE_ROOM_MS=600_000`.
 
 El DO solo traduce eventos (WS, alarm, connect) a llamadas de la máquina y persiste el blob.
 
@@ -261,12 +266,12 @@ Flujo exacto:
 1. El DO guarda `final` en su blob y `finalized = false`; emite `battle_final { final, finalized: false }`.
 2. El DO (deduplicando con `finalizePromise`) llama `POST {PUBLIC_APP_URL}/internal/battles/rooms/:roomId/finalize` con la cabecera HMAC y body `{ final }` (el Worker **no** vuelve a pedir el estado al DO: el body firmado basta y evita un fetch extra).
 3. El Worker valida HMAC y ejecuta **dos pasos**:
-   - **Paso A (CAS):** `UPDATE battle_rooms SET status='finished', finished_at=now(), winner_id=$winner, last_activity_at=now() WHERE id=$roomId AND status IN ('active','revealing') RETURNING id`. Si devuelve 0 filas y la sala ya está `finished` **sin** filas en `battles` con `sync_room_id = $roomId` → es un reintento legítimo: continuar. Si ya está `finished` con `battles` → salida inmediata (ya hecho).
+   - **Paso A (CAS):** `UPDATE battle_rooms SET status='finished', finished_at=now(), winner_id=$winner, last_activity_at=now() WHERE id=$roomId AND status = 'active' RETURNING id`. Si devuelve 0 filas y la sala ya está `finished` **sin** filas en `battles` con `sync_room_id = $roomId` → es un reintento legítimo: continuar. Si ya está `finished` con `battles` → salida inmediata (ya hecho).
    - **Paso B (lote atómico):** `sql.transaction([...])` (mismo patrón que `addReward`) con, en este orden:
      1. Dos `INSERT INTO battles … (sync_room_id) … ON CONFLICT DO NOTHING` (cubre `battles_unique_pair` y `battles_sync_room_user`).
      2. Dos `INSERT INTO contacts … ON CONFLICT DO NOTHING` (A→B y B→A con `origin` `battle_*`).
      3. Dos upserts de `user_metrics` con el **delta agregado** por jugador (expertise por arquetipo de los aciertos + aura del resultado), replicando el SQL de `addReward` de `server/src/lib/metrics.ts` (mismas columnas y formato).
-     4. Historial: una fila por acción en `metrics_history` — `question_correct` por cada acierto con `archetype` = arquetipo de la pregunta, y `battle_win`/`battle_loss`/`battle_draw` con `archetype` = arquetipo propio del jugador. Copiar el formato exacto del INSERT de historial de `addReward`.
+     4. Historial: una fila por acción en `metrics_history` — `question_correct` por cada acierto con `archetype` = arquetipo de la pregunta (si la pregunta es `universal`/`crossover`, el arquetipo propio del jugador, igual que `questionCreditArchetype`), y `battle_win`/`battle_loss`/`battle_draw` con `archetype = null` (paridad con `addReward`, que solo escribe arquetipo cuando `expertise > 0`). Copiar el formato exacto del INSERT de historial de `addReward`.
 4. Si el Paso B falla, la sala queda `finished` sin `battles` → el reintento (alarm del DO o empuje del participante) repite el Paso B, que es idempotente por los `ON CONFLICT DO NOTHING`. El lote es atómico: o se aplican battles+contactos+métricas+historial juntos o nada (por eso CAS y lote van por separado).
 5. Confirmación: el Worker devuelve 200; el DO marca `finalized = true` y reemite `battle_final { final, finalized: true }` a los sockets conectados (y `state` a quien reconecte). Tras 5 intentos fallidos, el DO notifica `error { code: 'FINALIZE_FAILED' }` y deja la sala `finished` para revisión manual (el smoke de prod debe verificar este caso con un fallo simulado… opcional).
 
@@ -278,7 +283,7 @@ Flujo exacto:
 - Expiración perezosa (ejecutar al principio de `POST /battles/challenges` y de `accept`):
   ```sql
   UPDATE battle_rooms SET status='expired' WHERE status='pending' AND expires_at < now();
-  UPDATE battle_rooms SET status='cancelled' WHERE status IN ('active','revealing') AND last_activity_at < now() - interval '10 minutes';
+  UPDATE battle_rooms SET status='cancelled' WHERE status = 'active' AND last_activity_at < now() - interval '10 minutes';
   ```
 - Al quedar un usuario ocupado (acepta otro reto o entra en sala): expirar sus pendientes entrantes y notificar a cada retador:
   ```sql
@@ -420,11 +425,13 @@ Interruptor de emergencia: apagar `syncBattles` en `/admin/flags` devuelve a tod
 - [ ] Modo local y flag apagado mantienen el combate simulado sin cambios.
 - [ ] Suite unit/integración/E2E en verde, migración `010` en Neon, deploy verificado y smoke real de dos usuarios completado; `TODO.md`, plan y `AGENTS.md` actualizados.
 
-## 10. Pendientes de confirmar antes de implementar
+## 10. Decisiones confirmadas (25/12/2026, sin pendientes de producto)
 
-- [ ] **Preguntas:** mantener «cada uno sus 3 preguntas P1» (por defecto en este plan) o pasar a «mismas 3 preguntas para ambos».
-- [ ] Confirmar la cancelación automática del reto pendiente del retador cuando crea uno nuevo.
-- [ ] Confirmar la cancelación (sin consumir combate) de salas abandonadas por ambos > 60 s.
+- [x] **Preguntas:** cada jugador responde sus 3 preguntas P1 (no «mismas 3 para ambos»).
+- [x] Cancelación automática del reto pendiente del retador cuando crea uno nuevo.
+- [x] Cancelación (sin consumir combate) de salas abandonadas por ambos > 60 s.
+
+No queda ninguna decisión de producto pendiente: puede implementarse directamente siguiendo §11 y §12.
 
 ## 11. Guía de ejecución (micro-pasos, para implementador)
 
@@ -435,12 +442,12 @@ Seguir en orden; cada paso termina con su comprobación. Convenciones del repo (
 2. Crear `server/src/lib/questions.ts` que lea el mismo JSON y replique la selección P1. Test de paridad en `server/src/lib/questions.test.ts`. Comprobar: `deno test src/`.
 3. Crear `server/src/lib/battle-room-machine.ts` con los tipos del §4.4 y las funciones del §4.5. Tests en `server/src/lib/battle-room-machine.test.ts` cubriendo: ambos responden, timeout de uno, timeout de ambos, ambos aciertan con tiempos distintos, empate total, `applyAnswer` inválido (ronda equivocada, doble respuesta), `finishRoom` (win/loss/draw), reconstrucción (`initRoom` → blob JSON → restaurar → continuar). Comprobar: `deno test src/`.
 4. Crear `server/migrations/010_sync_battles.sql` con el SQL del §4.2 (sin `BEGIN/COMMIT`). Actualizar `reset-user.ts` y `reset-all-users.ts` para borrar `battle_rooms`. Comprobar: `deno run --allow-net --allow-env --allow-read --env-file=.env scripts/migrate.ts` contra la BD local de pruebas.
-5. Crear `server/src/lib/sync-battles.ts`: `decideChallenge` (pura) + `expireStaleRooms` + `finalizeRoom(roomId, final)` (Paso A + Paso B del §4.6). Los INSERT/UPDATE copian el formato SQL de `battles.ts`, `contacts.ts` y `metrics.ts`. Tests de integración en `server/src/sync-battles.integration.test.ts` (marcados como los demás de integración): flujo completo y repetición de finalización. Comprobar: `deno task test:integration`.
+5. Crear `server/src/lib/sync-battles.ts`: `decideChallenge` (pura, separada en `sync-battles-decision.ts` para testear sin cargar Neon/env y reexportada desde `sync-battles.ts`) + `expireStaleRooms` + `finalizeRoom(roomId, final)` (Paso A + Paso B del §4.6). Los INSERT/UPDATE copian el formato SQL de `battles.ts`, `contacts.ts` y `metrics.ts`. Tests unitarios de decisión en `server/src/lib/sync-battles-decision.test.ts`; tests de integración Neon (flujo completo y repetición de finalización) pendientes de añadir en `server/src/sync-battles.integration.test.ts` junto al lote 2. Comprobar: `deno task test:integration`.
 6. Añadir `syncBattles` a `FEATURE_FLAG_KEYS`/`DEFAULTS` de `server/src/routes/feature-flags.ts` y a `App/src/lib/feature-flags.ts` (grupo `general`). Comprobar: `deno check main.ts worker.ts …` y `npx tsc -p tsconfig.app.json --noEmit`.
 
 **Lote 2**
 7. Crear `server/src/durable/battle-room.ts` y `server/src/durable/user-inbox.ts` según §4.1 (blob, `acceptWebSocket` + `serializeAttachment`, alarms, `setWebSocketAutoResponse`, deduplicación de `finalizePromise`). Los DO leen `env.QR_SECRET` y `env.PUBLIC_APP_URL` de su constructor.
-8. Crear el stub de tipos `server/src/durable/cloudflare-workers-stub.ts` (exporta una clase base `DurableObject` no-op) y mapear `"cloudflare:workers": "./src/durable/cloudflare-workers-stub.ts"` en `deno.json > imports` (solo para `deno check`; wrangler resuelve el módulo real). Comprobar: `deno check main.ts worker.ts scripts/*.ts`.
+8. Stub de tipos `server/src/durable/cloudflare-workers-stub.ts` y mapeo `"cloudflare:workers": "./src/durable/cloudflare-workers-stub.ts"` en `deno.json > imports`: **ya creados en el lote 1** (solo para `deno check`; wrangler resuelve el módulo real). Comprobar al añadir los DO: `deno check main.ts worker.ts scripts/*.ts`.
 9. Extraer `getUserFromToken(token)` en `server/src/lib/session.ts` (reutilizado por Hono y por el upgrade WS). Extender `platform-env.ts` con bindings crudos. Comprobar: `deno check` y `deno test src/`.
 10. Crear `server/src/routes/sync-battles.ts` con los endpoints del §4.3 (validaciones de `sync-battles.ts`; `accept` con transacción que verifica sala activa propia y expira pendientes entrantes; HMAC interno). Montar en `app.ts` y añadir `/battles` (+ `/internal`) a `API_PREFIXES` de `worker.ts`. Tests de integración de los endpoints. Comprobar: `deno task test:integration`.
 11. `worker.ts`: exportar `BattleRoom`/`UserInbox`, resolver upgrades de `/battles/inbox/ws` y `/battles/rooms/:roomId/ws` (validar sesión → forward al DO con cabecera `x-bs-user`) y entregar el primer mensaje de `pending`/`active` del buzón consultando Neon. `wrangler.jsonc`: bindings + migración `new_sqlite_classes`. Comprobar: `npx wrangler deploy --dry-run` (o `wrangler dev` arranca).
@@ -474,4 +481,20 @@ Seguir en orden; cada paso termina con su comprobación. Convenciones del repo (
 
 ## 13. Estado de ejecución
 
-Sin empezar. Anotar aquí desviaciones a medida que se implemente (como en los planes P0/P1).
+**Lote 1 completado (sin deploy, sin push)** — 26/12/2026:
+
+- `340b787` docs: plan + TODO enlazado.
+- `8de8e1b` feat: `shared/questions.json` + importadores App/server + `server/src/lib/questions.test.ts`; flag `syncBattles` (App/server, default off) + ajuste de `AdminFlagsPage.test.tsx`; migración `010_sync_battles.sql` + limpieza `battle_rooms` en `reset-user.ts`/`reset-all-users.ts`; `server/src/lib/battle-room-machine.ts`; stub `server/src/durable/cloudflare-workers-stub.ts` + mapeo `cloudflare:workers` en `server/deno.json`.
+- `5af86bb` feat(server): `battle-room-machine.test.ts` (13 tests), `sync-battles-decision.ts` + `.test.ts` (6 tests), `sync-battles.ts` (`expireStaleRooms`, consultas de sala viva, `markRoomActive`, `cancelRoomInDb`, `finalizeRoom` idempotente con CAS `active → finished` + lote atómico).
+- `b923c4e` docs: progreso del lote 1 y cierre de sesión en `TODO.md`.
+
+Desviaciones/ajustes respecto al diseño original (ya reflejados en §4.4–§4.7 y §11):
+
+- `decideChallenge` y tipos de fila se separaron en `sync-battles-decision.ts` para poder ejecutar sus tests sin cargar `db.ts`/Neon (`deno test --allow-read` sin `--allow-env`); `sync-battles.ts` los reexporta.
+- `battle_rooms.status` no incluye `revealing`: ese estado existe solo en `RoomState` del DO; la CAS y la expiración perezosa operan sobre `status = 'active'`.
+- En `metrics_history`, las filas `battle_win`/`battle_loss`/`battle_draw` llevan `archetype = null` (paridad con `addReward`); `question_correct` lleva el arquetipo de la pregunta (o el propio si es `universal`/`crossover`).
+- Aún no hay tests de integración Neon de `finalizeRoom` (se añadirán con el lote 2); tampoco hay wiring HTTP/DO/WS ni cambios en la App.
+
+Comprobación del lote 1: `npm run lint` OK, `npx tsc -p tsconfig.app.json --noEmit` OK, `deno check` (módulos server tocados) OK, `deno test --allow-read` (machine + decision + questions) = 22 passed, vitest dirigido (`questions` / `AdminFlagsPage`) = 4 passed.
+
+**Siguiente:** lote 2 (§11 pasos 7–12) → DO + endpoints + worker/wrangler + smoke. Después lote 3 (App) y lote 4 (verificación/deploy/docs).
