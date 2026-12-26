@@ -1,7 +1,7 @@
 # Plan — Combate síncrono (BilboStack 2027)
 
 Fecha: 2026-12-25 (revisión 2ª pasada el mismo día)
-Estado: **diseño cerrado; lotes 1 y 2 implementados y verificados en local (sin deploy), lotes 3–4 pendientes**.
+Estado: **diseño cerrado; lotes 1 y 2 implementados y verificados en local (sin deploy), lotes 3–4 planificados en detalle en §14 (listos para implementar)**.
 Referencias: `plan-p1-cambios-2026-12-23.md` §8 (diseño preliminar), `AGENTS.md` §7 (reglas del juego), `server/README.md`.
 
 > **Cómo usar este plan:** las decisiones (§1–§4) son contrato; no reinventarlas. La §11 es la guía de ejecución con micro-pasos ordenados, archivos exactos y comprobación por paso. La §12 lista trampas conocidas del entorno; léela antes de escribir código.
@@ -102,7 +102,8 @@ Regla única del botón «Combatir» (se aplica en modo local, flag apagado y fl
 - Cabecera VS con ambos monstruos (mismo estilo `VersusHeader` del combate actual), marcador de rondas.
 - Conexión WS a `/battles/rooms/:roomId/ws`. Fases: `waiting` («Esperando a {nombre}…», solo si el otro aún no conectó) → `question` (ronda N/3, texto, 4 opciones, temporizador desde `deadlineAt - serverNow`) → `round_result` (acierto/fallo y ms de ambos; opción elegida marcada en rojo/verde como el combate actual) → `final`.
 - Al responder se bloquea la UI y se espera `round_result` del servidor; a 0 s no se envía nada.
-- `final`: resultado (Victoria / Derrota / Empate), aciertos propios y del rival, desglose de recompensas (expertise por arquetipo + Aura) y botón Volver a Home. Al terminar se refrescan las métricas (`MetricsProvider`; añadir `refreshNow()` si no existe).
+- `final`: resultado (Victoria / Derrota / Empate), aciertos propios y del rival, desglose de recompensas (expertise por arquetipo + Aura) y botón Volver a Home. Al terminar se refrescan las métricas (`MetricsProvider`; añadir `refreshNow()` si no existe). Antes de `finalized: true`, mostrar «Guardando resultado…»; al recibir `finalized: true`, llamar una sola vez a `refreshMetrics()`.
+- En `round_result` la opción elegida se marca en verde si `your.correct` o en rojo si es incorrecta; **nunca se muestra la opción correcta no elegida** porque el servidor no expone `correctIndex` (si hubo timeout, `optionIndex` es `null` y no se marca ninguna).
 - Reconexión: al conectar (o reconectar) el DO envía `state` (snapshot); si la ronda sigue viva, reaparece con el tiempo restante.
 - Acceso directo por URL de un no participante → error de servidor → pantalla de error genérica.
 
@@ -303,20 +304,59 @@ Flujo exacto:
 ### 4.9 Feature flag y capa de datos en la App
 
 - `App/src/lib/feature-flags.ts`: flag general `syncBattles` (default `false`, grupo `general`). Server: `FEATURE_FLAG_KEYS` + `DEFAULTS` + migración `010`.
-- Nuevo puerto `App/src/data/ports/sync-battles-repository.ts`:
+- `stateViewFor` del servidor incluye `opponent.id` (`{ id, name, archetype }`) además de `name` y `archetype`, y `finalized: boolean` (ajustes mínimos del lote 3, §14.0); el cliente necesita el id para resolver el monstruo del rival y `finalized` para saber si el resultado ya está guardado en un snapshot `state`.
+- Nuevo puerto `App/src/data/ports/sync-battles-repository.ts` (contrato vigente; incluye `getChallenge` para el respaldo de la pantalla de espera y callbacks `onOpen`/`onClose` para la reconexión):
 
 ```ts
 export interface ChallengeInfo { roomId: string; from: { id: string; name: string; archetype: Archetype }; expiresAt: string }
 export type ChallengeResolvedReason = 'accepted' | 'declined' | 'cancelled' | 'expired'
+export type ChallengeStatus = 'pending' | 'active' | 'finished' | 'declined' | 'expired' | 'cancelled'
 export interface ChallengeResult { roomId: string; status: 'pending' | 'active'; expiresAt?: string }
+export interface ChallengeState { roomId: string; status: ChallengeStatus; challengerId: string; opponentId: string; expiresAt: string }
+export interface RoomQuestionView { id: string; text: string; options: string[]; difficulty: number; archetype: string }
+export interface RoomAnswerView { correct: boolean; optionIndex: number | null; timeMs: number }
+export interface RoomRoundResultView {
+  round: number
+  your: RoomAnswerView
+  opponent: { correct: boolean; timeMs: number }
+  winnerId: string | null
+  yourRoundWins: number
+  opponentRoundWins: number
+  serverNow: number
+}
+export interface StateRoundView { round: number; winnerId: string | null; yourCorrect: boolean; yourTimeMs: number; opponentCorrect: boolean; opponentTimeMs: number }
+export interface RoomFinalPlayerResultView {
+  playerId: string; opponentId: string; opponentName: string; opponentArchetype: Archetype
+  outcome: 'win' | 'loss' | 'draw'
+  rounds: Array<{ playerCorrect: boolean; playerTimeMs: number; opponentCorrect: boolean; opponentTimeMs: number; winner: 'player' | 'opponent' | 'draw'; questionId: string; questionArchetype: string }>
+  playerTotalTimeMs: number; playerRoundCount: number
+  expertiseCredits: Array<{ archetype: Archetype; amount: number }>
+  auraReward: number
+  contactOrigin: 'battle_win' | 'battle_loss' | 'battle_draw'
+}
+export interface RoomFinalView { winnerId: string | null; outcomeByPlayer: Record<string, 'win' | 'loss' | 'draw'>; roundsForBattles: RoomFinalPlayerResultView[] }
+export interface RoomStateView {
+  status: 'waiting' | 'question' | 'revealing' | 'finished' | 'cancelled'
+  roundIndex: number
+  you: { id: string; name: string }
+  opponent: { id: string; name: string; archetype: Archetype }
+  rounds: StateRoundView[]
+  question?: RoomQuestionView
+  deadlineAt?: number
+  final?: RoomFinalView
+  finalized: boolean
+  serverNow: number
+}
 export interface InboxHandlers {
   onPending(challenges: ChallengeInfo[]): void
   onActive(roomId: string): void
   onChallenge(info: ChallengeInfo): void
   onResolved(roomId: string, reason: ChallengeResolvedReason): void
   onRoomStarted(roomId: string): void
+  onServerNow?(serverNow: number): void
+  onOpen?(): void
+  onClose?(): void
 }
-export interface RoomQuestionView { id: string; text: string; options: string[]; difficulty: number; archetype: string }
 export interface RoomHandlers {
   onState(state: RoomStateView): void
   onRoundStart(round: number, question: RoomQuestionView, deadlineAt: number, serverNow: number): void
@@ -324,20 +364,26 @@ export interface RoomHandlers {
   onRoundResult(result: RoomRoundResultView): void
   onFinal(final: RoomFinalView, finalized: boolean): void
   onError(code: string, message: string): void
+  onServerNow?(serverNow: number): void
+  onOpen?(): void
+  onClose?(): void
 }
+export interface RoomConnection { sendAnswer(round: number, optionIndex: number): void; close(): void }
 export interface SyncBattlesRepository {
   challenge(opponentId: string): Promise<ChallengeResult>
+  getChallenge(roomId: string): Promise<ChallengeState>
   accept(roomId: string): Promise<{ roomId: string }>
   decline(roomId: string): Promise<void>
-  cancel(roomId: string): Promise<void>            // incluye expirar si ya venció (410 → DataError ROOM_EXPIRED)
-  finalize(roomId: string): Promise<void>          // empuje al DO; 204
+  cancel(roomId: string): Promise<void>   // 410/ROOM_EXPIRED → DataError('ROOM_EXPIRED')
+  finalize(roomId: string): Promise<void> // empuje al DO; 204
   connectInbox(handlers: InboxHandlers): () => void
-  connectRoom(roomId: string, handlers: RoomHandlers): { sendAnswer(round: number, optionIndex: number): void; close(): void }
+  connectRoom(roomId: string, handlers: RoomHandlers): RoomConnection
 }
 ```
 
-- Implementación `api`: `App/src/data/api/sync-battles-repository.ts`. HTTP con el cliente común; WS: `API_BASE_URL` con `http→ws` / `https→wss` (mismo origen en prod: la cookie viaja sola). Errores normalizados (`DataError`) con códigos `OPPONENT_BUSY`, `ALREADY_FOUGHT`, `YOU_ARE_BUSY`, `ROOM_EXPIRED`, `NOT_FOUND`, `FINALIZE_FAILED`, `NOT_SUPPORTED`, `NETWORK`.
-- Implementación `local`: todos los métodos rechazan con `DataError('NOT_SUPPORTED')`; la UI nunca la invoca en local.
+- Implementación `api`: `App/src/data/api/sync-battles-repository.ts`. HTTP con el cliente común; WS: `API_BASE_URL` con `http→ws` / `https→wss` (mismo origen en prod: la cookie viaja sola). Errores normalizados (`DataError`) con códigos `OPPONENT_BUSY`, `ALREADY_FOUGHT`, `YOU_ARE_BUSY`, `ROOM_EXPIRED`, `NOT_YOUR_CHALLENGE`, `NOT_SUPPORTED`; el cliente HTTP conserva además `serverCode` del JSON de error del servidor (`DataError.serverCode`) para que el adaptador traduzca `409`/`410` sin romper los `CONFLICT`/`NOT_FOUND` existentes.
+- El adaptador **no reconecta** (lo hacen provider/página con `onOpen`/`onClose`), pero sí ignora mensajes no JSON (p. ej. el `pong` de la auto-respuesta del DO) y envía `ping` de keepalive cada 25 s mientras el socket está abierto.
+- Implementación `local`: todos los métodos rechazan con `DataError('NOT_SUPPORTED')`; `connectInbox`/`connectRoom` lanzan `DataError('NOT_SUPPORTED')`; la UI nunca las invoca en local.
 - `Repositories` (puerto índice) gana el campo `syncBattles`; actualizar `App/src/data/index.ts` (local) y `App/src/data/api/index.ts`.
 - Provider `App/src/lib/SyncBattlesProvider.tsx`: única conexión de buzón, modal de reto, banner de sala activa, reconexión/visibilidad. Orden de providers en `App.tsx`: `DataProvider → FeatureFlagsProvider → AuthProvider → MetricsProvider → SyncBattlesProvider`.
 - Páginas nuevas lazy en `App.tsx`: `ChallengeWaitingPage` (`/battle/waiting/:roomId`) y `SyncBattlePage` (`/battle/sync/:roomId`), protegidas y sin `Layout`. El combate simulado y `/battle/:id` se quedan como están.
@@ -453,16 +499,16 @@ Seguir en orden; cada paso termina con su comprobación. Convenciones del repo (
 11. `worker.ts`: exportar `BattleRoom`/`UserInbox`, resolver upgrades de `/battles/inbox/ws` y `/battles/rooms/:roomId/ws` (validar sesión → forward al DO con cabecera `x-bs-user`) y entregar el primer mensaje de `pending`/`active` del buzón consultando Neon. `wrangler.jsonc`: bindings + migración `new_sqlite_classes`. Comprobar: `npx wrangler deploy --dry-run` (o `wrangler dev` arranca).
 12. Crear `server/scripts/sync-smoke.ts`: dos clientes WS contra `wrangler dev` que juegan un combate completo e imprimen los estados. Comprobar: `npm run build` en `App/` + `npx wrangler dev` + script en verde.
 
-**Lote 3**
-13. Puerto `App/src/data/ports/sync-battles-repository.ts` (contrato del §4.9) + campo en `Repositories`; stub `local` con `NOT_SUPPORTED`; adaptador `api` con WS (URL derivada de `API_BASE_URL`, reconexión gestionada por los providers, no por el adaptador). Comprobar: `npm test` + `npx tsc -p tsconfig.app.json --noEmit`.
-14. `SyncBattlesProvider` + `ChallengeModal` + banner de sala activa en `App.tsx` (solo `api` + flag). Comprobar: `npm test` + lint.
-15. `UserCardPage`: regla del §3.1 (botón y errores inline). Actualizar `HomePage.test.tsx`/specs afectados. Comprobar: `npm test`.
-16. `ChallengeWaitingPage` y `SyncBattlePage` + rutas lazy en `App.tsx`. Temporizador con `serverNow`. Refresco de métricas al `final`. Comprobar: `npm run lint`, `npm test`, `npx tsc` (app + e2e).
-17. Ajustar E2E (`pw-*.spec.ts`, `journey`, `visual`) a la regla del botón. Comprobar: `npm run e2e` (perfiles iphone-14).
+**Lote 3** (detalle operativo paso a paso, archivos, contratos y tests en **§14.0–§14.8**)
+13. Ajuste mínimo servidor: `stateViewFor` expone `opponent.id` (§14.0). Puerto `App/src/data/ports/sync-battles-repository.ts` (contrato del §4.9) + campo en `Repositories`; `DataError.serverCode`; stub `local` con `NOT_SUPPORTED`; `ws-url.ts`; adaptador `api` con WS (reconexión en provider/página, no en el adaptador) + tests (§14.1). Comprobar: `npm test` + `npx tsc -p tsconfig.app.json --noEmit` + `deno task test`.
+14. `SyncBattlesProvider` + `ChallengeModal` + banner de sala activa en `App.tsx` (solo `api` + flag) (§14.2, §14.6). Comprobar: `npm test` + lint.
+15. `UserCardPage`: regla del §3.1 (botón y errores inline) + tests (§14.3). Comprobar: `npm test`.
+16. `ChallengeWaitingPage` y `SyncBattlePage` + rutas lazy en `App.tsx` (§14.4–§14.6). Temporizador con `serverNow`. Refresco de métricas al `final finalized`. Comprobar: `npm run lint`, `npm test`, `npx tsc` (app + e2e).
+17. Ajustar E2E (`pw-participant`, `journey`; `pw-battle`/`pw-public`/`visual` solo si fallan) a la regla del botón (§14.7). Comprobar: `npm run e2e -- --project=iphone-14` y `npm run e2e:journey`.
 
-**Lote 4** (solo con autorización de deploy/commit)
-18. Migración `010` en Neon (`deno task db:migrate`) + build `VITE_DATA_MODE=api` + `npx wrangler deploy` + smoke de 2 usuarios en prod + limpieza (`purge-test-users`, `reset-all-users`).
-19. Actualizar `TODO.md`, §12 de este plan (estado) y `AGENTS.md`.
+**Lote 4** (solo con autorización explícita de deploy/commit; runbook exacto en **§14.9**)
+18. Migración `010` en Neon (`deno task db:migrate`) + build `VITE_DATA_MODE=api` + `npx wrangler deploy` + smoke de 2 usuarios en prod + flag y validación manual en dos dispositivos + limpieza (`purge-test-users`; **no** `reset-all-users` salvo petición).
+19. Actualizar `TODO.md`, §13 de este plan (estado), `AGENTS.md`, `server/README.md` y journal (§14.9.6).
 
 ## 12. Trampas conocidas (leer antes de codificar)
 
@@ -505,4 +551,561 @@ Comprobación del lote 1: `npm run lint` OK, `npx tsc -p tsconfig.app.json --noE
 - Tests y verificación: `sync-battles-ws.test.ts` (5/5 unit), `sync-battles.integration.test.ts` (1/1 Neon: retos, ocupado, fusión, HMAC y `finalizeRoom` idempotente), `flow.integration.test.ts` actualizado con el flag `syncBattles: false`; `deno task test` = 72 passed, `deno task test:integration` = 78 passed, `deno task check` OK, `npx wrangler deploy --dry-run` OK.
 - Smoke real de extremo a extremo (`server/scripts/sync-smoke.ts` contra `wrangler dev` + Neon): registro de A y B → reto entregado por WS al buzón de B → aceptar → 3 rondas por WS (reloj y tiempos en servidor) → finalización HMAC → sala `finished`, 2 filas en `battles` y 2 contactos espejo. **Smoke OK.**
 
-**Siguiente:** lote 3 (§11 pasos 13–16) → puerto/adaptador `api` y UI App con buzón WS y sala de combate. Después lote 4 (deploy + validación en dos dispositivos + docs).
+**Siguiente:** lote 3 (§11 pasos 13–17 y detalle operativo en §14) → puerto/adaptador `api`, provider y UI App con buzón WS y sala de combate. Después lote 4 (§14.9: deploy + validación en dos dispositivos + docs).
+
+## 14. Guía detallada lotes 3 y 4 (para implementación con modelo barato)
+
+> **Léelo entero antes de tocar código.** El contrato está en §1–§4 y §4.9 (ya actualizado con los ajustes necesarios); las trampas del entorno y del repositorio, en §12. Ejecuta los pasos **en orden**; al final de cada uno lanza la comprobación indicada. Si algo no encaja con este plan, **no inventes**: anótalo en §13 y pregunta. No hagas commit ni deploy sin autorización. No reordenar imports de `src/index.css`; no añadir colores fuera del `@theme`; `import type` para tipos; TypeScript sin `strict`.
+
+### 14.0 Ajuste mínimo de servidor antes de la App (commit pequeño e independiente)
+
+Único cambio de backend necesario para el lote 3: `state.opponent` debe llevar `id` (para que la sala resuelva el monstruo del rival y localice la entrada propia en `final.roundsForBattles`) y `state` debe exponer `finalized` (para que un snapshot `finished` sepa si el resultado ya está guardado).
+
+1. `server/src/lib/sync-battles-ws.ts`:
+   - En `StateView`, cambiar `opponent: { name: string; archetype: string }` por `opponent: { id: string; name: string; archetype: string }` y añadir `finalized: boolean`.
+   - En `stateViewFor`: `opponent: { id: opponent.id, name: opponent.name, archetype: opponent.archetype },` y `finalized: state.finalized,` (permite al cliente saber si el resultado ya está guardado tras un snapshot).
+2. `server/src/lib/sync-battles-ws.test.ts`: actualizar la aserción de la línea 27 a `assertEquals(view.opponent, { id: 'player-b', name: 'Bea', archetype: 'ux' })` y añadir `assertEquals(view.finalized, false)`.
+3. Comprobar: `cd server && deno task check && deno task test` (debe seguir en 72 passed / 6 ignored).
+4. Commit sugerido: `feat(server): expose opponent id in sync battle state view`.
+
+### 14.1 App — capa de datos (puerto, errores, URL WS, adaptador api, stub local, tests)
+
+**Archivos a crear/editar**
+
+| Archivo | Acción |
+|---|---|
+| `App/src/data/errors.ts` | Ampliar `DataErrorCode` y `DataError` |
+| `App/src/data/api/http-client.ts` | Conservar `serverCode` del JSON de error |
+| `App/src/data/ports/sync-battles-repository.ts` | **Nuevo**: contrato exacto de §4.9 |
+| `App/src/data/ports/index.ts` | `syncBattles: SyncBattlesRepository` + exportar tipos del puerto |
+| `App/src/data/local/sync-battles-repository.ts` | **Nuevo** stub `NOT_SUPPORTED` |
+| `App/src/data/local/index.ts` | Añadir `syncBattles: localSyncBattlesRepository` |
+| `App/src/data/api/ws-url.ts` | **Nuevo**: `buildWsUrl(path, baseUrl?, location?)` |
+| `App/src/data/api/sync-battles-repository.ts` | **Nuevo**: HTTP + WS |
+| `App/src/data/api/index.ts` | Añadir `syncBattles: createApiSyncBattlesRepository(client)` |
+| `App/src/data/index.test.ts` | Añadir `expect(repositories.syncBattles).toBeDefined()` en ambos modos |
+
+**Paso 1 — errores (`errors.ts` + `http-client.ts`)**
+
+- Añadir a `DataErrorCode`: `'OPPONENT_BUSY' | 'ALREADY_FOUGHT' | 'YOU_ARE_BUSY' | 'ROOM_EXPIRED' | 'NOT_YOUR_CHALLENGE' | 'NOT_SUPPORTED'`.
+- En `DataError`: añadir `serverCode?: string` y constructor `constructor(code: DataErrorCode, message: string, serverCode?: string)` que asigne `this.serverCode = serverCode`.
+- En `toHttpError` de `http-client.ts`: leer también `code` del JSON y pasarlo como tercer argumento: `new DataError(STATUS_CODES[response.status] ?? 'UNKNOWN', message, serverCode)`. **No cambiar** el mapeo por status (`409` sigue siendo `CONFLICT`, etc.) para no romper adaptadores/tests existentes.
+
+**Paso 2 — URL del WebSocket (`ws-url.ts`)**
+
+```ts
+import { API_BASE_URL } from '../config'
+
+export function buildWsUrl(path: string, baseUrl: string = API_BASE_URL, location: Location = window.location): string {
+  if (baseUrl) return `${baseUrl.replace(/^http/, 'ws').replace(/\/+$/, '')}${path}`
+  const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+  return `${protocol}//${location.host}${path}`
+}
+```
+
+- `buildWsUrl('/battles/inbox/ws', 'https://x.test')` → `wss://x.test/battles/inbox/ws`; con `'http://127.0.0.1:8787'` → `ws://127.0.0.1:8787/...`; con `''` y `location = { protocol: 'https:', host: 'app.test' }` → `wss://app.test/...`.
+- En prod `VITE_API_BASE_URL` es la URL del Worker (mismo origen que la SPA) → cookie `bs_session` viaja en el upgrade. En dev **no** funciona con Vite en otro puerto (trampa §12.7).
+
+**Paso 3 — puerto**
+
+- Copiar literalmente el bloque de interfaces de §4.9 en `App/src/data/ports/sync-battles-repository.ts` importando `Archetype` desde `../../monster/types`.
+- `App/src/data/ports/index.ts`: añadir `import type { SyncBattlesRepository } ...`, campo `syncBattles` en `Repositories`, y reexportar los tipos públicos (`ChallengeInfo`, `ChallengeResolvedReason`, `ChallengeStatus`, `ChallengeResult`, `ChallengeState`, `RoomQuestionView`, `RoomAnswerView`, `RoomRoundResultView`, `StateRoundView`, `RoomFinalPlayerResultView`, `RoomFinalView`, `RoomStateView`, `InboxHandlers`, `RoomHandlers`, `RoomConnection`, `SyncBattlesRepository`).
+
+**Paso 4 — stub local**
+
+```ts
+// App/src/data/local/sync-battles-repository.ts
+import { DataError } from '../errors'
+import type { SyncBattlesRepository } from '../ports'
+
+function notSupportedError(): DataError {
+  return new DataError('NOT_SUPPORTED', 'El combate síncrono solo está disponible en modo api')
+}
+
+function reject(): Promise<never> {
+  return Promise.reject(notSupportedError())
+}
+
+export const localSyncBattlesRepository: SyncBattlesRepository = {
+  challenge: () => reject(),
+  getChallenge: () => reject(),
+  accept: () => reject(),
+  decline: () => reject(),
+  cancel: () => reject(),
+  finalize: () => reject(),
+  connectInbox: () => { throw notSupportedError() },
+  connectRoom: () => { throw notSupportedError() },
+}
+```
+
+**Paso 5 — adaptador api (`sync-battles-repository.ts`)**
+
+- HTTP con el `HttpClient` recibido: `challenge` → `POST /battles/challenges` body `{ opponentId }`; `getChallenge` → `GET /battles/challenges/${roomId}`; `accept` → `POST /battles/challenges/${roomId}/accept` (sin body); `decline` → `POST .../decline`; `cancel` → `POST .../cancel`; `finalize` → `POST /battles/rooms/${roomId}/finalize`. Codifica `roomId` con `encodeURIComponent`.
+- Traducción de errores: envuelve cada llamada HTTP en `try/catch`; si `error instanceof DataError` y `error.serverCode` está en `['OPPONENT_BUSY','ALREADY_FOUGHT','YOU_ARE_BUSY','ROOM_EXPIRED','NOT_YOUR_CHALLENGE']`, lanza `new DataError(error.serverCode as DataErrorCode, error.message)`; si no, relanza el `DataError` original (`CONFLICT`, `NOT_FOUND`, `VALIDATION`, `NETWORK`, `UNKNOWN`...). Ayudante `toSyncError(error)` para no repetirlo.
+- **WS — reglas comunes** (buzón y sala):
+  - Crear `new WebSocket(buildWsUrl(path))` (la URL y las cookies son del navegador; no hay cabeceras custom).
+  - `onopen`: `handlers.onOpen?.()`; arrancar `setInterval` de 25 s que haga `ws.send('ping')` mientras `readyState === WebSocket.OPEN`.
+  - `onmessage`: intentar `JSON.parse(String(event.data))`; si falla (p. ej. `pong` de la auto-respuesta del DO), ignorar. Si `typeof data.serverNow === 'number'`, llamar `handlers.onServerNow?.(data.serverNow)` **antes** de despachar el evento. Despachar por `data.type`; ignorar tipos desconocidos.
+  - `onclose`: parar el ping; si el cierre no lo pidió el cliente (`closedByClient === false`), llamar `handlers.onClose?.()`. `onerror`: no hacer nada (el navegador dispara `onclose` después).
+  - `close()`: marcar `closedByClient = true`, parar el ping y `ws.close()` (así no se notifica `onClose` por un cierre propio). `connectInbox` devuelve `close`; `connectRoom` devuelve `{ sendAnswer, close }`.
+  - **No reconectar** dentro del adaptador.
+- **Eventos del buzón** (`/battles/inbox/ws`): `pending` → `onPending(data.challenges)`; `active` → `onActive(data.roomId)`; `challenge` → `onChallenge({ roomId: data.roomId, from: data.from, expiresAt: data.expiresAt })`; `challenge_resolved` → `onResolved(data.roomId, data.reason)`; `room_started` → `onRoomStarted(data.roomId)`.
+- **Eventos de sala** (`/battles/rooms/:roomId/ws`):
+  - `state` → construir `RoomStateView` con los campos de §4.9 (incluidos `finalized` y `serverNow`) y llamar `onState`.
+  - `round_start` → `onRoundStart(data.round, data.question, data.deadlineAt, data.serverNow)`.
+  - `answer_ack` → `onAnswerAck(data.round)`.
+  - `round_result` → `onRoundResult({ round, your: data.your, opponent: data.opponent, winnerId, yourRoundWins, opponentRoundWins, serverNow })`.
+  - `battle_final` → `onFinal(data.final, Boolean(data.finalized))`.
+  - `error` → `onError(String(data.code ?? 'UNKNOWN'), String(data.message ?? 'Error'))`.
+  - `sendAnswer(round, optionIndex)`: si `ws.readyState === WebSocket.OPEN`, `ws.send(JSON.stringify({ type: 'answer', round, optionIndex }))`; si no, no hacer nada (la página se encarga de la reconexión).
+  - Mapear cada DTO a la vista del puerto en una función pequeña por mensaje (nada de `any` en componentes).
+
+**Paso 6 — tests del lote 3.1**
+
+- `App/src/data/api/ws-url.test.ts`: los tres casos del paso 2.
+- `App/src/data/api/sync-battles-repository.test.ts`:
+  - Mocks: `vi.stubGlobal('fetch', fetchMock)` para HTTP (como en `api-repositories.test.ts`, `jsonResponse` con `text()` y `json()`) y `vi.stubGlobal('WebSocket', FakeWebSocket)` para WS. `FakeWebSocket` guarda instancia, `readyState`, métodos `send`/`close` y permite disparar `onopen/onmessage/onclose` con un helper.
+  - HTTP: `challenge` hace POST con body `{opponentId}` y `credentials: 'include'`; devuelve `{roomId, status:'pending', expiresAt}`; error 409 `{code:'OPPONENT_BUSY', message}` → `DataError` con `code === 'OPPONENT_BUSY'`; `YOU_ARE_BUSY`, `ALREADY_FOUGHT`; `cancel` con 410 `{code:'ROOM_EXPIRED'}` → `code === 'ROOM_EXPIRED'`; `accept/decline/finalize` usan las rutas y métodos indicados; `getChallenge` mapea el DTO.
+  - WS buzón: al abrir llama `onOpen`; cada mensaje del servidor llama su handler y `onServerNow`; `pong`/texto plano/JSON desconocido no rompen; `close()` del cliente no llama `onClose`; cierre del servidor sí llama `onClose` una sola vez.
+  - WS sala: mapea `state`, `round_start`, `answer_ack`, `round_result`, `battle_final` (`finalized` booleano), `error`; `sendAnswer` envía `{"type":"answer","round":1,"optionIndex":2}` solo con el socket abierto; `pong` ignorado.
+- Actualizar `App/src/data/index.test.ts`.
+- Comprobar: `cd App && npm test && npx tsc -p tsconfig.app.json --noEmit` (y `npm run lint`).
+
+### 14.2 App — `SyncBattlesProvider`, `ChallengeModal` y banner de sala activa
+
+**Archivos**
+
+- `App/src/lib/SyncBattlesProvider.tsx` (contexto + conexión del buzón + render de `ChallengeModal` y `ActiveRoomBanner`).
+- `App/src/components/ChallengeModal.tsx` (modal de reto entrante; puede vivir en el mismo archivo si se prefiere, pero exporta el componente).
+- `App/src/components/ActiveRoomBanner.tsx` (banner «¡Combate iniciado! Entrar»).
+- `App/src/lib/SyncBattlesProvider.test.tsx`.
+
+**Contexto (API para el resto de la App)**
+
+```ts
+export type InboxEvent =
+  | { type: 'pending'; challenges: ChallengeInfo[] }
+  | { type: 'active'; roomId: string }
+  | { type: 'challenge'; info: ChallengeInfo }
+  | { type: 'challenge_resolved'; roomId: string; reason: ChallengeResolvedReason }
+  | { type: 'room_started'; roomId: string }
+
+export interface SyncBattlesContextValue {
+  connected: boolean
+  challenges: ChallengeInfo[]          // cola de retos entrantes, en orden de llegada
+  activeRoomId: string | null          // sala activa pendiente de entrar (banner)
+  clockOffset: number                  // serverNow - Date.now()
+  acceptChallenge(roomId: string): Promise<void>
+  declineChallenge(roomId: string): Promise<void>
+  dismissChallenge(roomId: string): void
+  dismissActiveRoom(): void
+  subscribe(listener: (event: InboxEvent) => void): () => void
+}
+export function useSyncBattles(): SyncBattlesContextValue // lanza error si falta provider
+```
+
+**Cuándo se conecta**: `DATA_MODE === 'api' && !flagsLoading && isEnabled('syncBattles') && user !== null`. Si no se cumple, el efecto está inactivo: `connected=false`, `challenges=[]`, `activeRoomId=null`, y se cierra el socket previo. Dependencias del efecto: `[active, syncBattles, user?.id]` (usar `useRef` para `navigate` y listeners para no reconectar en cada render). Al desmontar o cambiar de usuario, cerrar el socket y limpiar timers.
+
+**Conexión con reconexión** (boceto de referencia):
+
+```ts
+let disposed = false
+let attempt = 0
+let timer: number | undefined
+let closeSocket: (() => void) | undefined
+let isOpen = false
+
+const connect = () => {
+  if (disposed) return
+  closeSocket = syncBattles.connectInbox({
+    onOpen: () => { isOpen = true; setConnected(true) },
+    onClose: () => {
+      isOpen = false
+      setConnected(false)
+      if (disposed) return
+      const delay = Math.min(5_000, 1_000 * 2 ** Math.min(attempt, 3)) // 1s, 2s, 4s, 5s…
+      attempt += 1
+      timer = window.setTimeout(connect, delay)
+    },
+    onServerNow: (serverNow) => setClockOffset(serverNow - Date.now()),
+    onPending: (list) => {
+      attempt = 0
+      setChallenges(list.filter(c => !isExpired(c, clockOffsetRef.current)))
+      notify({ type: 'pending', challenges: list })
+    },
+    onActive: (roomId) => { attempt = 0; setActiveRoomId(roomId); notify({ type: 'active', roomId }) },
+    onChallenge: (info) => {
+      attempt = 0
+      setChallenges(prev => prev.some(c => c.roomId === info.roomId) ? prev : [...prev, info])
+      notify({ type: 'challenge', info })
+    },
+    onResolved: (roomId, reason) => {
+      setChallenges(prev => prev.filter(c => c.roomId !== roomId))
+      if (reason !== 'accepted') setActiveRoomId(prev => (prev === roomId ? null : prev))
+      notify({ type: 'challenge_resolved', roomId, reason })
+    },
+    onRoomStarted: (roomId) => { setActiveRoomId(roomId); notify({ type: 'room_started', roomId }) },
+  })
+}
+
+const onVisibility = () => {
+  if (document.visibilityState === 'visible' && !isOpen) {
+    window.clearTimeout(timer)
+    attempt = 0
+    closeSocket?.()
+    connect()
+  }
+}
+connect()
+document.addEventListener('visibilitychange', onVisibility)
+return () => {
+  disposed = true
+  window.clearTimeout(timer)
+  document.removeEventListener('visibilitychange', onVisibility)
+  closeSocket?.()
+}
+```
+
+- `clockOffsetRef` se actualiza a la vez que `setClockOffset`; `isExpired(info, offset)` = `new Date(info.expiresAt).getTime() <= Date.now() + offset`.
+- `notify(event)`: recorre los listeners de `subscribe` (guardados en un `Set` con `useRef`) y los llama; además, el provider mantiene su propio estado (cola/banner).
+- **`acceptChallenge(roomId)`**: `await syncBattles.accept(roomId)`; quita el reto de la cola; `navigate(`/battle/sync/${roomId}`, { replace: true })`. Si falla, **relanza** el `DataError` para que el modal muestre el mensaje. Si el error es `ROOM_EXPIRED`/`NOT_FOUND`, quita el reto de la cola antes de relanzar.
+- **`declineChallenge(roomId)`**: quita el reto de la cola de inmediato (optimista) y llama `syncBattles.decline(roomId).catch(() => {})`; no lanza.
+- **`dismissChallenge(roomId)`**: solo quita de la cola (para caducidad local a los 90 s; **no** llama al servidor: el reto se marca `expired` cuando el retador pulsa cancelar o en la expiración perezosa).
+- **`dismissActiveRoom()`**: `setActiveRoomId(null)`.
+- Al recibir `pending` se **reemplaza** la cola (el servidor es la fuente de verdad al conectar); al recibir `challenge` se añade al final si no está ya.
+
+**Render del provider** (dentro del provider, después de `{children}`):
+
+- `<ChallengeModal />` y `<ActiveRoomBanner />` (usan el contexto y `useLocation`/`useNavigate`, por eso el provider debe estar dentro de `BrowserRouter`).
+- `ChallengeModal`: si `challenges.length === 0` o `location.pathname.startsWith('/battle/sync/')` → `null`. Si no, muestra `challenges[0]`:
+  - Texto: `⚔️ {from.name} te reta a un combate`; cuenta atrás `00:SS` calculada con `expiresAt - (Date.now() + clockOffset)` (re-render cada 250 ms con `setInterval`; limpiar al desmontar). Si vence: `dismissChallenge(roomId)`.
+  - Botones: `Aceptar` (`snes-button has-rose-color`) y `Rechazar` (`snes-button has-ocean-color`), ambos `min-h-[44px]`, deshabilitados mientras `submitting`. `Aceptar` → `await acceptChallenge(roomId)`; `catch` muestra inline: `ROOM_EXPIRED`/`NOT_FOUND` → «El reto ha caducado», `OPPONENT_BUSY` → «Ya tienes un combate o reto activo», resto → «No se pudo aceptar el reto». `Rechazar` → `void declineChallenge(roomId)`.
+  - Cuando cambia `challenges[0]?.roomId`, resetear `submitting`/`error` (así se muestran los retos en cola uno a uno).
+  - Accesibilidad: `role="dialog" aria-modal="true" aria-label="Reto de combate"`; overlay `fixed inset-0 z-[110] bg-black/80 flex items-center justify-center p-4`; panel `w-full max-w-sm` con clases existentes (`pixel-panel` o `snes-blockquote is-selected`). Sin colores nuevos.
+- `ActiveRoomBanner`: si `!activeRoomId` o `location.pathname === `/battle/sync/${activeRoomId}`` o `location.pathname.startsWith('/battle/sync/')` → `null`. Si no: panel fijo (p. ej. `fixed top-4 left-1/2 -translate-x-1/2 z-[90] w-[calc(100%-2rem)] max-w-sm`) con «¡Combate iniciado!» y botón `Entrar` → `dismissActiveRoom(); navigate(`/battle/sync/${activeRoomId}`)`, más botón `✕` (`aria-label="Cerrar aviso"`) para descartar. Estilo basado en `ContactNoticeToast.tsx` (mismas clases y `min-h-[44px]`).
+
+**Tests (`SyncBattlesProvider.test.tsx`)**
+
+- Mockear `../data/config` con `{ DATA_MODE: 'api', API_BASE_URL: '' }` (si no, en Vitest `DATA_MODE` es `local` y el provider no conecta). Mockear `../auth/AuthProvider` (`useAuth` → user fijo), `./FeatureFlagsProvider` (`useFeatureFlags` → `{ loading: false, isEnabled: () => true }`), `../data/DataProvider` (`useRepositories` → `{ syncBattles: fakeRepo }`). Envolver en `MemoryRouter` con un componente que muestre `location.pathname` y un botón para leer/aplicar el contexto.
+- `fakeRepo.connectInbox` guarda los `handlers` recibidos y devuelve un `close` mock.
+- Casos: conecta y muestra modal al recibir `onChallenge`; `onPending` con 2 retos muestra el primero y al rechazar pasa al siguiente; `onResolved` quita el modal; `acceptChallenge` llama a `accept(roomId)` y navega a `/battle/sync/room-1`; error de accept se propaga y el modal muestra el mensaje; `onActive`/`onRoomStarted` muestran banner y `Entrar` navega; `onClose` dispara reconexión con `vi.useFakeTimers()` (llamar `vi.advanceTimersByTime(1000)` y comprobar que `connectInbox` se llama otra vez); al desmontar se llama `close`; con flag apagado o `user=null` no llama a `connectInbox`.
+
+### 14.3 App — `UserCardPage`: regla del botón «Combatir» y errores inline
+
+**Regla única (§3.1), en este orden**
+
+- `payloadFromState`: ya existe (`location.state.payload.type === 'person'`).
+- `showCombat = Boolean(payloadFromState) && !connected && !alreadyFought && targetId !== user?.id`.
+- Añadir estado `relationshipLoaded` (empieza `false`; pasa a `true` cuando terminen `contacts.isContact` y `battles.hasFought`, en `finally`/ambos `.then`/`.catch`). Mientras `!relationshipLoaded`, no renderizar los botones de acción (evita el flash de «Combatir» en contactos escaneados).
+- **Nunca** mostrar «Combatir» si `connected || alreadyFought` (ni accediendo por URL, ni tras añadir contacto, ni tras combatir). «Añadir contacto» solo si `!connected`.
+- Bloque de acciones:
+  - Si `connected && alreadyFought` → texto actual «✅ Ya es tu contacto · ⚔️ Ya combatiste».
+  - Si `connected && !alreadyFought` → texto «✅ Ya es tu contacto» (sin botones; en este estado no hay «Combatir»).
+  - Si `!connected` → botones: «Combatir» solo si `showCombat`; «Añadir contacto» siempre. Rejilla: `grid-cols-1 min-[360px]:grid-cols-2` si `showCombat`, si no `grid-cols-1`.
+- **`handleCombat`**:
+
+```ts
+const syncEnabled = DATA_MODE === 'api' && isEnabled('syncBattles') // useFeatureFlags()
+
+async function handleCombat() {
+  if (!user || !targetId) return
+  if (!syncEnabled) {
+    navigate(`/battle/${targetId}`, { state: { name: targetName, email: targetEmail, archetype: targetArchetype } })
+    return
+  }
+  setChallenging(true)
+  setChallengeError(null)
+  try {
+    const result = await syncBattles.challenge(targetId)
+    if (result.status === 'active') {
+      navigate(`/battle/sync/${result.roomId}`, { replace: true })
+    } else {
+      navigate(`/battle/waiting/${result.roomId}`, {
+        state: {
+          opponentId: targetId,
+          opponentName: targetName,
+          opponentEmail: targetEmail,
+          opponentArchetype: targetArchetype,
+          expiresAt: result.expiresAt,
+        },
+      })
+    }
+  } catch (error) {
+    const code = error instanceof DataError ? error.code : 'UNKNOWN'
+    if (code === 'OPPONENT_BUSY') setChallengeError(`No es posible retar a ${targetName}`)
+    else if (code === 'ALREADY_FOUGHT') setChallengeError(`Ya has combatido con ${targetName}`)
+    else if (code === 'YOU_ARE_BUSY') setChallengeError('Resuelve tu reto o combate pendiente')
+    else if (code === 'NOT_FOUND') setChallengeError('No se pudo encontrar a este participante')
+    else if (code === 'VALIDATION') setChallengeError('No puedes retarte a ti mismo')
+    else setChallengeError('No se pudo iniciar el reto. Inténtalo de nuevo.')
+  } finally {
+    setChallenging(false)
+  }
+}
+```
+
+- El botón «Combatir» se deshabilita con `challenging` y muestra «Retando…» mientras tanto. El error inline (`challengeError`) se pinta debajo de los botones con `text-secondary text-[11px] text-center` y `role="alert"`.
+- `handleConnect` existente se mantiene; al completar, `setConnected(true)` oculta «Añadir contacto» y «Combatir» (por `showCombat`).
+- Imports nuevos: `DATA_MODE` de `../data/config`, `DataError` de `../data/errors`, `useFeatureFlags` de `../lib/FeatureFlagsProvider`; `const { syncBattles } = useRepositories()`.
+
+**Tests (`App/src/pages/UserCardPage.test.tsx`)**
+
+- Mockear `../data/config` con `{ DATA_MODE: 'api', API_BASE_URL: '' }` para los casos síncronos; para el caso local usar otro archivo o `vi.doMock`/`vi.resetModules`, o extraer la condición a una función pura exportada (`shouldUseSyncBattles(mode, enabled)`) y testearla aparte. Recomendado: función pura `appShouldUseSyncBattles` en el propio archivo exportada para test, y en el test de página mockear config según haga falta.
+- Mockear `useAuth` (user + `getUserById`), `useMetrics` (`addMetricsReward`), `useFeatureFlags` (`isEnabled` configurable), `useRepositories` (`contacts.isContact`, `battles.hasFought`, `battles.list`, `achievements.listUnlocked`, `metrics.get`, `syncBattles.challenge`). Mockear `../monster/generator` (`generateMonster: async () => ({ params: {...} })`) si `crypto.subtle` da problemas en jsdom.
+- Render con `MemoryRouter initialEntries={[{ pathname: '/user/u2', state: { payload: personPayload } }]}` y `<Routes>` con `/user/:id`, `/battle/:id`, `/battle/waiting/:roomId`, `/battle/sync/:roomId` mostrando un texto identificable.
+- Casos: (1) escaneado no contacto, flag apagado → «Combatir» visible, click navega a `/battle/u2` y no llama a `challenge`; (2) flag activo + api → `challenge('u2')` con `status:'pending'` navega a `/battle/waiting/room-1` con state; (3) `status:'active'` navega directo a `/battle/sync/room-1`; (4) `OPPONENT_BUSY` muestra «No es posible retar a Nombre» y no navega; (5) `ALREADY_FOUGHT` muestra su mensaje; (6) contacto escaneado → sin «Combatir» (y sin «Añadir contacto»); (7) por URL sin payload → sin «Combatir», con «Añadir contacto»; (8) tras pulsar «Añadir contacto» → desaparece «Combatir»; (9) ya combatido escaneado → sin «Combatir».
+- Comprobar: `cd App && npm test`.
+
+### 14.4 App — `ChallengeWaitingPage` (`/battle/waiting/:roomId`)
+
+**Archivo**: `App/src/pages/ChallengeWaitingPage.tsx` (+ `ChallengeWaitingPage.test.tsx`).
+
+- Usa `useParams<{ roomId: string }>()`, `useLocation()` (`state` opcional con `opponentName`, `opponentEmail`, `opponentArchetype`, `expiresAt`), `useNavigate()`, `useSyncBattles()` (`subscribe`, `clockOffset`), `useRepositories().syncBattles`.
+- **Al montar**:
+  - Suscribirse a `subscribe` en un `useEffect` (limpiar al desmontar). Guardar en refs los últimos eventos por si llegan antes de montar el estado.
+  - Si `location.state.expiresAt` existe, usarlo como `expiresAt` inicial. Si no, llamar **una sola vez** a `syncBattles.getChallenge(roomId)` (no es polling): `pending` → fijar `expiresAt`; `active` → `navigate(`/battle/sync/${roomId}`, { replace: true })`; cualquier otro estado (`finished/declined/expired/cancelled`) → fase `expired` («Sin respuesta»); `NOT_FOUND`/`ROOM_EXPIRED` → fase `expired`; error de red → seguir mostrando «Esperando respuesta…» sin cuenta atrás (los eventos del buzón pueden resolverlo).
+- **Fases UI**: `waiting` | `declined` | `expired`.
+  - `waiting`: monstruo del retado si hay `opponentEmail` (mismo patrón que `UserCardPage`: `MonsterFrame` + `MonsterCard` + `generateMonster(opponentEmail)`, fallback `MonsterSkeleton`), nombre, `Spinner`, texto «Esperando a que {opponentName} acepte…», cuenta atrás `00:SS` hasta `expiresAt` (con `clockOffset`: `remaining = expiresAt - (Date.now() + clockOffset)`; re-render cada 250 ms), botón **Cancelar reto** (`snes-button has-ocean-color min-h-[44px]`).
+  - `declined`: «{opponentName} ha rechazado el combate» + botón «Volver» → `navigate('/', { replace: true })`.
+  - `expired`: «Sin respuesta» + botón «Volver».
+- **Eventos del buzón** (en la suscripción): `pending` con el `roomId` → actualizar `expiresAt` si viene; `active` con el `roomId` o `room_started` con el `roomId` o `challenge_resolved` con `reason === 'accepted'` → `navigate(`/battle/sync/${roomId}`, { replace: true })`; `challenge_resolved` con `declined` → fase `declined`; con `cancelled` o `expired` → fase `expired`. Ignorar eventos de otras salas.
+- **Cuenta atrás a 0** estando en `waiting`: pasar a `expired` y llamar `syncBattles.cancel(roomId).catch(() => {})` **una sola vez** (guardar ref `cancelRequested`; el servidor devolverá 410 si ya venció, se ignora). No llamar a `decline` (no debe contarse como rechazo).
+- **Botón Cancelar reto**: `setCancelling(true)`; `await syncBattles.cancel(roomId).catch(() => {})`; `navigate('/', { replace: true })`.
+- **Sin Layout**, pantalla completa (`min-h-screen bg-background ...`), estilos existentes (`page-header`, `snes-button has-*`), responsive 375 px.
+- **Tests (`ChallengeWaitingPage.test.tsx`)**: mockear `useSyncBattles` (controlar `subscribe` y `clockOffset: 0`), `useRepositories` (`syncBattles.cancel`, `getChallenge`), `useAuth`/monster generator si hace falta; `MemoryRouter initialEntries=[{ pathname: '/battle/waiting/room-1', state: { opponentName: 'Bea', expiresAt: <futuro> } }]`. Casos: muestra nombre y cuenta atrás; `room_started`/`active` aceptado navega a `/battle/sync/room-1`; `challenge_resolved declined` muestra rechazo; `cancelled`/`expired` muestra «Sin respuesta»; con `vi.useFakeTimers()` avanzar hasta el vencimiento llama `cancel('room-1')` una vez y muestra «Sin respuesta»; botón Cancelar llama `cancel` y navega a `/`; sin `expiresAt` llama `getChallenge` una vez (pending fija expiresAt; active navega).
+- Comprobar: `npm test`.
+
+### 14.5 App — `SyncBattlePage` (`/battle/sync/:roomId`)
+
+**Archivo**: `App/src/pages/SyncBattlePage.tsx` (+ `SyncBattlePage.test.tsx`). No usa `Layout`; ocupa toda la pantalla. Reutilizar estilos de `BattlePage.tsx` (copiar el bloque `VersusHeader` adaptado con props: params propios, nombre/arquetipo del rival; **no** tocar `BattlePage.tsx**).
+
+**Estado y hooks**
+
+- `useParams<{ roomId: string }>()`, `useNavigate()`, `useAuth()` (`user`, `getUserById`), `useRepositories()` (`syncBattles`), `useMetrics()` (`refreshMetrics`), `useState`/`useRef`/`useEffect`.
+- Estados: `connection: 'connecting' | 'open' | 'error'`; `view: RoomStateView | null`; `phase: 'waiting' | 'question' | 'result' | 'final' | 'cancelled'`; `question: RoomQuestionView | null`; `deadlineAt: number | null`; `round: number`; `timeLeft: number`; `selectedOption: number | null`; `locked: boolean`; `result: RoomRoundResultView | null`; `lastQuestion: RoomQuestionView | null`; `resultFromState: boolean` (cuando el resultado se reconstruye desde `state` sin `optionIndex`); `final: RoomFinalView | null`; `finalized: boolean`; `finalizeFailed: boolean`; `playerParams`/`opponentParams: MonsterParams | null`; `opponentFetchId`.
+- Refs: `offsetRef` (serverNow - Date.now()), `disposedRef`, `finalRef`, `refreshedRef`, `roundRef`, `deadlineRef`, `phaseRef` (para callbacks estables), `connectionRef`.
+
+**Reloj**
+
+```ts
+const onServerNow = (serverNow: number) => { offsetRef.current = serverNow - Date.now() }
+const remainingNow = () => (deadlineRef.current === null ? 0 : Math.max(0, deadlineRef.current - (Date.now() + offsetRef.current)))
+```
+
+- Timer `setInterval(..., 100)` mientras `phase === 'question' && deadlineAt !== null`: `setTimeLeft(remainingNow())`; si llega a 0 **no enviar nada**; mantener botones deshabilitados (`timeLeft <= 0`). Limpiar intervalo al salir de `question`/desmontar.
+- `secondsLabel = String(Math.max(0, Math.ceil(timeLeft / 1000))).padStart(2, '0')`.
+
+**Conexión WS con reconexión** (boceto):
+
+```ts
+useEffect(() => {
+  if (!user) return
+  let disposed = false
+  let attempt = 0
+  let retryTimer: number | undefined
+  let conn: RoomConnection | undefined
+  let gotMessage = false
+
+  const onClose = () => {
+    if (disposed || finalRef.current || phaseRef.current === 'cancelled') return
+    setConnection('connecting')
+    attempt += 1
+    if (attempt > 3) { setConnection('error'); return }
+    retryTimer = window.setTimeout(connect, 1_000 * attempt)
+  }
+
+  const connect = () => {
+    if (disposed) return
+    conn = syncBattles.connectRoom(roomId, {
+      onOpen: () => setConnection('open'),
+      onClose,
+      onServerNow,
+      onState: (state) => { gotMessage = true; if (gotMessage) attempt = 0; handleState(state) },
+      onRoundStart: (round, question, deadlineAt, serverNow) => {
+        gotMessage = true; attempt = 0
+        offsetRef.current = serverNow - Date.now()
+        setRound(round); setQuestion(question); setLastQuestion(question)
+        setDeadlineAt(deadlineAt); deadlineRef.current = deadlineAt
+        setSelectedOption(null); setLocked(false); setResult(null); setResultFromState(false)
+        setPhase('question')
+      },
+      onAnswerAck: () => {},
+      onRoundResult: (r) => {
+        offsetRef.current = r.serverNow - Date.now()
+        setResult(r); setSelectedOption(r.your.optionIndex); setPhase('result')
+      },
+      onFinal: (final, isFinalized) => {
+        finalRef.current = true
+        setFinal(final); setFinalized(isFinalized); setPhase('final')
+        if (!isFinalized) void syncBattles.finalize(roomId).catch(() => {})
+        if (isFinalized && !refreshedRef.current) { refreshedRef.current = true; void refreshMetrics() }
+      },
+      onError: (code, message) => {
+        if (code === 'FINALIZE_FAILED') setFinalizeFailed(true)
+        else if (code === 'INVALID_ANSWER') setLocked(true)
+        else setConnection('error')
+      },
+    })
+  }
+  connect()
+  return () => { disposed = true; window.clearTimeout(retryTimer); conn?.close() }
+}, [roomId, syncBattles, user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+```
+
+- `handleState(state)` (importante para reconexión/snapshot):
+  - `offsetRef.current = state.serverNow - Date.now()`; `setView(state)`; `if (state.final) setFinal(state.final)`.
+  - `waiting` → `setPhase('waiting')`.
+  - `question` con `state.question` y `state.deadlineAt !== undefined` → fijar `round`, `question`, `lastQuestion`, `deadlineAt`, `timeLeft` inicial; `setSelectedOption(null); setLocked(false); setResult(null); setPhase('question')`.
+  - `revealing` → si `state.rounds[state.roundIndex]` existe, construir un `RoomRoundResultView` aproximado (`your: { correct: r.yourCorrect, optionIndex: null, timeMs: r.yourTimeMs }`, `opponent: { correct: r.opponentCorrect, timeMs: r.opponentTimeMs }`, `winnerId: r.winnerId`, marcador acumulado calculado de `state.rounds`) y `setResult(...)`, `setResultFromState(true)`, `setSelectedOption(null)`, `setPhase('result')`; si no, `waiting`.
+  - `finished` → `setFinal(state.final ?? null)`, `setFinalized(state.finalized)`, `setPhase('final')`; si `state.final` y `!state.finalized` y no se ha empujado aún (`nudgeSent` ref) → `nudgeSent.current = true; void syncBattles.finalize(roomId).catch(() => {})`; si `state.finalized && !refreshedRef.current` → `refreshedRef.current = true; void refreshMetrics()`.
+  - `cancelled` → `phaseRef.current = 'cancelled'; setPhase('cancelled')`.
+- **Respuesta**: `handleAnswer(i)`: solo si `phase === 'question' && !locked && selectedOption === null && timeLeft > 0 && question && !result`; `setSelectedOption(i); setLocked(true); connRef.current?.sendAnswer(roundRef.current, i)`. Guardar `conn` en `connRef` para que `handleAnswer` use la conexión vigente tras reconectar.
+- **Marcador de rondas**: usar `result?.yourRoundWins/opponentRoundWins` si existe; si no, calcular desde `view.rounds` (`r.winnerId === user.id` → tú; `r.winnerId !== null` → rival). Pintar 3 puntos como en `BattlePage` (colores `#F5F340`/`#E20074`/`#3B486E` existentes).
+- **Monstruos**: `useEffect` con `user.email` → `generateMonster` → `playerParams`. Cuando `view?.opponent.id` cambie (guardar en ref para no repetir), `getUserById(view.opponent.id)` → si tiene `email`, `generateMonster(email)` → `opponentParams`; si falla, dejar `null` y mostrar `MonsterSkeleton`/nombre. `VersusHeader` local con nombres y `MonsterCard`/`MonsterSkeleton`.
+
+**Render por fase**
+
+- `connection === 'error'` (antes que el resto): pantalla de error genérica «No se pudo conectar con el combate» + botón `Volver` → `navigate('/')`. También si `getUser` no existe (no hay sesión, aunque `ProtectedRoute` lo cubre).
+- `phase === 'waiting'` o `connection === 'connecting'` sin `view`: cabecera `⚔️ COMBATE ⚔️`, `VersusHeader` compacto, `Spinner` y «Esperando a que {nombre del rival} se conecte…» (nombre de `view?.opponent.name` o «el rival»).
+- `phase === 'question'`: cabecera, `VersusHeader compact`, marcador, `secondsLabel`, «Ronda {round+1}/3 · Tu pregunta», panel con `question.text`, botones de opciones (`snes-blockquote p-3 ...`, `disabled={locked || selectedOption !== null || timeLeft <= 0}`; al pulsar `handleAnswer(i)`). Sin feedback de colores hasta `round_result` (el servidor aún no lo ha revelado).
+- `phase === 'result'`: si `result` existe: icono `🏆/💀/🤝` según `winnerId === user.id`, `=== null` o rival; título «¡Ronda ganada!»/«Ronda perdida»/«Empate»; `lastQuestion` con opciones: si `!resultFromState && selectedOption !== null`, marcar `answer-correct` en la opción elegida si `result.your.correct`, o `answer-wrong` si no (marcas `✓`/`✗`); si `resultFromState` o `optionIndex === null` no marcar opciones (no se conoce la elegida/correcta); resumen «Tú: ✓/✗ (Xs) · Rival: ✓/✗ (Xs)»; si `result.your.correct` y `lastQuestion` → «+1 Expertise {nombre arquetipo}»; texto «Siguiente ronda…» (no hay botón: el servidor envía `round_start` o `state` tras 1,5 s).
+- `phase === 'final'`: overlay/pantalla tipo `BattlePage` final (icono, `¡VICTORIA!`/`DERROTA`/`EMPATE`, aciertos propios y del rival, desglose de `expertiseCredits` agrupado por arquetipo (`+N {nombre}` o icono+abreviatura) y `+{auraReward} Aura Tech`). `own = final.roundsForBattles.find(r => r.playerId === user.id)`; si no aparece, primer elemento. `outcome = own?.outcome ?? 'draw'`. Si `!finalized` mostrar «Guardando resultado…» con `Spinner` pequeño; si `finalizeFailed` mostrar aviso «No se pudo guardar el resultado; se reintentará» (no bloquear el botón). Botón «Volver a Inicio» → `navigate('/')`. Para `final` recibido por `state` sin `finalized`, mismo comportamiento: si `state.final` y no finalized, llamar `finalize(roomId)` una vez (guardar ref `nudgeSent`).
+- `phase === 'cancelled'`: «El combate se ha cancelado» + botón Volver.
+- Colores: reutilizar `text-accent`, `text-secondary`, `text-tech`, `text-white`, `bg-background`, `bg-surface`, `#F5F340`/`#E20074`/`#3B486E` ya presentes en `BattlePage.tsx`. Nada de clases nuevas en `index.css`.
+
+**Tests (`SyncBattlePage.test.tsx`)**
+
+- Mockear `useAuth` (user con id `me`), `useMetrics` (`refreshMetrics`), `useRepositories` (`syncBattles.connectRoom` que captura handlers y devuelve `{ sendAnswer, close }`, `finalize` mock), `getUserById` mock; `generateMonster` mock si hace falta. Envolver en `MemoryRouter initialEntries=['/battle/sync/room-1']` con ruta `/battle/sync/:roomId`.
+- Casos: (1) `onRoundStart` muestra pregunta, opciones y «Ronda 1/3»; click en opción llama `sendAnswer(0, 2)` una vez y deshabilita el resto; (2) `onRoundResult` muestra resultado, marca la opción elegida en verde si `your.correct` y en rojo si no, y no marca ninguna si `optionIndex: null`; (3) segundo `onRoundStart` avanza a ronda 2; (4) `onFinal(final, false)` muestra resultado, llama `finalize('room-1')` una vez y «Guardando resultado…»; después `onFinal(final, true)` oculta el aviso y llama `refreshMetrics` **una sola vez** (aunque llegue dos veces); (5) `onState` con `status:'question'` restaura la pregunta y el tiempo restante usando `deadlineAt - (Date.now() + (serverNow - Date.now()))` (usar `vi.useFakeTimers()` y `vi.setSystemTime`); (6) `onState` con `status:'finished'` y `final` muestra la final; (7) `onState` `cancelled` muestra cancelado; (8) `onError('FINALIZE_FAILED', ...)` muestra aviso; (9) `onClose` del servidor programa reconexión (fake timers → `connectRoom` llamado 2 veces); más de 3 cierres seguidos muestra error; (10) desmontar llama `close`.
+- Comprobar: `npm test`.
+
+### 14.6 App — wiring en `App.tsx` y rutas
+
+1. En `App.tsx`:
+   - Importar `SyncBattlesProvider` (`./lib/SyncBattlesProvider`).
+   - Lazy imports: `ChallengeWaitingPage` y `SyncBattlePage`.
+   - Envolver el contenido dentro de `MetricsProvider` con `<SyncBattlesProvider>` (orden final: `DataProvider → FeatureFlagsProvider → AuthProvider → MetricsProvider → SyncBattlesProvider → Suspense/Routes`). El provider usa `useNavigate`/`useLocation` → ya está dentro de `BrowserRouter`.
+   - Añadir rutas **protegidas, sin Layout**:
+     ```tsx
+     <Route path="/battle/waiting/:roomId" element={
+       <ProtectedRoute>
+         <SyncBattlesGuard><ChallengeWaitingPage /></SyncBattlesGuard>
+       </ProtectedRoute>
+     } />
+     <Route path="/battle/sync/:roomId" element={
+       <ProtectedRoute>
+         <SyncBattlesGuard><SyncBattlePage /></SyncBattlesGuard>
+       </ProtectedRoute>
+     } />
+     ```
+     Donde `SyncBattlesGuard` (componente pequeño en `App.tsx` o `components/FeatureFlagRoute.tsx` ampliado): si `DATA_MODE !== 'api'` → `<Navigate to="/" replace />`; si `DATA_MODE === 'api'` → `<FeatureFlagRoute flag="syncBattles">{children}</FeatureFlagRoute>`. (No mostrar estas rutas en modo local aunque el flag local esté activado.) Alternativa: crear `components/SyncBattlesRoute.tsx` para testearlo; cualquiera vale, pero que quede explícito.
+   - La ruta `/battle/:id` (simulada) no cambia.
+2. Comprobar: `cd App && npm run lint && npx tsc -p tsconfig.app.json --noEmit && npx tsc -p tsconfig.e2e.json --noEmit && npm test`.
+
+### 14.7 E2E — ajustes por la regla del botón
+
+Con `syncBattles` apagado y modo `local`, el resto del flujo no cambia. Los únicos fallos esperables son aserciones que contaban con «Combatir» después de añadir contacto o entrando por URL sin payload:
+
+1. `App/e2e/pw-participant.spec.ts`:
+   - Línea ~454 (test U2 #2 + #6, tras `Añadir contacto` con payload escaneado): cambiar `expect(.../Combatir/).toBeVisible()` por `toHaveCount(0)` (la regla nueva oculta «Combatir» al ser contacto).
+   - Líneas ~626 y ~645 (test 12 #8, tras `Añadir contacto`): igualmente `toHaveCount(0)`.
+   - El combate siguiente del test U2 #2 navega directo a `/battle/grace` (no depende del botón) y sigue funcionando.
+2. `App/e2e/journey.spec.ts` (recorrido de capturas):
+   - Línea ~651: `spaNavigate(page, '/user/e2e-user-004')` debe pasar payload de persona para simular escaneo: `spaNavigate(page, '/user/e2e-user-004', { payload: { type: 'person', userId: 'e2e-user-004', name: 'Edsger PM', email: 'edsger@bilbostack.test', archetype: 'product' } })`. Así la captura `15-jugador-sin-conectar` muestra «Añadir contacto» y «Combatir».
+   - Tras pulsar «Añadir contacto», «Combatir» ya no está: quitar la aserción `toBeVisible()` (línea ~665) y la pulsación de «Combatir» (línea ~675) en esa ficha. La captura `16-contacto-conectado` sigue siendo válida (se verá el texto de confirmación «✅ Ya es tu contacto»). Para continuar el recorrido de combate, navegar a otro usuario no contacto con payload (p. ej. `SEED_PEOPLE.alanKay`: `spaNavigate(page, '/user/e2e-user-007', { payload: { type: 'person', userId: 'e2e-user-007', name: 'Alan Kay', email: 'alan-k@bilbostack.test', archetype: 'multiclass' } })`, esperar heading y pulsa «Combatir») antes de la captura `17-combate-intro`; el resto del combate (18+) no cambia. Ajustar si hace falta la descripción de `14-jugador-encontrado` para no prometer «acción de combate» en un contacto (es un contacto ya conectado, sin botón).
+3. `pw-battle.spec.ts`, `pw-public.spec.ts`, specs visuales/`visual`: no deberían cambiar (ya navegan con payload o no buscan Combatir); ejecutarlos para confirmar.
+4. Comprobar: `cd App && npm run e2e -- --project=iphone-14` (suite funcional en iPhone 14; los 6 perfiles completos si el tiempo lo permite) y `npm run e2e:journey` (las capturas de `documentacion/app-full-journey/` son artefactos gitignored; no commitearlas).
+5. Recordatorio: las pruebas E2E usan el adaptador `local` y no levantan `wrangler dev`; el flujo síncrono real se valida con Tests Vitest + smoke de servidor (§14.9) + dos dispositivos.
+
+### 14.8 Cierre del lote 3
+
+- [ ] `npm run lint` sin errores nuevos.
+- [ ] `npx tsc -p tsconfig.app.json --noEmit` y `npx tsc -p tsconfig.e2e.json --noEmit` OK.
+- [ ] `npm test` en verde (nuevos tests de `ws-url`, adaptador, provider, `UserCardPage`, `ChallengeWaitingPage`, `SyncBattlePage`).
+- [ ] `npm run e2e -- --project=iphone-14` y `npm run e2e:journey` en verde.
+- [ ] `cd server && deno task check && deno task test` en verde.
+- [ ] No existe `localStorage` fuera de `src/data/local/` ni `fetch`/`WebSocket` fuera de `src/data/api/` (comprobar con búsqueda rápida).
+- [ ] Con flag apagado y en modo local todo el flujo antiguo sigue igual.
+- [ ] Commits sugeridos (sin push): `feat(server): expose opponent id in sync battle state view`, `feat(app): sync battle data layer`, `feat(app): challenge inbox modal and banner`, `feat(app): sync battle waiting and room pages`, `test(e2e): align combat button rule`.
+
+### 14.9 Lote 4 — runbook de verificación, deploy y cierre (solo con autorización explícita)
+
+> **Requisitos previos:** lote 3 commiteado y verde; árbol limpio; rama `backend-w-deno-deploy-neon`; `server/.env` con `DATABASE_URL` de Neon prod y `wrangler` logueado. **No** ejecutar `reset-all-users` sin petición expresa (borra datos de todos). Anotar el SHA del último commit y la versión anterior del Worker (`1c63d10b`) por si hay que volver atrás.
+
+**14.9.1 Pre-flight local**
+
+1. `cd App`: `npm run lint`, `npx tsc -p tsconfig.app.json --noEmit`, `npx tsc -p tsconfig.e2e.json --noEmit`, `npm test`.
+2. `cd server`: `deno task check`, `deno task test`, `deno task test:integration` (78+ passed; si la BD ya tiene la migración `010`, es no-op).
+3. Confirmar en BD que `syncBattles` está en `false` y que no hay usuarios de prueba residuales (`smoke-a-*@example.com`); si los hay: `cd server && deno task purge-test-users --yes`.
+
+**14.9.2 Migración Neon y deploy del Worker**
+
+1. `cd server && deno task db:migrate` (aplica `010_sync_battles.sql` si no estaba; es idempotente y aditiva: flag, tabla `battle_rooms`, columna `battles.sync_room_id` e índices).
+2. Build del frontend apuntando a prod (PowerShell):
+   ```powershell
+   cd App
+   $env:VITE_DATA_MODE='api'
+   $env:VITE_API_BASE_URL='https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev'
+   npm run build
+   ```
+3. `cd server && npx wrangler deploy` — **desde `server/`** (nunca desde la raíz: hay otro `wrangler.jsonc` que desplegaría el Worker equivocado). En la salida comprobar: nombre `bilbostack-2027-inetum-monsters`, migración de Durable Objects `v1` (`BattleRoom`, `UserInbox`) aplicada y `App/dist` subido.
+4. Verificación HTTP básica:
+   - `GET https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev/health` → 200.
+   - `GET .../feature-flags` → incluye `syncBattles: false` (16 flags) y los `results*`/`inventory`/`missions` como estaban.
+   - La SPA sirve el bundle nuevo (el hash de `App/dist/index.html` coincide con el `GET /`).
+   - `/battles/inbox/ws` sin sesión → 401 (y con flag apagado → 404 si se prueba autenticado).
+
+**14.9.3 Smoke real de dos WebSockets contra prod**
+
+```powershell
+cd server
+deno run --allow-net --allow-env --allow-read --env-file=.env scripts/sync-smoke.ts https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev
+```
+
+- **Qué hace:** lee el flag actual, lo pone a `true` temporalmente, registra dos usuarios `smoke-a-*`/`smoke-b-*`, abre dos buzones WS, crea reto, comprueba aviso por WS, acepta, juega 3 rondas por WS, espera `battle_final` finalizado y verifica en Neon sala `finished`, 2 filas en `battles` y 2 contactos espejo. En `finally` borra los usuarios `smoke-*` y **restaura el flag original**.
+- **Esperado:** última línea `Smoke OK: sala finished, 2 battles, 2 contactos` y exit code 0. Si falla, revisar logs del script con `$env:SMOKE_DEBUG='1'` y logs del Worker en el dashboard; si el proceso muere antes del `finally`, comprobar que `syncBattles` quedó en `false` (en `/admin/flags`) y ejecutar `deno task purge-test-users --yes`.
+- Opcional (coste): en el dashboard de Cloudflare → Workers & Pages → Durable Objects → `BattleRoom`/`UserInbox`, revisar peticiones/duración tras el smoke y comparar con §7.
+
+**14.9.4 Regresión API contra prod (opcional pero recomendada)**
+
+- Ritual documentado en `server/README.md`: `cd App; $env:INTEGRATION_API_URL='https://bilbostack-2027-inetum-monsters.powered-by-inetum.workers.dev'; npx vitest run src/data/api/api-repositories.integration.test.ts`; si falla por rol admin, registrar `integ-admin@example.com` y `cd server && deno task promote-admin integ-admin@example.com` y repetir; al terminar `cd server && deno task purge-test-users --yes`. No debe quedar ningún `integ-*`/`@example.com` en BD.
+
+**14.9.5 Validación manual con dos dispositivos y activación del flag**
+
+1. En `/admin/flags` activar «Combates síncronos» (`syncBattles`).
+2. Con dos móviles/navegadores (uno puede ser incógnito) y dos cuentas `@example.com` (para poder purgarlas después):
+   - A escanea el QR de persona de B (pantalla `/qr` de B) → ficha con «Añadir contacto» y «Combatir».
+   - A pulsa «Combatir» → `/battle/waiting/:roomId` con cuenta atrás; B (app abierta) ve el modal «⚔️ A te reta a un combate»; Aceptar → ambos entran a `/battle/sync/:roomId`; ronda 1 arranca (con ambos conectados o a los 5 s); 3 rondas de 10 s con preguntas propias; resultado final con recompensas; comprobar en ambos: Aura/expertise actualizados, contacto espejado, `battles` con 2 direcciones, rankings/nivel reflejan los cambios; en las dos fichas «Combatir» ya no aparece.
+   - Probar también: Rechazar (mensaje «{nombre} ha rechazado el combate»), Cancelar reto desde la espera, cuenta atrás agotada («Sin respuesta»), retado ocupado («No es posible retar a {nombre}»), retos cruzados fusionados, recarga de la página en mitad de ronda (debe reanudar con el tiempo restante), modo avión 5 s y volver (reconexión), abandono mutuo > 60 s (sala cancelada sin recompensas), y flag apagado en caliente (vuelve el combate simulado; comprobar que se cierra el modal/banner).
+3. Si algo falla: desactivar `syncBattles` en `/admin/flags` (interruptor de emergencia, sin deploy) y corregir; el flag apagado devuelve a todos al combate simulado.
+4. Decidir con el responsable si el flag queda encendido o apagado hasta el evento; dejarlo anotado en `TODO.md`.
+5. Limpieza: `cd server && deno task purge-test-users --yes` (borra cuentas `@example.com`); verificar que no quedan salas `battle_rooms` de prueba ni `smoke-*`. **No** lanzar `reset-all-users` salvo petición.
+
+**14.9.6 Documentación de cierre (mismo cambio o commit siguiente)**
+
+- `TODO.md`: marcar `[x]` la tarea «Combates síncronos» con hash de commits y versión desplegada; actualizar «Ahora (próximo foco)» y el bloque de sesión; añadir lo que quede pendiente (R-05 k6, ensayo general, etc.).
+- `documentacion/04-plan-y-riesgos/plan-combate-sincrono-2026-12-25.md`: línea 4 «Estado» → completado/desplegado; §13 añadir lote 3, lote 4 (migración `010`, versión del Worker, smoke OK, validación manual); marcar los criterios `[x]` de §9 que apliquen.
+- `AGENTS.md`: §1 estado (combate síncrono tras flag `syncBattles` en modo api), §4 estructura (páginas `/battle/waiting/:roomId`, `/battle/sync/:roomId`, `SyncBattlesProvider`, `durable/`, Durable Objects), §5 implementado/pendiente, §7 reglas del juego (nota: combate síncrono P1, recompensas solo servidor, una sala viva por pareja, TTL 90 s), §11 gotchas (WS same-origin, `wrangler dev` + `App/dist`, flag como interruptor de emergencia), §12 roadmap.
+- `server/README.md`: Durable Objects `BattleRoom`/`UserInbox`, endpoints WS, migración `010`, despliegue y `scripts/sync-smoke.ts` (ya documentado en el script; añadir comando en README).
+- `documentacion/06-journals/2026-12-26-combate-sincrono-lotes-3-y-4.md` (o fecha real de la sesión): qué se hizo, decisiones, verificación (suites, smoke, validación manual), versión desplegada, pendientes.
+- `documentacion/CONTEXTO-PROYECTO.md`: actualizar el estado del combate síncrono si menciona el estado general.
+- No crear otros documentos ni listas paralelas.
+
+**14.9.7 Rollback**
+
+1. Emergencia funcional: apagar `syncBattles` en `/admin/flags` (efecto inmediato, sin deploy; los clientes cierran el buzón al refrescar/recibir flag y vuelven al combate simulado).
+2. Si hiciera falta revertir código: `cd server && npx wrangler rollback <versión anterior>` (o redeploy del commit anterior con `App/dist` antiguo). Las migraciones de DO (`v1`) y la migración SQL `010` son aditivas: se pueden dejar sin romper la versión anterior. No borrar `battle_rooms` salvo decisión explícita.
+
+### 14.10 Mapa criterios → pruebas (para no olvidar nada)
+
+| Criterio §9 | Dónde se valida |
+|---|---|
+| Botón «Combatir» solo escaneado no contacto; desaparece tras contacto/combate | Vitest `UserCardPage.test.tsx` + E2E `pw-participant`/`journey` |
+| Reto pendiente 90 s + aviso por buzón | Provider tests + smoke + manual |
+| Aceptar/rechazar/expirar y arranque de ronda 1 | Waiting page tests + smoke + manual |
+| Retado ocupado / retador ocupado / fusión | Server integración (lote 2) + manual |
+| 3 rondas P1, tiempos y resultado cruzado | Server tests (lote 1/2) + `SyncBattlePage.test.tsx` + smoke |
+| Recompensas una sola vez, rankings/nivel | Server integración + smoke + manual |
+| Recarga/reconexión, abandono >60 s, salas >10 min | `SyncBattlePage.test.tsx` (reconexión/snapshot) + server tests + manual |
+| Local y flag apagado sin cambios | Vitest + E2E (flag apagado) + `App.tsx` guard |
+| Suites verdes, deploy, smoke, docs | §14.8 + §14.9 |
