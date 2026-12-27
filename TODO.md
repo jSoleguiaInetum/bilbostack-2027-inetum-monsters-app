@@ -22,6 +22,21 @@
   - [ ] Congelar catálogo de logros y umbrales tras el ensayo
   - [ ] Checklist previo y plan B (en la guía del ensayo; validar en campo)
 
+## Ajustes UI de pruebas (2026-12-27)
+
+> Ajustes visuales solicitados tras las pruebas del usuario en prod (Home, Login y tarjeta compartible).
+
+- [ ] `P2` FIX — Login (`LoginPage`): el icono del Space Invader se ve demasiado pequeño y queda raro; hacerlo más grande.
+- [ ] `P2` FIX — Monstruo (Home): quitar el prefijo «Tipo: » delante del tipo de monstruo.
+- [ ] `P2` FIX — Monstruo (Home): quitar la etiqueta con la rareza (p. ej. «Inusual») del monstruo.
+- [ ] `P2` FIX — Home: el nivel ya aparece en el primer contenedor junto a «Evo n/n»; quitarlo del segundo contenedor (evitar duplicado).
+- [ ] `P2` FIX — Home › «Expertise por arquetipo»: poner una tag por línea en lugar de dos columnas, para que se lea el nombre completo de todos los arquetipos.
+- [ ] `P2` FIX — Home › botón «Logros»: quitar la cantidad de logros conseguidos.
+- [ ] `P2` FIX — Home › botón «Tarjeta compartible»: cambiar el texto por «Tu tarjeta».
+- [ ] `P2` FIX — «Tu tarjeta» (`ShareCardModal`): quitar la etiqueta con la rareza del monstruo.
+- [ ] `P2` FIX — «Tu tarjeta» (`ShareCardModal`): dejar un poco más de espaciado entre el nombre del monstruo y su tipo.
+- [ ] `P2` FIX — «Tu tarjeta» (`ShareCardModal`): quitar «Bilbostack 2027» de arriba y ponerlo abajo a la izquierda para que se lea «BilboStack 2027 Monsters App».
+
 ## Cambios acordados (reunión 2026-12-23)
 
 > Decisiones cerradas en reunión con el equipo. Implementar en este orden (modelo/BD primero; luego combates/rankings/UI). Detalle en `documentacion/06-journals/2026-12-23-reunion-cambios-de-producto.md`.
