@@ -17,12 +17,13 @@ const mocks = vi.hoisted(() => {
   const close = vi.fn()
   const refreshMetrics = vi.fn()
   const getUserById = vi.fn()
+  const endRoom = vi.fn()
   const repositories = { syncBattles: { connectRoom, finalize } }
   const state = {
     handlers: null as RoomHandlers | null,
   }
   return {
-    connectRoom, finalize, sendAnswer, close, refreshMetrics, getUserById, repositories, state,
+    connectRoom, finalize, sendAnswer, close, refreshMetrics, getUserById, endRoom, repositories, state,
   }
 })
 
@@ -35,6 +36,10 @@ vi.mock('../auth/AuthProvider', () => ({
 
 vi.mock('../lib/MetricsProvider', () => ({
   useMetrics: () => ({ refreshMetrics: mocks.refreshMetrics }),
+}))
+
+vi.mock('../lib/SyncBattlesProvider', () => ({
+  useSyncBattles: () => ({ endRoom: mocks.endRoom }),
 }))
 
 vi.mock('../data/DataProvider', () => ({
@@ -234,6 +239,7 @@ describe('SyncBattlePage', () => {
     expect(screen.getByText('Guardando resultado…')).toBeTruthy()
     expect(mocks.finalize).toHaveBeenCalledTimes(1)
     expect(mocks.finalize).toHaveBeenCalledWith('room-1')
+    expect(mocks.endRoom).toHaveBeenCalledWith('room-1')
     expect(mocks.refreshMetrics).not.toHaveBeenCalled()
 
     act(() => {
@@ -291,6 +297,7 @@ describe('SyncBattlePage', () => {
     expect(screen.getByText('DERROTA')).toBeTruthy()
     expect(mocks.refreshMetrics).toHaveBeenCalledTimes(1)
     expect(mocks.finalize).not.toHaveBeenCalled()
+    expect(mocks.endRoom).toHaveBeenCalledWith('room-1')
   })
 
   it('onState finished sin finalizar empuja finalize una sola vez', () => {

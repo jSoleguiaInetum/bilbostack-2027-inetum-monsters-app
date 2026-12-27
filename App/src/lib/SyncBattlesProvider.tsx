@@ -35,6 +35,8 @@ export interface SyncBattlesContextValue {
   declineChallenge(roomId: string): Promise<void>
   dismissChallenge(roomId: string): void
   dismissActiveRoom(): void
+  /** Retira el banner de sala activa cuando la sala termina o se cancela. */
+  endRoom(roomId: string): void
   subscribe(listener: (event: InboxEvent) => void): () => void
 }
 
@@ -144,6 +146,8 @@ export function SyncBattlesProvider({ children }: { children: ReactNode }) {
         },
         onResolved: (roomId, reason) => {
           setChallenges((prev) => prev.filter((item) => item.roomId !== roomId))
+          // 'accepted' mantiene el banner (la sala acaba de abrirse); el resto
+          // de razones (incluida 'finished' al terminar el combate) lo retira.
           if (reason !== 'accepted') {
             setActiveRoomId((prev) => (prev === roomId ? null : prev))
           }
@@ -207,6 +211,10 @@ export function SyncBattlesProvider({ children }: { children: ReactNode }) {
     setActiveRoomId(null)
   }, [])
 
+  const endRoom = useCallback((roomId: string) => {
+    setActiveRoomId((prev) => (prev === roomId ? null : prev))
+  }, [])
+
   const subscribe = useCallback((listener: (event: InboxEvent) => void) => {
     listenersRef.current.add(listener)
     return () => {
@@ -223,6 +231,7 @@ export function SyncBattlesProvider({ children }: { children: ReactNode }) {
     declineChallenge,
     dismissChallenge,
     dismissActiveRoom,
+    endRoom,
     subscribe,
   }), [
     connected,
@@ -233,6 +242,7 @@ export function SyncBattlesProvider({ children }: { children: ReactNode }) {
     declineChallenge,
     dismissChallenge,
     dismissActiveRoom,
+    endRoom,
     subscribe,
   ])
 

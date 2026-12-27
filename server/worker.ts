@@ -6,6 +6,7 @@ import { setPlatformAssets, setPlatformBindings } from './src/lib/platform-env.t
 import { getSessionTokenFromCookieHeader, getUserFromToken } from './src/lib/session.ts'
 import {
   getActiveRoomForUser,
+  getRoomForParticipant,
   isSyncBattlesEnabled,
   isoDate,
   listInboxChallenges,
@@ -113,8 +114,10 @@ async function handleWebSocketUpgrade(request: Request): Promise<Response> {
 
   const roomId = roomMatch![1]
   if (!isUuid(roomId)) return new Response('Sala no encontrada', { status: 404 })
-  const room = await getActiveRoomForUser(user.id)
-  if (!room || room.id !== roomId) return new Response('Sala no encontrada', { status: 404 })
+  // Se permite entrar a salas terminadas/canceladas para poder ver el resultado
+  // al recargar o re-entrar; el DO envía el estado final correspondiente.
+  const room = await getRoomForParticipant(roomId, user.id)
+  if (!room) return new Response('Sala no encontrada', { status: 404 })
   const stub = getRoomStub(roomId)
   if (!stub) return new Response('Sala no disponible', { status: 503 })
   return await forwardUpgrade(request, stub, user.id)

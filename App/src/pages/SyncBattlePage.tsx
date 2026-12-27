@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { useMetrics } from '../lib/MetricsProvider'
+import { useSyncBattles } from '../lib/SyncBattlesProvider'
 import { MonsterCard } from '../monster/MonsterCard'
 import { MonsterFrame } from '../components/MonsterFrame'
 import { MonsterSkeleton } from '../components/MonsterSkeleton'
@@ -27,6 +28,7 @@ export function SyncBattlePage() {
   const { user, getUserById } = useAuth()
   const { syncBattles } = useRepositories()
   const { refreshMetrics } = useMetrics()
+  const { endRoom } = useSyncBattles()
 
   const [connection, setConnection] = useState<ConnectionState>('connecting')
   const [view, setView] = useState<RoomStateView | null>(null)
@@ -132,6 +134,7 @@ export function SyncBattlePage() {
         phaseRef.current = 'final'
         setPhase('final')
         setFinalized(state.finalized)
+        endRoom(roomId)
         if (state.final && !state.finalized && !nudgeSentRef.current) {
           nudgeSentRef.current = true
           void syncBattles.finalize(roomId).catch(() => {})
@@ -146,6 +149,7 @@ export function SyncBattlePage() {
       if (state.status === 'cancelled') {
         phaseRef.current = 'cancelled'
         setPhase('cancelled')
+        endRoom(roomId)
       }
     }
 
@@ -201,6 +205,7 @@ export function SyncBattlePage() {
           setFinalized(isFinalized)
           phaseRef.current = 'final'
           setPhase('final')
+          endRoom(roomId)
           if (!isFinalized && !nudgeSentRef.current) {
             nudgeSentRef.current = true
             void syncBattles.finalize(roomId).catch(() => {})
@@ -227,7 +232,7 @@ export function SyncBattlePage() {
       conn?.close()
       if (connRef.current === conn) connRef.current = null
     }
-  }, [roomId, syncBattles, userId, refreshMetrics])
+  }, [roomId, syncBattles, userId, refreshMetrics, endRoom])
 
   useEffect(() => {
     if (!user?.email) return

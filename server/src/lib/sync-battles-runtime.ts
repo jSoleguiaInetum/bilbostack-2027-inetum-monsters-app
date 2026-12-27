@@ -60,7 +60,7 @@ export async function notifyChallenge(userId: string, info: ChallengeInfo): Prom
 export async function notifyResolved(
   userId: string,
   roomId: string,
-  reason: 'accepted' | 'declined' | 'cancelled' | 'expired',
+  reason: 'accepted' | 'declined' | 'cancelled' | 'expired' | 'finished',
 ): Promise<void> {
   await notifyUser(userId, { type: 'challenge_resolved', roomId, reason })
 }

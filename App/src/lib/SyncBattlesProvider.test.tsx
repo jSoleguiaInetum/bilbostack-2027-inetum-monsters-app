@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router'
-import { SyncBattlesProvider } from './SyncBattlesProvider'
+import { SyncBattlesProvider, useSyncBattles } from './SyncBattlesProvider'
 import { DataError } from '../data/errors'
 import type { ChallengeInfo, InboxHandlers } from '../data/ports'
 
@@ -193,6 +193,49 @@ describe('SyncBattlesProvider', () => {
       mocks.state.handlers!.onRoomStarted('room-5')
     })
     expect(screen.getByText('¡Combate iniciado!')).toBeTruthy()
+  })
+
+  it('el aviso de sala terminada (finished) retira el banner', () => {
+    renderProvider()
+    act(() => {
+      mocks.state.handlers!.onRoomStarted('room-5')
+    })
+    expect(screen.getByText('¡Combate iniciado!')).toBeTruthy()
+
+    act(() => {
+      mocks.state.handlers!.onResolved('room-5', 'finished')
+    })
+
+    expect(screen.queryByText('¡Combate iniciado!')).toBeNull()
+  })
+
+  it('endRoom retira el banner de esa sala sin tocar otras', () => {
+    const context: { endRoom: (roomId: string) => void } = { endRoom: () => {} }
+    function EndProbe() {
+      Object.assign(context, useSyncBattles())
+      return null
+    }
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <SyncBattlesProvider>
+          <EndProbe />
+        </SyncBattlesProvider>
+      </MemoryRouter>,
+    )
+    act(() => {
+      mocks.state.handlers!.onActive('room-5')
+    })
+    expect(screen.getByText('¡Combate iniciado!')).toBeTruthy()
+
+    act(() => {
+      context.endRoom('room-otra')
+    })
+    expect(screen.getByText('¡Combate iniciado!')).toBeTruthy()
+
+    act(() => {
+      context.endRoom('room-5')
+    })
+    expect(screen.queryByText('¡Combate iniciado!')).toBeNull()
   })
 
   it('reconecta tras cierre del servidor con backoff', () => {

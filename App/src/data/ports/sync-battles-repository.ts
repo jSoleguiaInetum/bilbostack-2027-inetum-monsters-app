@@ -6,7 +6,7 @@ export interface ChallengeInfo {
   expiresAt: string
 }
 
-export type ChallengeResolvedReason = 'accepted' | 'declined' | 'cancelled' | 'expired'
+export type ChallengeResolvedReason = 'accepted' | 'declined' | 'cancelled' | 'expired' | 'finished'
 
 export type ChallengeStatus = 'pending' | 'active' | 'finished' | 'declined' | 'expired' | 'cancelled'
 

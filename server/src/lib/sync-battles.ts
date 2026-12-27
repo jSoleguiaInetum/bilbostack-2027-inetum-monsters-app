@@ -135,6 +135,24 @@ export async function getActiveRoomForUser(userId: string): Promise<RoomRow | nu
 }
 
 /**
+ * Sala a la que un participante puede conectarse por WS. Incluye `finished` y
+ * `cancelled` para que re-entrar (o recargar) muestre el resultado/estado final
+ * en vez de un error de conexión. Las salas `pending` no tienen blob en el DO.
+ */
+export async function getRoomForParticipant(roomId: string, userId: string): Promise<RoomRow | null> {
+  const rows = await queryRows<RoomRow>(db()`
+    SELECT id, challenger_id, opponent_id, status, created_at, expires_at,
+           last_activity_at, started_at, finished_at, winner_id
+    FROM battle_rooms
+    WHERE id = ${roomId}
+      AND (challenger_id = ${userId} OR opponent_id = ${userId})
+      AND status IN ('active', 'finished', 'cancelled')
+    LIMIT 1
+  `)
+  return rows[0] ?? null
+}
+
+/**
  * Activa una sala: selecciona las preguntas P1 por jugador, inicializa el DO
  * y avisa a los participantes por sus buzones.
  */

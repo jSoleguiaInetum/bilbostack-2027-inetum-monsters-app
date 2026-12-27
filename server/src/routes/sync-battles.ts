@@ -257,6 +257,15 @@ syncBattlesInternalRoutes.post('/rooms/:roomId/finalize', async (c) => {
   const final = body.final as RoomFinal | undefined
   if (!final) throw badRequest('Final de combate obligatorio')
   const result = await finalizeRoom(roomId, final)
+  // Avisar a ambos participantes la primera vez que la sala queda terminada:
+  // el cliente usa el aviso para retirar el banner de "sala activa".
+  if (result.ok && !result.alreadyFinalized) {
+    const room = await getRoomRow(roomId)
+    if (room) {
+      await notifyResolved(room.challenger_id, roomId, 'finished')
+      await notifyResolved(room.opponent_id, roomId, 'finished')
+    }
+  }
   return c.json(result)
 })
 
@@ -265,6 +274,13 @@ syncBattlesInternalRoutes.post('/rooms/:roomId/cancel', async (c) => {
   if (!isUuid(roomId)) throw notFound('Sala no encontrada')
   await assertInternalSignature(c, roomId)
 
+  const room = await getRoomRow(roomId)
   await cancelRoomInDb(roomId, 'cancelled')
+  // Solo avisar si la sala estaba viva: las cancelaciones de retos pending ya
+  // notifican desde las rutas públicas.
+  if (room && (room.status === 'pending' || room.status === 'active')) {
+    await notifyResolved(room.challenger_id, roomId, 'cancelled')
+    await notifyResolved(room.opponent_id, roomId, 'cancelled')
+  }
   return c.body(null, 204)
 })
