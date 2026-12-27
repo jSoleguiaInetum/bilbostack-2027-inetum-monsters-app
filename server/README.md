@@ -267,14 +267,7 @@ cd server
 npm install                  # deps solo para el bundling de wrangler
 npx wrangler login           # una sola vez (cuenta gratuita, sin tarjeta)
 
-# Build del frontend en modo api apuntando a la URL pública del Worker:
-cd ../App
-$env:VITE_DATA_MODE='api'
-$env:VITE_API_BASE_URL='https://bilbostack-2027-inetum-monsters.<tu-subdominio>.workers.dev'
-npm run build
-
 # Variables del Worker (secreto aparte):
-cd ../server
 npx wrangler secret put DATABASE_URL
 # y el resto como "Variables" del Worker en el dashboard o wrangler:
 #   ALLOWED_ORIGINS=https://bilbostack-2027-inetum-monsters.<sub>.workers.dev
@@ -283,8 +276,16 @@ npx wrangler secret put DATABASE_URL
 #   MONSTER_ASSETS_URL=https://bilbostack-2027-inetum-monsters.<sub>.workers.dev
 #   COOKIE_SECURE=true (default en Workers), COOKIE_SAME_SITE=lax (default)
 
-npx wrangler deploy
+# Deploy de un solo comando (lee PUBLIC_APP_URL de wrangler.jsonc):
+deno task deploy
 ```
+
+`deno task deploy` construye `App/` con `VITE_DATA_MODE=api` y
+`VITE_API_BASE_URL=<PUBLIC_APP_URL>`, **aborta antes de desplegar** si el build no
+apunta a esa URL (evita el incidente de desplegar un build en modo `local` con
+OAuth simulado) y al terminar verifica `/health`, el bundle servido, el chunk
+`DataProvider` y que `/auth/oauth/linkedin/start` redirige a `linkedin.com`.
+Con `deno task deploy --check` solo ejecuta la verificación de prod sin tocar nada.
 
 ### Desarrollo local del Worker
 

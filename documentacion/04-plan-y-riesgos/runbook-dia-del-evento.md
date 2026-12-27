@@ -102,7 +102,7 @@ pg_dump "$env:DATABASE_URL" -F c -f backup-T7.dump
 ```powershell
 npx wrangler tail                          # log en vivo de producción
 npx wrangler rollback                      # volver a la versión anterior
-npx wrangler deploy                        # solo pre/post evento (regla de oro)
+deno task deploy                           # único deploy seguro (build api + verificaciones); solo pre/post evento
 deno task purge-test-users --yes           # limpiar usuarios @example.com
 
 # Desde App/:
