@@ -185,7 +185,7 @@
       <p class="meta">
         BilboStack 2027 · Monsters App<br />
         Creado: <time datetime="2026-12-18">18 de diciembre de 2026</time>
-        · Actualizado: <time datetime="2026-12-19">19 de diciembre de 2026</time>
+        · Actualizado: <time datetime="2026-12-27">27 de diciembre de 2026</time>
       </p>
     </header>
 
@@ -193,6 +193,7 @@
       Este documento define el guion mínimo para validar los flujos funcionales, los roles,
       los dispositivos y los casos límite del proyecto. “Todos los escenarios posibles”
       literalmente es infinito, pero este set cubre los recorridos habilitados hoy en producción.
+      (incluido el combate síncrono P1 desplegado el 26/12/2026, flag <code>syncBattles</code>).
       Cada paso está clasificado para que no todo dependa de una persona: lo funcional se
       automatiza con Playwright y lo físico/perceptual se reserva para usuarios reales.
     </p>
@@ -232,11 +233,12 @@
         <tr><td>Guards y rutas</td><td>✅</td><td>—</td></tr>
         <tr><td>Registro y login con email/contraseña</td><td>✅</td><td>—</td></tr>
         <tr><td>Monstruo y métricas</td><td>✅</td><td>—</td></tr>
-        <tr><td>Contactos, combates y check-in de charlas</td><td>✅ (QR simulado)</td><td>cámara real</td></tr>
+        <tr><td>Contactos, check-in y combate simulado</td><td>✅ (QR simulado)</td><td>cámara real</td></tr>
+        <tr><td>Combate síncrono (<code>syncBattles</code>)</td><td>✅ (2 contextos contra backend)</td><td>✅ en 2 móviles reales (recarga/avión/abandono)</td></tr>
         <tr><td>Inventario, misiones y feature flags</td><td>✅</td><td>—</td></tr>
-        <tr><td>Rankings y dashboards</td><td>✅</td><td>—</td></tr>
-        <tr><td>Admin CRUD y QRs firmados</td><td>✅</td><td>impresión de QRs</td></tr>
-        <tr><td>Share y tarjetas PNG</td><td>✅</td><td>revisión visual ligera</td></tr>
+        <tr><td>Rankings (11 categorías) y dashboards</td><td>✅</td><td>—</td></tr>
+        <tr><td>Admin CRUD, ajustes (<code>pageSize</code>) y QRs firmados</td><td>✅</td><td>impresión de QRs</td></tr>
+        <tr><td>Share, PNG y OG dinámicos</td><td>✅</td><td>preview real en redes</td></tr>
         <tr><td>QR con cámara real</td><td>parcial</td><td>✅</td></tr>
         <tr><td>PWA install / service worker</td><td>parcial</td><td>✅</td></tr>
         <tr><td>Navegadores in-app</td><td>—</td><td>✅</td></tr>
@@ -277,13 +279,13 @@
     <ol>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir <code>/</code> sin sesión.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Ver que se muestra la Home pública.</label></li>
-      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir <code>/dashboard</code> y <code>/rankings</code>.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir <code>/dashboard</code>, <code>/dashboard-public-results</code> y <code>/rankings</code>.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Intentar entrar en rutas protegidas: <code>/my-monster</code>, <code>/qr</code>, <code>/scan</code>, <code>/contacts</code>, <code>/achievements</code>, <code>/inventory</code>, <code>/missions</code>, <code>/admin</code>.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Intentar login con credenciales inválidas.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir un enlace compartido <code>/share/:userId</code>.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir <code>/dashboard-public-results</code>.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Comprobar que no hay desbordamiento horizontal a 375 px.</label></li>
-      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Ver que el nav inferior solo tiene las 5 tabs correctas.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Ver que el nav inferior solo tiene las 4 tabs correctas (Monstruo, Escanear, QR, Logros); Contactos y Rankings son accesibles por URL/Home, no por el nav.</label></li>
     </ol>
     <p><strong>Qué valida:</strong> acceso público, guards, links compartibles, dashboard público y layout responsive.</p>
 
@@ -292,15 +294,15 @@
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Registrarse en <code>/register</code> con email válido, contraseña válida y arquetipo seleccionado.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Verificar que se genera una criatura determinista.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Entrar en <code>/my-monster</code>: monster SVG, métricas ⚡/✨, próxima evolución, logros recientes.</label></li>
-      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Volver a <code>/</code> y comprobar los accesos de 1 tap: Mi Criatura, Mi QR, Escanear, Contactos, Logros, Rankings, Inventario/Misiones solo si el flag está activo.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Volver a <code>/</code> y comprobar los accesos/paneles: Mi QR, Escanear, Evolución, Inventario/Historial/Contactos/Tarjeta (cajitas) y accesos a Mi Criatura, Logros, Rankings; Inventario y Misiones solo si su flag está activo.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir <code>/qr</code> y comprobar que se ve el QR personal.</label></li>
       <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Escanear el QR de otro participante: se añade contacto y aparece en <code>/contacts</code> (payload inyectado en PW; cámara real con usuario).</label></li>
-      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Librar un combate: mejor de 3, timer de 10 s, respuesta correcta/incorrecta, recompensas por victoria/derrota/empate, solo un combate por pareja.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Librar un combate (modo <code>local</code> o flag <code>syncBattles</code> apagado = simulado): mejor de 3, timer 10 s, 3 preguntas (2 del arquetipo propio + 1 de otro), acierto +1 al arquetipo de la pregunta, recompensa final solo Aura (+5/+3/+1), solo un combate por pareja.</label></li>
       <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Hacer check-in de una charla escaneando su QR: +5 Aura Tech, check-in visible (QR simulado en PW; cámara real con usuario).</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir <code>/achievements</code>: logros desbloqueados, toast de recompensa, objeto entregado si aplica.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir <code>/inventory</code> y <code>/missions</code> solo si los flags están activos.</label></li>
-      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Descargar la tarjeta PNG y compartirla: descarga y copia de texto en PW; LinkedIn/X reales con usuario.</label></li>
-      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir <code>/rankings</code>: 4 categorías, top 20, posición propia, refresco cada 30 s.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Descargar la tarjeta PNG y compartirla: descarga y copia de texto en PW; LinkedIn/X reales con usuario. En modo <code>api</code> el enlace compartido usa <code>/share/:userId</code> (OG dinámicos) y debe mostrar preview correcto.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir <code>/rankings</code>: 11 categorías (expertise total, 8 arquetipos, victorias, aura), top 20, posición propia, refresco cada 30 s y desempate multinivel por tiempos.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Cerrar sesión y volver a entrar con el mismo email: misma criatura, mismas métricas, mismos contactos.</label></li>
     </ol>
     <p><strong>Qué valida:</strong> onboarding, generación determinista, ciclo de juego, contactos, combates, logros, charlas, rankings, persistencia y compartir.</p>
@@ -310,7 +312,7 @@
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Registrarse con un arquetipo distinto.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Repetir el ciclo de U1 al menos hasta añadir contacto con U1, librar combate y hacer check-in de charla.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Comprobar en <code>/contacts</code> los iconos de origen: 🤝 contacto normal, ⚔️👑 victoria, ⚔️💀 derrota, ⚔️🤗 empate.</label></li>
-      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Verificar en <code>/rankings</code> que ambos usuarios aparecen en sus categorías.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Verificar en <code>/rankings</code> que ambos usuarios aparecen en sus categorías (incluida la de su arquetipo).</label></li>
       <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Escanear un QR de objeto y de misión si están habilitados (resolución en PW; cámara real con usuario).</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Verificar que el historial de métricas refleja todas las recompensas.</label></li>
     </ol>
@@ -328,8 +330,8 @@
       <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Verificar que el avatar y los datos mostrados son consistentes.</label></li>
     </ol>
     <div class="note">
-      Si aún no has configurado <code>LINKEDIN_CLIENT_ID/SECRET</code> en el Worker y el redirect URI de prod,
-      este bloque queda como <strong>pendiente/bloqueado</strong> para la parte <span class="badge badge-human">👤 Humano</span>.
+      OAuth LinkedIn está configurado y <strong>verificado en prod el 23/12/2026</strong> (solo LinkedIn; Google eliminado).
+      Repetir la validación con una cuenta real en el ensayo general y comprobar el viewport Android post-login.
     </div>
     <p><strong>Qué valida:</strong> OAuth, vinculación por email, usuarios sin contraseña y persistencia.</p>
 
@@ -352,11 +354,12 @@
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Entrar con cuenta admin.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Verificar que <code>/admin</code>, <code>/admin/users</code>, <code>/admin/flags</code>, <code>/admin/achievements</code>, <code>/admin/objects</code> y <code>/admin/qrs</code> cargan.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> En <code>/admin/users</code>: buscar por nombre/email, filtrar por rol y arquetipo, cambiar un usuario de participante a admin y volver.</label></li>
-      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> En <code>/admin/flags</code>: activar/desactivar <code>inventory</code>, <code>missions</code>, <code>resultsMonsters</code>, <code>resultsRankings</code> y <code>resultsQr</code>.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> En <code>/admin/flags</code>: activar/desactivar <code>inventory</code>, <code>missions</code>, <code>syncBattles</code> y los flags de pantalla de evento (<code>resultsMonsters</code>, <code>resultsQr</code> y los 10 de rankings por categoría).</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> En <code>/admin/flags</code> → «Ajustes generales»: cambiar <code>pageSize</code> y comprobar que Historial/Contactos lo respetan.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Comprobar que el cambio de flags se refleja en el participante correspondiente y bloquea la URL directa.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> En <code>/admin/achievements</code>: crear logro, editar logro, activar/desactivar, eliminar logro, asignar objeto de recompensa.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> En <code>/admin/objects</code>: crear objeto, editar objeto, activar/desactivar, eliminar objeto.</label></li>
-      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> En <code>/admin/qrs</code>: generar QR de charla, NPC, misión, objeto y evento; descargar PNG en PW e imprimir con usuario.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> En <code>/admin/qrs</code>: generar QR de charla, NPC, misión, objeto y evento; descargar PNG en PW e imprimir con usuario. Los QR de admin son v2 (firmados HMAC); los de persona son v1.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir el enlace “Resultados públicos” desde el menú superior del admin.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Verificar que <code>/dashboard-public-results</code> refleja las secciones según flags.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Comprobar que <code>/admin</code> refresca cada 30 s.</label></li>
@@ -372,10 +375,11 @@
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Ver rankings top 5.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Ver el hueco del QR publicable.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Apagar <code>resultsMonsters</code> desde <code>/admin/flags</code> y recargar: sección oculta y sin petición.</label></li>
-      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Apagar <code>resultsRankings</code> y recargar.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Apagar un flag de ranking (p. ej. <code>resultsRankingsExpertise</code>) y recargar: ese panel desaparece.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Apagar <code>resultsQr</code> y recargar.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Verificar refresco cada 30 s solo con pestaña visible.</label></li>
       <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Probar en 1080p y en pantalla vertical/horizontal según el dispositivo del evento, y validar legibilidad real a distancia.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Abrir el QR mostrado (apunta a la URL de la app): en PW comprobar que el valor codificado es la URL de prod; en físico, escanearlo con un móvil.</label></li>
     </ol>
     <p><strong>Qué valida:</strong> pantalla pública, flags de resultados, rotación, refresco y privacidad.</p>
 
@@ -398,8 +402,8 @@
     </p>
     <ol>
       <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> A escanea el QR de B y B escanea el de A.</label></li>
-      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> A y B libran un combate.</label></li>
-      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Intentar librar un segundo combate entre los mismos usuarios: debe bloquearse.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> A y B libran un combate (simulado/local o síncrono/api según flag).</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Intentar librar un segundo combate entre los mismos usuarios: debe bloquearse (<code>ALREADY_FOUGHT</code> / UI sin botón).</label></li>
       <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Uno de los dos hace check-in de charla.</label></li>
       <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Un admin genera un QR de objeto y un participante lo escanea y resuelve vía <code>POST /qr/resolve</code>.</label></li>
       <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Un admin genera un QR de misión y un participante lo escanea.</label></li>
@@ -419,11 +423,12 @@
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Campos vacíos en login y registro.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Nombre con caracteres especiales o emoji.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Intento de acceso directo a <code>/inventory</code> o <code>/missions</code> con el flag apagado.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Intento de acceso directo a <code>/battle/waiting/:id</code> o <code>/battle/sync/:id</code> con <code>syncBattles</code> apagado: redirige/deniega (no rompe la app).</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Intento de acceso directo a <code>/admin</code> con participante.</label></li>
       <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Escaneo de un QR inválido o manipulado (payload inyectado en PW; cámara real con usuario).</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Escaneo de un QR ya usado cuando debe ser idempotente.</label></li>
-      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Pérdida de red durante un combate o al escanear (red simulada en PW; cobertura real en móvil con usuario).</label></li>
-      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Refresco de página en mitad de un flujo.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Pérdida de red durante un combate o al escanear (red simulada en PW; cobertura real en móvil con usuario). En combate síncrono: modo avión 5 s y reconexión/snapshot sin duplicar recompensas.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Refresco de página en mitad de un flujo; en combate síncrono, recarga durante una ronda y reanudación desde el snapshot del servidor.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Abrir la app en dos pestañas con la misma sesión.</label></li>
       <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Cerrar sesión y recargar.</label></li>
       <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Instalar la PWA y volver a entrar.</label></li>
@@ -435,23 +440,46 @@
     </ol>
     <p><strong>Qué valida:</strong> errores, guards, idempotencia, offline, cámara y responsive.</p>
 
+    <h2>14. Combate síncrono (modo <code>api</code> + flag <code>syncBattles</code>)</h2>
+    <p>
+      Bloque específico para los dos móviles reales del ensayo general. En modo <code>local</code> o con
+      <code>syncBattles</code> apagado el combate sigue siendo simulado y este bloque no aplica.
+      El flag es el interruptor de emergencia: apagarlo en <code>/admin/flags</code> revierte al
+      combate simulado sin deploy.
+    </p>
+    <ol>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> A escanea el QR personal de B y ve «Combatir» (solo si es no contacto, no combatido y no es uno mismo).</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> A pulsa «Combatir» y queda en <code>/battle/waiting/:roomId</code> con cuenta atrás de 90 s; B recibe el modal por WebSocket del buzón.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> B acepta y ambos entran en <code>/battle/sync/:roomId</code>; 3 rondas de 10 s con reloj del servidor y resultado coherente en ambos (validado con 2 contextos en prod; repetir en 2 móviles).</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> «Combatir» desaparece en ambas fichas tras el combate y el contacto espejo queda registrado en servidor.</label></li>
+      <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> B rechaza: A ve «[nombre] ha rechazado el combate»; C reta a B mientras B está ocupado: «No es posible retar a [B]».</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Retos cruzados A→B y B→A se fusionan en una sola sala; cancelación del retador y expiración a los 90 s.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Recarga en mitad de una ronda: se reanuda desde el snapshot del servidor sin perder el turno ni duplicar recompensas.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Modo avión 5 s en una ronda: reconexión automática (buzón/sala) y Bloqueo/Reveal coherentes; reloj ajustado por <code>serverNow</code>.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Abandono mutuo &gt;60 s: sala cancelada sin recompensas; salas estancadas &gt;10 min expiran por alarmas del DO.</label></li>
+      <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> Apagar <code>syncBattles</code> desde <code>/admin/flags</code> en caliente durante el ensayo: nuevos combates vuelven al simulado sin deploy; volver a encenderlo restaura el síncrono.</label></li>
+      <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Nunca se expone la opción correcta no elegida ni las respuestas del rival antes del reveal; el resultado final se guarda una sola vez (<code>finalizeRoom</code> idempotente).</label></li>
+    </ol>
+    <p><strong>Qué valida:</strong> retos con TTL, avisos WS, reloj de servidor, reconexión/snapshot, cancelación/expiración, interruptor de emergencia e integridad del resultado.</p>
+
     <div class="summary">
-      <h2>14. Criterios para darlo por cubierto</h2>
+      <h2>15. Criterios para darlo por cubierto</h2>
       <ol>
         <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Todos los perfiles anteriores completan su guion sin errores bloqueantes ( PW + ensayo humano).</label></li>
         <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Cada participante consigue: registrarse o iniciar sesión, ver su criatura, escanear un QR, añadir un contacto, librar un combate, hacer un check-in de charla, ver sus logros y ver su posición en rankings.</label></li>
         <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> El admin puede gestionar usuarios, flags, logros, objetos y QRs.</label></li>
         <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> Los flags ocultan y bloquean correctamente.</label></li>
-        <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> <code>/dashboard-public-results</code> funciona en pantalla grande con las tres secciones configurables.</label></li>
+        <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> <code>/dashboard-public-results</code> funciona en pantalla grande con sus 12 secciones configurables (carrusel, QR y 10 rankings).</label></li>
         <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> No hay errores de consola ni de página.</label></li>
         <li><span class="badge badge-pw">🤖 PW</span> <label><input type="checkbox" /> No hay desbordamiento horizontal a 375 px.</label></li>
         <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> El escáner QR funciona con cámara real.</label></li>
         <li><span class="badge badge-human">👤 Humano</span> <label><input type="checkbox" /> La PWA se instala y mantiene sesión.</label></li>
         <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> Los enlaces compartidos muestran la tarjeta correcta y el preview en redes.</label></li>
+        <li><span class="badge badge-partial">🔶 Parcial</span> <label><input type="checkbox" /> El combate síncrono funciona en dos móviles reales incluyendo recarga, modo avión, abandono y apagado del flag en caliente.</label></li>
       </ol>
     </div>
 
-    <h2>15. Convertir a tests E2E (recomendación)</h2>
+    <h2>16. Convertir a tests E2E (recomendación)</h2>
     <ol>
       <li>Usa <strong>Playwright</strong> para todo lo funcional y de regresión: guards, registro/login, monstruo y métricas, contactos/combates/charlas, admin, dashboards y casos límite de formularios.</li>
       <li>Usa <strong>usuarios reales</strong> para lo físico/perceptual: cámara, PWA, navegadores in-app, pantalla grande, legibilidad y flujos sociales reales.</li>
@@ -460,8 +488,9 @@
     </ol>
 
     <footer>
-      Documento de pruebas generado a partir de la conversación del 18/12/2026 y clasificado por
-      cobertura el 19/12/2026. No sustituye al ensayo general ni a las pruebas automatizadas.
+      Documento de pruebas generado a partir de la conversación del 18/12/2026, clasificado por
+      cobertura el 19/12/2026 y actualizado el 27/12/2026 tras el despliegue del combate síncrono.
+      No sustituye al ensayo general ni a las pruebas automatizadas.
     </footer>
   </div>
 </body>

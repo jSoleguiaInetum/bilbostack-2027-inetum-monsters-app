@@ -82,6 +82,8 @@
 - [Riesgos y mitigaciones](04-plan-y-riesgos/riesgos-mitigaciones.md) — 20 riesgos especificos con mitigaciones detalladas y mapa de calor
 - [Calidad y operaciones](04-plan-y-riesgos/calidad-operaciones.md) — QA, CI/CD, observabilidad, seguridad, runbooks del dia del evento
 - [Runbook día del evento](04-plan-y-riesgos/runbook-dia-del-evento.md) — operativa de campo T-7/T-1/Día D: checklist, señales a vigilar, incidencias y rollback
+- [Guía completa del ensayo general](04-plan-y-riesgos/guia-ensayo-general.md) — preparación, ejecución paso a paso (A–F), combate síncrono en dos móviles, criterios go/no-go y content freeze
+- [Pruebas con usuarios](04-plan-y-riesgos/pruebas-con-usuarios.html) — checklist por perfil (U0–U7) y bloque específico de combate síncrono
 - [Plan feedback 2026-12-21](04-plan-y-riesgos/plan-feedback-2026-12-21.md) — implementación del feedback de pruebas en 6 lotes (Home, combate, ficha, a11y, contactos espejados y sondeo de avisos)
 
 ### 📝 Stories de Desarrollo

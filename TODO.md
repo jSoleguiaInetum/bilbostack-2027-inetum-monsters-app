@@ -11,15 +11,16 @@
 
 ## Ahora (próximo foco)
 
-- [ ] `P0` Ensayo general (Fase 4) — historias 29-30
+- [ ] `P0` Ensayo general (Fase 4) — historias 29-30 · **guía paso a paso: `documentacion/04-plan-y-riesgos/guia-ensayo-general.md`**; checklist: `documentacion/04-plan-y-riesgos/pruebas-con-usuarios.html`
+  - [x] Guía completa de preparación, ejecución (bloques A–F), combate síncrono en dos móviles, acta, go/no-go y content freeze
   - [ ] 3 dispositivos reales (Android Chrome, iPhone Safari, gama media con datos móviles)
   - [ ] Flujo completo: registro → QR → escaneo → contacto → combate → logro → check-in → compartir
   - [ ] Modo incógnito y pérdida de red
   - [ ] Medir TTFMP y tiempo de carga (3G) y documentar
 - [ ] `P0` Runbook del evento (historia 31) + congelación de contenido
+  - [x] Runbook actualizado (`runbook-dia-del-evento.md`): flags `syncBattles`/inventario/misiones, reset de datos demo, QR v2, plan B y aviso de que `/rehearsal` solo funciona en modo `local`
   - [ ] Congelar catálogo de logros y umbrales tras el ensayo
-  - [ ] Runbook: cómo activar/desactivar inventario y misiones (feature flags), resetear datos demo, soporte in-situ
-  - [ ] Checklist previo y plan B
+  - [ ] Checklist previo y plan B (en la guía del ensayo; validar en campo)
 
 ## Cambios acordados (reunión 2026-12-23)
 
@@ -126,9 +127,9 @@
   - **Lote 3 (App):** capa de datos `SyncBattlesRepository` (api/local, WS + HTTP, `ws-url`, errores de dominio), `SyncBattlesProvider` + modal de reto + banner de sala activa, regla única del botón «Combatir» en `UserCardPage` con errores inline, `ChallengeWaitingPage`, `SyncBattlePage` (reloj servidor, reconexión/snapshot, finalize y refresco de métricas una sola vez), `SyncBattlesGuard` + rutas lazy. Commits `c7a3548`, `df791b2`, `c5db8e4`, `495c150`, `3cc23f4`, `c573f57`, `bd3b536`, `5780e5b`.
   - **Lote 4 (deploy y validación):** migración `010` aplicada en Neon, build `VITE_DATA_MODE=api` y deploy del Worker **`cef11765-d996-4627-8249-b7740e7fd5c5`** (bindings `BATTLE_ROOMS`/`USER_INBOX`). Smoke real contra prod **OK**; integración API contra prod **14/14**; validación con dos contextos de navegador contra prod (reto → aviso WS → aceptar → 3 rondas → resultado cruzado → «Combatir» desaparece; rechazo visible en el retador). BD limpia tras `purge-test-users`. Flag `syncBattles` **activado** en prod (apagable desde `/admin/flags`). Commits de cierre: `e5a677c`, `42548e2` y este cierre documental.
   - **Verificación:** Vitest 276 passed (14 skipped), Playwright iphone-14 88 passed, `e2e:journey` 1 passed, `deno task check` OK, `deno task test` 72 passed, `deno task test:integration` 78 passed, `wrangler deploy --dry-run`/deploy OK.
-- **En curso:** nada pendiente de código; árbol limpio. La rama `backend-w-deno-deploy-neon` está sincronizada con origin hasta `42548e2`; este commit de cierre es el único pendiente de push (ahead 1). Plan detallado del combate síncrono cerrado en `documentacion/04-plan-y-riesgos/plan-combate-sincrono-2026-12-25.md` §13.
+- **En curso (27/12/2026):** documentación del ensayo general. Actualizado `pruebas-con-usuarios.html` (combate síncrono, 4 tabs, 11 categorías, 12 secciones de evento, flags, OAuth LinkedIn), creada `guia-ensayo-general.md` (paso a paso A–F + go/no-go) y actualizados `runbook-dia-del-evento.md` y `documentacion/README.md`. Nada pendiente de código; `59f9330` es el único commit pendiente de push (ahead 1).
 - **Bloqueos y decisiones:** (1) Validación física en dos móviles reales del flujo síncrono (recarga en ronda, modo avión, abandono >60 s) pendiente para el ensayo general. (2) Viewport Android post-LinkedIn sin resolver. (3) Heredados: R-05 k6 de combates simultáneos, OG HTML end-to-end, nota R-09, prueba de carga con URL nueva (P2), validación física P1. (4) Flag `syncBattles` queda encendido en prod; si hay incidencia, apagarlo en `/admin/flags` (vuelve el combate simulado sin deploy). (5) Los 8 `test-user-*@inetum.com` deben re-login; `CLOUDFLARE_TOKEN` de `server/.env` revocable.
-- **Primer paso al retomar:** arrancar la Fase 4 redactando el runbook del evento (historia 31) y el checklist del ensayo general (historia 29) en `documentacion/04-plan-y-riesgos/` (incluir activación/desactivación de flags `syncBattles`/inventario/misiones, reset de datos demo y plan B); antes, confirmar con el usuario si se hace `git push` del commit de cierre (ahead 1).
+- **Primer paso al retomar:** ejecutar la guía `documentacion/04-plan-y-riesgos/guia-ensayo-general.md` con 3 dispositivos reales (bloques A–F, incluido el combate síncrono en dos móviles) y registrar incidencias en el acta; antes, confirmar con el usuario si se hace `git push` de los commits pendientes.
 - **Siguientes pasos:** (1) ensayo general en 3 dispositivos reales (incluye validación física del flujo síncrono: recarga, modo avión, abandono) y content freeze; (2) R-05 (k6 combates simultáneos) y prueba de carga estática con la URL nueva; (3) validación física del P1/OG y viewport Android post-LinkedIn.
 
 ## Decisiones / bloqueos
