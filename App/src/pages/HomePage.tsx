@@ -8,7 +8,6 @@ import { MonsterCard } from '../monster/MonsterCard'
 import { MonsterFrame } from '../components/MonsterFrame'
 import { MonsterSkeleton } from '../components/MonsterSkeleton'
 import { EvolutionProgress } from '../components/EvolutionProgress'
-import { RarityBadge } from '../monster/RarityBadge'
 import { ShareCardModal } from '../components/ShareCardModal'
 import { generateMonster } from '../monster/generator'
 import { getEvolutionStage } from '../lib/evolution'
@@ -110,12 +109,11 @@ export function HomePage() {
           <div className="flex flex-col items-center gap-2">
             <p className="text-xl font-bold text-white">{params?.monsterName ?? '…'}</p>
             <p className="text-tech text-[10px]">
-              Tipo: <span className="text-white">{params?.fullSpecies ?? '…'}</span>
+              <span className="text-white">{params?.fullSpecies ?? '…'}</span>
             </p>
           </div>
 
           <div className="flex items-center gap-3 flex-wrap justify-center">
-            {params && <RarityBadge rarity={params.rarity} />}
             <span className="text-accent text-[10px] font-bold">{evoLabel}</span>
             <span
               className="pixel-badge text-[9px] font-bold"
@@ -143,14 +141,10 @@ export function HomePage() {
               <p className="text-2xl font-bold text-secondary">{metrics.auraTech}</p>
               <p className="text-[9px] text-tech">Aura Tech</p>
             </div>
-            <div className="text-center flex-1">
-              <p className="text-2xl font-bold text-white">{level}</p>
-              <p className="text-[9px] text-tech">Nivel</p>
-            </div>
           </div>
 
           <h2 className="text-[10px] font-bold text-white">Expertise por arquetipo</h2>
-          <ul className="grid grid-cols-2 gap-2">
+          <ul className="flex flex-col gap-2">
             {ARCHETYPES.map((archetype) => {
               const value = metrics.expertiseByArchetype[archetype.key as Archetype] ?? 0
               const isOwn = archetype.key === user.archetype
@@ -184,7 +178,7 @@ export function HomePage() {
             className="snes-button has-turquoise-color pixel-button-turquoise flex flex-col items-center justify-center gap-2 px-3 py-3 min-h-16 text-center"
           >
             <span className="text-xl leading-none" aria-hidden="true">🏆</span>
-            <span>Logros · {achievementCount} conseguidos</span>
+            <span>Logros</span>
           </Link>
           <button
             type="button"
@@ -192,7 +186,7 @@ export function HomePage() {
             className="snes-button has-phantom-color pixel-button-phantom flex flex-col items-center justify-center gap-2 px-3 py-3 min-h-16 text-center"
           >
             <span className="text-xl leading-none" aria-hidden="true">📤</span>
-            <span>Tarjeta compartible</span>
+            <span>Tu tarjeta</span>
           </button>
         </section>
       </main>

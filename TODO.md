@@ -22,20 +22,20 @@
   - [ ] Congelar catálogo de logros y umbrales tras el ensayo
   - [ ] Checklist previo y plan B (en la guía del ensayo; validar en campo)
 
-## Ajustes UI de pruebas (2026-12-27)
+## Ajustes UI de pruebas (2026-12-27) — implementados
 
-> Ajustes visuales solicitados tras las pruebas del usuario en prod (Home, Login y tarjeta compartible).
+> Ajustes visuales solicitados tras las pruebas del usuario en prod (Home, Login y tarjeta compartible). Implementados y verificados (lint, tsc, Vitest 278, Playwright iphone-14 31/31, journey 1/1); **pendiente de deploy con `deno task deploy`**.
 
-- [ ] `P2` FIX — Login (`LoginPage`): el icono del Space Invader se ve demasiado pequeño y queda raro; hacerlo más grande.
-- [ ] `P2` FIX — Monstruo (Home): quitar el prefijo «Tipo: » delante del tipo de monstruo.
-- [ ] `P2` FIX — Monstruo (Home): quitar la etiqueta con la rareza (p. ej. «Inusual») del monstruo.
-- [ ] `P2` FIX — Home: el nivel ya aparece en el primer contenedor junto a «Evo n/n»; quitarlo del segundo contenedor (evitar duplicado).
-- [ ] `P2` FIX — Home › «Expertise por arquetipo»: poner una tag por línea en lugar de dos columnas, para que se lea el nombre completo de todos los arquetipos.
-- [ ] `P2` FIX — Home › botón «Logros»: quitar la cantidad de logros conseguidos.
-- [ ] `P2` FIX — Home › botón «Tarjeta compartible»: cambiar el texto por «Tu tarjeta».
-- [ ] `P2` FIX — «Tu tarjeta» (`ShareCardModal`): quitar la etiqueta con la rareza del monstruo.
-- [ ] `P2` FIX — «Tu tarjeta» (`ShareCardModal`): dejar un poco más de espaciado entre el nombre del monstruo y su tipo.
-- [ ] `P2` FIX — «Tu tarjeta» (`ShareCardModal`): quitar «Bilbostack 2027» de arriba y ponerlo abajo a la izquierda para que se lea «BilboStack 2027 Monsters App».
+- [x] `P2` FIX — Login (`LoginPage`): icono del Space Invader más grande (`w-24 h-24 text-5xl`).
+- [x] `P2` FIX — Monstruo (Home): quitado el prefijo «Tipo: » delante del tipo.
+- [x] `P2` FIX — Monstruo (Home): quitada la etiqueta de rareza (`RarityBadge`).
+- [x] `P2` FIX — Home: quitado el nivel duplicado del segundo contenedor (se mantiene «Nv. N» junto a «Evo n/n»).
+- [x] `P2` FIX — Home › «Expertise por arquetipo»: tags en una sola columna (`flex-col`).
+- [x] `P2` FIX — Home › botón «Logros»: sin contador de conseguidos.
+- [x] `P2` FIX — Home › botón «Tarjeta compartible» → «Tu tarjeta» (también título y aria-label del modal).
+- [x] `P2` FIX — «Tu tarjeta» (`share-card-canvas`): quitada la etiqueta de rareza (y campos de rareza del modelo).
+- [x] `P2` FIX — «Tu tarjeta»: más espaciado entre nombre (y=472) y tipo (y=524), «de …» a 558 y píldora de evolución a 584.
+- [x] `P2` FIX — «Tu tarjeta»: quitada la marca superior «BILBOSTACK 2027»; abajo a la izquierda «BilboStack 2027 Monsters App».
 
 ## Cambios acordados (reunión 2026-12-23)
 

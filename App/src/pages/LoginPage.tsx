@@ -77,7 +77,7 @@ export function LoginPage() {
         <div className="flex flex-col items-center text-center mb-6">
           <div className="relative mb-4">
             <div
-              className="w-16 h-16 rounded-full bg-dark flex items-center justify-center text-3xl"
+              className="w-24 h-24 rounded-full bg-dark flex items-center justify-center text-5xl"
               style={{ boxShadow: '0 0 24px 4px rgba(226, 0, 116, 0.55)' }}
             >
               👾

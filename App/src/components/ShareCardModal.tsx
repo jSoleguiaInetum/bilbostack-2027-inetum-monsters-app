@@ -176,7 +176,7 @@ export function ShareCardModal({
           style={{ background: 'linear-gradient(135deg, #1B223B 0%, #2B1840 55%, #E20074 100%)', borderBottom: '2px solid #E20074' }}
         >
           <div>
-            <h2 id="share-card-title" className="text-sm font-bold text-white">📤 Tarjeta compartible</h2>
+            <h2 id="share-card-title" className="text-sm font-bold text-white">📤 Tu tarjeta</h2>
             <p className="mt-2 text-[9px] text-tech">Comparte tu monstruo en redes sociales</p>
           </div>
           <button onClick={onClose} className="text-tech hover:text-white text-xs min-h-[44px] min-w-[44px] px-2 -mr-2">
@@ -197,7 +197,7 @@ export function ShareCardModal({
             <canvas
               ref={canvasRef}
               role="img"
-              aria-label={`Tarjeta compartible de ${model.featured?.name ?? model.userName}`}
+              aria-label={`Tu tarjeta de ${model.featured?.name ?? model.userName}`}
               className="w-full h-auto rounded border border-primary bg-background"
             />
 

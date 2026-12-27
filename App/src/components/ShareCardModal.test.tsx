@@ -63,6 +63,7 @@ describe('ShareCardModal', () => {
     )
 
     expect(await screen.findByText('Descargar PNG')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /Tu tarjeta/ })).toBeTruthy()
 
     const canvas = screen.getByRole('img', { name: /Primer contacto/ })
     expect(canvas).toBeTruthy()

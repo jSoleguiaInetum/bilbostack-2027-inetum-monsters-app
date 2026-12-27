@@ -166,8 +166,8 @@ test.describe('U1 — Participante estándar', () => {
     await expect(page.getByRole('region', { name: 'Monstruo' })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Expertise' })).toBeVisible()
     const accesses = page.getByRole('region', { name: 'Accesos' })
-    await expect(accesses.getByRole('link', { name: /Logros · 3 conseguidos/ })).toHaveAttribute('href', '/achievements')
-    await expect(accesses.getByRole('button', { name: /Tarjeta compartible/ })).toBeVisible()
+    await expect(accesses.getByRole('link', { name: 'Logros' })).toHaveAttribute('href', '/achievements')
+    await expect(accesses.getByRole('button', { name: /Tu tarjeta/ })).toBeVisible()
     // Los bloques antiguos (Contactos, Historial, Inventario, Misiones) salen de la Home.
     const homeMain = page.locator('main')
     await expect(homeMain.getByRole('button', { name: 'Mi QR', exact: true })).toHaveCount(0)

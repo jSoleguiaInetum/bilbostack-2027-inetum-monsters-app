@@ -520,7 +520,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
     await spaNavigate(page, '/')
     await expect(page.getByRole('heading', { name: TEST_USER.name })).toBeVisible()
 
-    await page.getByRole('button', { name: /Tarjeta compartible/ }).click()
+    await page.getByRole('button', { name: /Tu tarjeta/ }).click()
     const shareDialog = page.getByRole('dialog')
     await expect(shareDialog).toBeVisible()
     await expect(shareDialog.locator('canvas')).toBeVisible()

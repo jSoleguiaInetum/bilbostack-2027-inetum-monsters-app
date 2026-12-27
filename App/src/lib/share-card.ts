@@ -52,9 +52,6 @@ export interface ShareCardModel {
   kind: 'monster' | 'achievement'
   userName: string
   archetypeName: string
-  rarityName: string
-  rarityColor: string
-  rarityBgColor: string
   /** Nombre propio determinista de la criatura, p. ej. `ByteDrake`. */
   monsterName: string
   /** Especie compuesta (`species` + `epithet`), p. ej. `Dragón Digital de R'lyeh`. */
@@ -123,9 +120,6 @@ export function buildShareCardModel(input: ShareCardInput): ShareCardModel {
     kind: featured ? 'achievement' : 'monster',
     userName: input.user.name,
     archetypeName,
-    rarityName: input.params.rarity.name,
-    rarityColor: input.params.rarity.color,
-    rarityBgColor: input.params.rarity.bgColor,
     monsterName: input.params.monsterName,
     fullSpecies: input.params.fullSpecies,
     evolutionLabel: evolution === 0 ? null : evolutionLabel,

@@ -91,6 +91,7 @@ describe('HomePage', () => {
     expect(screen.getByRole('region', { name: 'Monstruo' })).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Expertise' })).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Accesos' })).toBeTruthy()
+    expect(screen.queryByText(/Tipo:/)).toBeNull()
   })
 
   it('muestra el expertise total y los 8 arquetipos', () => {
@@ -100,6 +101,8 @@ describe('HomePage', () => {
     expect(within(expertise).getByText('Expertise total')).toBeTruthy()
     const developer = within(expertise).getByLabelText('Expertise Developer')
     expect(developer.textContent).toContain('25')
+    expect(developer.closest('ul')?.className).toContain('flex-col')
+    expect(within(expertise).queryByText('Nivel')).toBeNull()
     const ux = within(expertise).getByLabelText('Expertise UX / Design')
     expect(ux.textContent).toContain('0')
     expect(within(expertise).getByLabelText('Expertise UX / Design')).toBeTruthy()
@@ -123,24 +126,25 @@ describe('HomePage', () => {
     renderHome()
 
     // 1 + floor((25 + 2*2 + 3*3) / 10) = 1 + floor(38/10) = 4
-    expect(await screen.findAllByText('Nv. 4')).not.toHaveLength(0)
+    expect(await screen.findAllByText('Nv. 4')).toHaveLength(1)
   })
 
-  it('muestra el número de logros conseguidos en Accesos (no la suma de recompensas)', async () => {
+  it('muestra el botón Logros sin contador en Accesos', async () => {
     mocks.listUnlocked.mockResolvedValue([{ id: 'a1' }, { id: 'a2' }])
 
     renderHome()
 
     const accesses = screen.getByRole('region', { name: 'Accesos' })
-    const link = await within(accesses).findByRole('link', { name: /Logros/ })
+    const link = await within(accesses).findByRole('link', { name: 'Logros' })
     expect(link.getAttribute('href')).toBe('/achievements')
-    expect(link.textContent).toContain('2 conseguidos')
+    expect(link.textContent).not.toContain('conseguidos')
+    expect(link.textContent).not.toContain('2')
   })
 
-  it('abre la tarjeta compartible desde Accesos', () => {
+  it('abre «Tu tarjeta» desde Accesos', () => {
     renderHome()
 
-    fireEvent.click(screen.getByRole('button', { name: /Tarjeta compartible/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Tu tarjeta/ }))
 
     expect(screen.getByText('Tarjeta abierta')).toBeTruthy()
   })

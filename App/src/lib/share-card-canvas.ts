@@ -238,11 +238,6 @@ function drawArchetypeBreakdown(ctx: CanvasRenderingContext2D, model: ShareCardM
 function drawContent(ctx: CanvasRenderingContext2D, model: ShareCardModel): void {
   ctx.textAlign = 'center'
 
-  // Marca superior.
-  setFont(ctx, 12, 'bold')
-  ctx.fillStyle = COLORS.tech
-  ctx.fillText('BILBOSTACK 2027', CENTER_X, 74)
-
   if (model.featured) {
     setFont(ctx, 56)
     ctx.fillStyle = COLORS.text
@@ -266,20 +261,13 @@ function drawContent(ctx: CanvasRenderingContext2D, model: ShareCardModel): void
 
   setFont(ctx, 15)
   ctx.fillStyle = COLORS.tech
-  ctx.fillText(model.fullSpecies, CENTER_X, 512)
+  ctx.fillText(model.fullSpecies, CENTER_X, 524)
 
   setFont(ctx, 12)
   ctx.fillStyle = COLORS.muted
-  ctx.fillText(`de ${model.userName}`, CENTER_X, 542)
+  ctx.fillText(`de ${model.userName}`, CENTER_X, 558)
 
-  const pills: Pill[] = [
-    {
-      text: model.rarityName,
-      color: model.rarityColor,
-      background: model.rarityBgColor,
-      border: model.rarityColor,
-    },
-  ]
+  const pills: Pill[] = []
   if (model.evolutionLabel) {
     pills.push({
       text: model.evolutionLabel,
@@ -288,7 +276,7 @@ function drawContent(ctx: CanvasRenderingContext2D, model: ShareCardModel): void
       border: 'rgba(148, 163, 184, 0.45)',
     })
   }
-  drawPills(ctx, pills, 578)
+  if (pills.length > 0) drawPills(ctx, pills, 584)
 
   const columnGap = 20
   const columnWidth = (SHARE_CARD_WIDTH - MARGIN * 2 - columnGap * 2) / 3
@@ -311,7 +299,7 @@ function drawBranding(ctx: CanvasRenderingContext2D): void {
   ctx.textAlign = 'left'
   setFont(ctx, 13, 'bold')
   ctx.fillStyle = COLORS.text
-  ctx.fillText('👾 MONSTERS APP', MARGIN, y + 34)
+  ctx.fillText('BilboStack 2027 Monsters App', MARGIN, y + 34)
 
   setFont(ctx, 11, 'bold')
   ctx.fillStyle = COLORS.accent
