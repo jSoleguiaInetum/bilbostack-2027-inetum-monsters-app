@@ -132,12 +132,12 @@ export function HomePage() {
         >
           <div className="flex items-start justify-between gap-3">
             <div className="text-center flex-1">
+              <p className="text-[9px] text-tech">Expertise</p>
               <p className="text-2xl font-bold text-accent">{metrics.expertise}</p>
-              <p className="text-[9px] text-tech">Expertise total</p>
             </div>
             <div className="text-center flex-1">
-              <p className="text-2xl font-bold text-secondary">{metrics.auraTech}</p>
               <p className="text-[9px] text-tech">Aura Tech</p>
+              <p className="text-2xl font-bold text-secondary">{metrics.auraTech}</p>
             </div>
           </div>
 

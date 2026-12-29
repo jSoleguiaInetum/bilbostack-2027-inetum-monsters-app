@@ -101,6 +101,16 @@ describe('HomePage', () => {
     for (const label of ['EVO 0', 'EVO 1', 'EVO 2', 'EVO 3']) {
       expect(within(monster).getByText(label)).toBeTruthy()
     }
+    // Con 35 puntos la evolución actual es la 1: EVO 0 completada, EVO 1 en rosa y EVO 2/3 en gris.
+    const stateOf = (label: string) => within(monster).getByText(label).parentElement?.getAttribute('data-state')
+    expect(stateOf('EVO 0')).toBe('completed')
+    expect(stateOf('EVO 1')).toBe('current')
+    expect(stateOf('EVO 2')).toBe('pending')
+    expect(stateOf('EVO 3')).toBe('pending')
+    const currentCircle = within(monster).getByText('EVO 1').parentElement?.querySelector('div')
+    const nextCircle = within(monster).getByText('EVO 2').parentElement?.querySelector('div')
+    expect(currentCircle?.getAttribute('style')).toContain('rgb(226, 0, 116)')
+    expect(nextCircle?.getAttribute('style')).not.toContain('226, 0, 116')
     expect(within(monster).queryByText(/Evo \d\/3/)).toBeNull()
     expect(within(monster).queryByText(/Siguiente:/)).toBeNull()
     expect(within(monster).getByText('(35/60)')).toBeTruthy()
@@ -111,7 +121,8 @@ describe('HomePage', () => {
     renderHome()
 
     const expertise = screen.getByRole('region', { name: 'Expertise' })
-    expect(within(expertise).getByText('Expertise total')).toBeTruthy()
+    expect(within(expertise).getByText('Expertise', { selector: 'p' })).toBeTruthy()
+    expect(within(expertise).queryByText('Expertise total')).toBeNull()
     const developer = within(expertise).getByLabelText('Expertise Developer')
     expect(developer.textContent).toContain('25')
     expect(developer.closest('ul')?.className).toContain('flex-col')

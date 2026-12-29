@@ -68,8 +68,8 @@ async function monsterSnapshot(page: Page): Promise<{ name: string; layers: stri
 
 async function metricValue(page: Page, label: 'Expertise' | 'Aura Tech'): Promise<string> {
   const section = page.getByRole('region', { name: 'Expertise' })
-  const caption = section.getByText(label === 'Expertise' ? 'Expertise total' : 'Aura Tech', { exact: true })
-  return (await caption.locator('..').locator('p').first().innerText()).trim()
+  const caption = section.getByText(label, { exact: true })
+  return (await caption.locator('..').locator('p').nth(1).innerText()).trim()
 }
 
 test.setTimeout(60_000)

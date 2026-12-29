@@ -3,7 +3,8 @@ import type { PlayerMetrics } from '../lib/metrics'
 
 /**
  * Stepper de evolución: 4 nodos (EVO 0, I, II y III) con estado
- * completado / objetivo / pendiente, más la barra de progreso al siguiente.
+ * actual (rosa) / completado (amarillo) / pendiente (gris), más la barra
+ * de progreso al siguiente.
  */
 export function EvolutionProgress({ metrics }: { metrics: PlayerMetrics }) {
   const current = getEvolutionStage(metrics)
@@ -14,12 +15,27 @@ export function EvolutionProgress({ metrics }: { metrics: PlayerMetrics }) {
     <div className="w-full max-w-xs">
       <div className="flex items-center justify-between gap-2">
         {EVOLUTION_THRESHOLDS.map(({ stage }) => {
-          const completed = current >= stage
-          const isTarget = next?.threshold.stage === stage
+          const isCurrent = stage === current
+          const completed = stage < current
+          const state = isCurrent ? 'current' : completed ? 'completed' : 'pending'
+
+          if (isCurrent) {
+            return (
+              <div key={stage} data-state={state} className="flex flex-col items-center gap-1 flex-1">
+                <div
+                  className="w-8 h-8 rounded-full border-2 flex items-center justify-center text-[10px] font-bold"
+                  style={{ borderColor: '#E20074', backgroundColor: '#2B1840', color: '#E20074' }}
+                >
+                  {stage}
+                </div>
+                <span className="text-[8px] text-[#FF2E93]">EVO {stage}</span>
+              </div>
+            )
+          }
 
           if (completed) {
             return (
-              <div key={stage} className="flex flex-col items-center gap-1 flex-1">
+              <div key={stage} data-state={state} className="flex flex-col items-center gap-1 flex-1">
                 <div
                   className="w-8 h-8 rounded-full border-2 flex items-center justify-center text-[10px] font-bold"
                   style={{ borderColor: '#F5F340', backgroundColor: '#2B1840', color: '#F5F340' }}
@@ -31,22 +47,8 @@ export function EvolutionProgress({ metrics }: { metrics: PlayerMetrics }) {
             )
           }
 
-          if (isTarget) {
-            return (
-              <div key={stage} className="flex flex-col items-center gap-1 flex-1">
-                <div
-                  className="w-8 h-8 rounded-full border-2 border-dashed flex items-center justify-center text-[10px] font-bold"
-                  style={{ borderColor: '#E20074', color: '#E20074' }}
-                >
-                  {stage}
-                </div>
-                <span className="text-[8px] text-[#FF2E93]">EVO {stage}</span>
-              </div>
-            )
-          }
-
           return (
-            <div key={stage} className="flex flex-col items-center gap-1 flex-1">
+            <div key={stage} data-state={state} className="flex flex-col items-center gap-1 flex-1">
               <div
                 className="w-8 h-8 rounded-full border-2 flex items-center justify-center text-[10px] font-bold"
                 style={{ borderColor: '#3B486E', color: '#525B6C' }}
