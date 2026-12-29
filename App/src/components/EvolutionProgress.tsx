@@ -2,8 +2,8 @@ import { getEvolutionStage, getNextEvolution, EVOLUTION_THRESHOLDS } from '../li
 import type { PlayerMetrics } from '../lib/metrics'
 
 /**
- * Stepper de evolución del prototipo anterior: 3 nodos (Evolución I, II y III)
- * con estado completado / objetivo / pendiente, más el progreso al siguiente.
+ * Stepper de evolución: 4 nodos (EVO 0, I, II y III) con estado
+ * completado / objetivo / pendiente, más la barra de progreso al siguiente.
  */
 export function EvolutionProgress({ metrics }: { metrics: PlayerMetrics }) {
   const current = getEvolutionStage(metrics)
@@ -13,7 +13,7 @@ export function EvolutionProgress({ metrics }: { metrics: PlayerMetrics }) {
   return (
     <div className="w-full max-w-xs">
       <div className="flex items-center justify-between gap-2">
-        {[1, 2, 3].map(stage => {
+        {EVOLUTION_THRESHOLDS.map(({ stage }) => {
           const completed = current >= stage
           const isTarget = next?.threshold.stage === stage
 
@@ -26,7 +26,7 @@ export function EvolutionProgress({ metrics }: { metrics: PlayerMetrics }) {
                 >
                   {stage}
                 </div>
-                <span className="text-[8px] text-[#94A3B8]">Evo {stage}</span>
+                <span className="text-[8px] text-[#94A3B8]">EVO {stage}</span>
               </div>
             )
           }
@@ -40,7 +40,7 @@ export function EvolutionProgress({ metrics }: { metrics: PlayerMetrics }) {
                 >
                   {stage}
                 </div>
-                <span className="text-[8px] text-[#FF2E93]">Evo {stage}</span>
+                <span className="text-[8px] text-[#FF2E93]">EVO {stage}</span>
               </div>
             )
           }
@@ -53,7 +53,7 @@ export function EvolutionProgress({ metrics }: { metrics: PlayerMetrics }) {
               >
                 {stage}
               </div>
-              <span className="text-[8px] text-[#525B6C]">Evo {stage}</span>
+              <span className="text-[8px] text-[#525B6C]">EVO {stage}</span>
             </div>
           )
         })}
@@ -79,7 +79,6 @@ export function EvolutionProgress({ metrics }: { metrics: PlayerMetrics }) {
 
       {next ? (
         <p className="text-[9px] text-[#94A3B8] text-center mt-2 leading-relaxed">
-          Siguiente: <span className="text-accent">{next.threshold.label}</span>{' '}
           ({total}/{next.threshold.totalRequired})
         </p>
       ) : (

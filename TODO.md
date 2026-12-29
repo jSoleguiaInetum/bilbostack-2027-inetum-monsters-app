@@ -22,6 +22,11 @@
   - [ ] Congelar catálogo de logros y umbrales tras el ensayo
   - [ ] Checklist previo y plan B (en la guía del ensayo; validar en campo)
 
+## Ajustes UI de pruebas (2026-12-29)
+
+- [x] `P2` FIX — Home › 3er contenedor (Accesos): reemplazar el botón «Logros» por «Contactos» (icono 🤝, enlace a `/contacts`). Tests unitarios y E2E actualizados; **desplegado el 29/12/2026** (versión `c24a9e5d-ae7d-4481-b5fb-c84906e76334`, bundle `index-DgzxeAGK.js`).
+- [x] `P2` FIX — Home › Monstruo/Evolución: quitar «Evo n/3» junto al tipo (dejar solo «Nv. N»); añadir nodo **EVO 0** al stepper (EVO 0–3) para marcar la evolución actual; quitar el texto «Siguiente: Evolución n» (se mantiene el contador `(total/requisito)` bajo la barra). Tests unitarios y E2E actualizados; **desplegado el 29/12/2026** (versión `c24a9e5d-ae7d-4481-b5fb-c84906e76334`, bundle `index-DgzxeAGK.js`).
+
 ## Ajustes UI de pruebas (2026-12-27) — implementados
 
 > Ajustes visuales solicitados tras las pruebas del usuario en prod (Home, Login y tarjeta compartible). Implementados, verificados (lint, tsc, Vitest 278, Playwright iphone-14 31/31, journey 1/1), commiteados (`f58c45f`) y **desplegados el 27/12/2026** con `deno task deploy` (versión `33ad55d5-5812-47a8-8a14-59260a9aa53c`, bundle `index-CYMjfhVK.js`).

@@ -94,6 +94,19 @@ describe('HomePage', () => {
     expect(screen.queryByText(/Tipo:/)).toBeNull()
   })
 
+  it('muestra EVO 0–3, el progreso sin «Siguiente» y el nivel sin duplicar la evo', () => {
+    renderHome()
+
+    const monster = screen.getByRole('region', { name: 'Monstruo' })
+    for (const label of ['EVO 0', 'EVO 1', 'EVO 2', 'EVO 3']) {
+      expect(within(monster).getByText(label)).toBeTruthy()
+    }
+    expect(within(monster).queryByText(/Evo \d\/3/)).toBeNull()
+    expect(within(monster).queryByText(/Siguiente:/)).toBeNull()
+    expect(within(monster).getByText('(35/60)')).toBeTruthy()
+    expect(within(monster).getByRole('progressbar', { name: 'Progreso hacia Evolución II' })).toBeTruthy()
+  })
+
   it('muestra el expertise total y los 8 arquetipos', () => {
     renderHome()
 
@@ -129,16 +142,13 @@ describe('HomePage', () => {
     expect(await screen.findAllByText('Nv. 4')).toHaveLength(1)
   })
 
-  it('muestra el botón Logros sin contador en Accesos', async () => {
-    mocks.listUnlocked.mockResolvedValue([{ id: 'a1' }, { id: 'a2' }])
-
+  it('muestra el botón Contactos en Accesos', async () => {
     renderHome()
 
     const accesses = screen.getByRole('region', { name: 'Accesos' })
-    const link = await within(accesses).findByRole('link', { name: 'Logros' })
-    expect(link.getAttribute('href')).toBe('/achievements')
-    expect(link.textContent).not.toContain('conseguidos')
-    expect(link.textContent).not.toContain('2')
+    const link = await within(accesses).findByRole('link', { name: 'Contactos' })
+    expect(link.getAttribute('href')).toBe('/contacts')
+    expect(within(accesses).queryByRole('link', { name: 'Logros' })).toBeNull()
   })
 
   it('abre «Tu tarjeta» desde Accesos', () => {

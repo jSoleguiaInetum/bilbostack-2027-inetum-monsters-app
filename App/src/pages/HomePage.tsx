@@ -59,7 +59,6 @@ export function HomePage() {
 
   const archetypeInfo = ARCHETYPES.find(archetype => archetype.key === user.archetype)
   const evolution = getEvolutionStage(metrics)
-  const evoLabel = `Evo ${evolution}/3`
   const level = computeLevel({
     expertise: metrics.expertise,
     wins,
@@ -114,7 +113,6 @@ export function HomePage() {
           </div>
 
           <div className="flex items-center gap-3 flex-wrap justify-center">
-            <span className="text-accent text-[10px] font-bold">{evoLabel}</span>
             <span
               className="pixel-badge text-[9px] font-bold"
               style={{ color: '#F5F340' }}
@@ -174,11 +172,11 @@ export function HomePage() {
           className="w-full max-w-sm grid grid-cols-1 gap-3"
         >
           <Link
-            to="/achievements"
+            to="/contacts"
             className="snes-button has-turquoise-color pixel-button-turquoise flex flex-col items-center justify-center gap-2 px-3 py-3 min-h-16 text-center"
           >
-            <span className="text-xl leading-none" aria-hidden="true">🏆</span>
-            <span>Logros</span>
+            <span className="text-xl leading-none" aria-hidden="true">🤝</span>
+            <span>Contactos</span>
           </Link>
           <button
             type="button"

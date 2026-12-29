@@ -127,12 +127,16 @@ test.describe('U1 — Participante estándar', () => {
     expect(await metricValue(page, 'Expertise')).toBe('34')
     expect(await metricValue(page, 'Aura Tech')).toBe('27')
 
-    // Próxima evolución en el contenedor de Monstruo de la Home.
+    // Progreso de evolución en el contenedor de Monstruo de la Home.
     const monsterSection = page.getByRole('region', { name: 'Monstruo' })
     await expect(monsterSection.getByRole('progressbar', { name: /Progreso hacia Evolución III/ })).toBeVisible()
-    await expect(monsterSection.getByText(/Siguiente:/)).toBeVisible()
-    await expect(monsterSection.getByText(/Evolución III/)).toBeVisible()
+    await expect(monsterSection.getByText(/Siguiente:/)).toHaveCount(0)
     await expect(monsterSection.getByText(/\(61\/120\)/)).toBeVisible()
+    for (const label of ['EVO 0', 'EVO 1', 'EVO 2', 'EVO 3']) {
+      await expect(monsterSection.getByText(label, { exact: true })).toBeVisible()
+    }
+    // El nivel sigue junto al monstruo, pero ya no se duplica con «Evo n/3».
+    await expect(monsterSection.getByText(/Evo \d\/3/)).toHaveCount(0)
 
     // Los logros recientes viven en /achievements (la Home actual no los pinta).
     await page.goto('/achievements')
@@ -166,9 +170,9 @@ test.describe('U1 — Participante estándar', () => {
     await expect(page.getByRole('region', { name: 'Monstruo' })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Expertise' })).toBeVisible()
     const accesses = page.getByRole('region', { name: 'Accesos' })
-    await expect(accesses.getByRole('link', { name: 'Logros' })).toHaveAttribute('href', '/achievements')
+    await expect(accesses.getByRole('link', { name: 'Contactos' })).toHaveAttribute('href', '/contacts')
     await expect(accesses.getByRole('button', { name: /Tu tarjeta/ })).toBeVisible()
-    // Los bloques antiguos (Contactos, Historial, Inventario, Misiones) salen de la Home.
+    // Los bloques antiguos (desplegables de Historial, Inventario, Misiones) salen de la Home.
     const homeMain = page.locator('main')
     await expect(homeMain.getByRole('button', { name: 'Mi QR', exact: true })).toHaveCount(0)
     await expect(homeMain.getByRole('button', { name: /Historial/ })).toHaveCount(0)

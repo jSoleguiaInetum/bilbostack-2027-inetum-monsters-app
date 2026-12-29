@@ -481,7 +481,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
       '02-participante',
       '01-home',
       'Home',
-      'P1: Home con 3 contenedores — Monstruo (con tipo y evolución), Expertise (total y por arquetipo) y Accesos (logros y tarjeta).',
+      'P1: Home con 3 contenedores - Monstruo (con tipo y evolución), Expertise (total y por arquetipo) y Accesos (contactos y tarjeta).',
     )
 
     await expect(page.getByRole('region', { name: 'Monstruo' }).getByRole('progressbar')).toBeVisible()
