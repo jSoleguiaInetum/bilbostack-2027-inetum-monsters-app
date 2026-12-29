@@ -240,7 +240,7 @@ test.describe('Combates', () => {
     await spaNavigate(page, `/user/${SEED_PEOPLE.andrej.id}`, {
       payload: personPayload(SEED_PEOPLE.andrej),
     })
-    await expect(page.getByRole('heading', { name: '👤 Participante encontrado' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Andrej IA', exact: true })).toBeVisible()
     await page.getByRole('button', { name: /Combatir/ }).click()
     await expect(page.getByRole('heading', { name: '⚔️ COMBATE ⚔️' })).toBeVisible()
 

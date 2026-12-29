@@ -452,7 +452,7 @@ test.describe('U2 — Participante con otro arquetipo', () => {
       state: undefined,
       payload: personPayload(SEED_PEOPLE.ada),
     })
-    await expect(page.getByRole('heading', { name: '👤 Participante encontrado' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Ada E2E', exact: true })).toBeVisible()
     await page.getByRole('button', { name: /Añadir contacto/ }).click()
     await expect(page.getByRole('button', { name: /Añadir contacto/ })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /Combatir/ })).toHaveCount(0)
@@ -589,6 +589,8 @@ test.describe('U2 — Participante con otro arquetipo', () => {
     await expect(page.getByRole('heading', { name: 'Contactos', exact: true })).toBeVisible()
     await expect(page.locator('main button.snes-blockquote')).toHaveCount(20)
     await expect(page.getByText('Página 1 de 2')).toBeVisible()
+    // La lista de contactos no muestra la fecha de conexión.
+    await expect(page.locator('main').last()).not.toContainText(/\b\d{1,2} (ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\b/i)
 
     await page.getByRole('button', { name: 'Página siguiente' }).click()
     await expect(page.locator('main button.snes-blockquote')).toHaveCount(5)
@@ -624,7 +626,7 @@ test.describe('Interacciones cruzadas (sección 12)', () => {
     await spaNavigate(page, `/user/${SEED_PEOPLE.andrej.id}`, {
       payload: personPayload(SEED_PEOPLE.andrej),
     })
-    await expect(page.getByRole('heading', { name: '👤 Participante encontrado' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Andrej IA', exact: true })).toBeVisible()
     await page.getByRole('button', { name: /Añadir contacto/ }).click()
     await expect(page.getByRole('button', { name: /Añadir contacto/ })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /Combatir/ })).toHaveCount(0)
@@ -738,7 +740,7 @@ test.describe('Criterios para darlo por cubierto', () => {
     await spaNavigate(page, `/user/${SEED_PEOPLE.ada.id}`, {
       payload: personPayload(SEED_PEOPLE.ada),
     })
-    await expect(page.getByRole('heading', { name: '👤 Participante encontrado' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Ada E2E', exact: true })).toBeVisible()
     await page.getByRole('button', { name: /Añadir contacto/ }).click()
     await expect(page.getByRole('button', { name: /Añadir contacto/ })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /Combatir/ })).toHaveCount(0)

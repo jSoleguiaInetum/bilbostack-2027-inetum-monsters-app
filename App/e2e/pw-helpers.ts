@@ -440,7 +440,7 @@ export async function startBattleViaUserCard(
   target: { id: string; name: string; email: string; archetype: string },
 ): Promise<void> {
   await spaNavigate(page, `/user/${target.id}`, { payload: personPayload(target) })
-  await expect(page.getByRole('heading', { name: '👤 Participante encontrado' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: target.name, exact: true })).toBeVisible()
   await page.getByRole('button', { name: /Combatir/ }).click()
   await expect(page.getByRole('heading', { name: '⚔️ COMBATE ⚔️' })).toBeVisible()
 }

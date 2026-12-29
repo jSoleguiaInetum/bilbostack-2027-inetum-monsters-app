@@ -5,6 +5,7 @@ import { useMetrics } from '../lib/MetricsProvider'
 import { MonsterCard } from '../monster/MonsterCard'
 import { MonsterFrame } from '../components/MonsterFrame'
 import { MonsterSkeleton } from '../components/MonsterSkeleton'
+import { EvolutionProgress } from '../components/EvolutionProgress'
 import { RarityBadge } from '../monster/RarityBadge'
 import { generateMonster } from '../monster/generator'
 import { getEvolutionStage } from '../lib/evolution'
@@ -174,6 +175,7 @@ export function UserCardPage() {
   const archetypeInfo = ARCHETYPES.find(a => a.key === targetArchetype)
   const evolution = targetMetrics ? getEvolutionStage(targetMetrics) : 0
 
+  const fromScan = Boolean(payloadFromState) || hasStateContact
   const showCombat = Boolean(payloadFromState) && !connected && !alreadyFought && targetId !== user?.id
   const syncEnabled = appShouldUseSyncBattles(DATA_MODE, isEnabled('syncBattles'))
 
@@ -231,43 +233,105 @@ export function UserCardPage() {
 
   return (
     <div className="bg-background flex flex-col min-h-screen">
-      <header className="page-header px-6 py-4">
-        <p className="text-tech text-[9px]">QR escaneado</p>
-        <h1 className="text-lg font-bold text-white">👤 Participante encontrado</h1>
+      <header className="page-header flex items-start justify-between gap-3 px-5 py-4">
+        <div className="min-w-0">
+          <p className="text-tech text-[9px]">{fromScan ? 'QR escaneado' : 'Contacto'}</p>
+          <h1 className="text-lg font-bold text-white truncate">{targetName ?? 'Participante encontrado'}</h1>
+        </div>
+        <div className="flex flex-col items-end gap-2">
+          <span className="pixel-badge text-[9px] font-bold" style={{ color: '#4DC9FF' }}>
+            {archetypeInfo?.name ?? targetArchetype}
+          </span>
+          {!fromScan && (
+            <button
+              type="button"
+              onClick={() => navigate('/contacts')}
+              className="text-tech hover:text-white text-[9px] transition-colors inline-flex items-center min-h-[44px] px-1"
+            >
+              ← Contactos
+            </button>
+          )}
+        </div>
       </header>
 
-      <main className="flex-1 flex flex-col items-center justify-center gap-6 px-6 py-8">
-        <MonsterFrame borderColor="#E20074" size={220}>
-          {params ? (
-            <MonsterCard params={params} archetype={targetArchetype} evolution={evolution} size={180} />
-          ) : (
-            <MonsterSkeleton size={180} />
-          )}
-        </MonsterFrame>
+      <main className="flex flex-col items-center gap-5 px-4 py-6">
+        <section
+          aria-label="Monstruo"
+          className="w-full max-w-sm pixel-panel flex flex-col items-center gap-4 p-5 text-center"
+        >
+          <MonsterFrame borderColor="#F5F340" size={200}>
+            {params ? (
+              <MonsterCard params={params} archetype={targetArchetype} evolution={evolution} size={164} />
+            ) : (
+              <MonsterSkeleton size={164} />
+            )}
+          </MonsterFrame>
 
-        <div className="text-center flex flex-col items-center gap-1">
-          <p className="text-xl font-bold text-white">{params?.monsterName ?? '…'}</p>
-          <p className="text-tech text-[10px]">{params?.fullSpecies ?? '…'}</p>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap justify-center">
-          {params && <RarityBadge rarity={params.rarity} />}
-          <span className="text-accent text-[10px] font-bold">Evo {evolution}/3</span>
-        </div>
-
-        <div className="text-center">
-          <p className="text-white text-sm font-bold">
-            {targetName} · {archetypeInfo?.name ?? targetArchetype}
-          </p>
-          {targetLevel !== null && (
-            <p className="text-accent text-[10px] font-bold mt-1">🎖️ Nivel {targetLevel}</p>
-          )}
-          {targetMetrics && (
-            <p className="text-tech text-[10px] mt-1">
-              ⚡ {targetMetrics.expertise} Expertise · ✨ {targetMetrics.auraTech} Aura Tech
+          <div className="flex flex-col items-center gap-2">
+            <p className="text-xl font-bold text-white">{params?.monsterName ?? '…'}</p>
+            <p className="text-tech text-[10px]">
+              <span className="text-white">{params?.fullSpecies ?? '…'}</span>
             </p>
+          </div>
+
+          <div className="flex items-center gap-3 flex-wrap justify-center">
+            {params && <RarityBadge rarity={params.rarity} />}
+            {targetLevel !== null && (
+              <span className="pixel-badge text-[9px] font-bold" style={{ color: '#F5F340' }}>
+                Nv. {targetLevel}
+              </span>
+            )}
+          </div>
+
+          {targetMetrics && (
+            <div className="w-full">
+              <EvolutionProgress metrics={targetMetrics} />
+            </div>
           )}
-        </div>
+        </section>
+
+        {targetMetrics && (
+          <section
+            aria-label="Expertise"
+            className="w-full max-w-sm pixel-panel flex flex-col gap-4 p-5"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="text-center flex-1">
+                <p className="text-[9px] text-tech">Expertise</p>
+                <p className="text-2xl font-bold text-accent">{targetMetrics.expertise}</p>
+              </div>
+              <div className="text-center flex-1">
+                <p className="text-[9px] text-tech">Aura Tech</p>
+                <p className="text-2xl font-bold text-secondary">{targetMetrics.auraTech}</p>
+              </div>
+            </div>
+
+            <h2 className="text-[10px] font-bold text-white">Expertise por arquetipo</h2>
+            <ul className="flex flex-col gap-2">
+              {ARCHETYPES.map((archetype) => {
+                const value = targetMetrics.expertiseByArchetype[archetype.key as Archetype] ?? 0
+                const isOwn = archetype.key === targetArchetype
+                return (
+                  <li
+                    key={archetype.key}
+                    aria-label={`Expertise ${archetype.name}`}
+                    className={[
+                      'flex items-center justify-between gap-2 border px-2 py-2 min-w-0',
+                      isOwn ? 'border-secondary bg-dark' : 'border-primary bg-surface',
+                    ].join(' ')}
+                    style={isOwn ? { borderColor: '#E20074' } : { borderColor: '#2F3C66' }}
+                  >
+                    <span className="flex items-center gap-1 min-w-0">
+                      <span aria-hidden="true">{archetype.icon}</span>
+                      <span className="text-[8px] text-tech truncate">{archetype.name}</span>
+                    </span>
+                    <span className="text-[10px] font-bold text-accent">{value}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
 
         {relationshipLoaded && (
           connected && alreadyFought ? (
@@ -279,29 +343,32 @@ export function UserCardPage() {
               ✅ Ya es tu contacto
             </p>
           ) : (
-            <div className={[
-              'grid gap-3 w-full max-w-sm',
-              showCombat ? 'grid-cols-1 min-[360px]:grid-cols-2' : 'grid-cols-1',
-            ].join(' ')}>
+            <section
+              aria-label="Acciones"
+              className={[
+                'w-full max-w-sm grid gap-3',
+                showCombat ? 'grid-cols-1 min-[360px]:grid-cols-2' : 'grid-cols-1',
+              ].join(' ')}
+            >
               {showCombat && (
                 <button
                   onClick={handleCombat}
                   disabled={challenging}
-                  className="snes-button has-rose-color flex flex-col items-center justify-center gap-3 py-3 min-h-[44px]"
+                  className="snes-button has-rose-color flex flex-col items-center justify-center gap-2 px-3 py-3 min-h-16 text-center"
                 >
-                  <span className="text-2xl leading-none">⚔️</span>
-                  <span className="leading-relaxed text-center">{challenging ? 'Retando…' : 'Combatir'}</span>
+                  <span className="text-xl leading-none" aria-hidden="true">⚔️</span>
+                  <span>{challenging ? 'Retando…' : 'Combatir'}</span>
                 </button>
               )}
 
               <button
                 onClick={handleConnect}
-                className="snes-button has-turquoise-color flex flex-col items-center justify-center gap-3 py-3 min-h-[44px]"
+                className="snes-button has-turquoise-color pixel-button-turquoise flex flex-col items-center justify-center gap-2 px-3 py-3 min-h-16 text-center"
               >
-                <span className="text-2xl leading-none">🤝</span>
-                <span className="leading-relaxed text-center">Añadir contacto</span>
+                <span className="text-xl leading-none" aria-hidden="true">🤝</span>
+                <span>Añadir contacto</span>
               </button>
-            </div>
+            </section>
           )
         )}
 

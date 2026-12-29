@@ -132,12 +132,9 @@ export function ContactsPage() {
                       <p className="text-white text-sm font-bold truncate">{contact.name}</p>
                       <p className="text-tech text-[10px]">{archInfo?.icon} {archInfo?.name}</p>
                     </div>
-                    <div className="flex flex-col items-end gap-1">
-                      <span className="text-lg">{originIcon(contact.origin ?? 'contact')}</span>
-                      <span className="text-tech text-[9px]">
-                        {new Date(contact.connectedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
-                      </span>
-                    </div>
+                    <span className="text-lg" aria-label="Origen del contacto">
+                      {originIcon(contact.origin ?? 'contact')}
+                    </span>
                   </button>
                 )
               })}

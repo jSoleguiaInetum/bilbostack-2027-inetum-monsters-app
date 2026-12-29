@@ -638,7 +638,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
     )
 
     await page.getByRole('button', { name: /Grace Ops/ }).click()
-    await expect(page.getByRole('heading', { name: 'Participante encontrado' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Grace Ops', exact: true })).toBeVisible()
     await expect(page.getByText(/Grace Ops/)).toBeVisible()
     await capture(
       page,
@@ -657,8 +657,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
         archetype: 'product',
       },
     })
-    await expect(page.getByRole('heading', { name: 'Participante encontrado' })).toBeVisible()
-    await expect(page.getByText(/Edsger PM/)).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Edsger PM', exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Añadir contacto' })).toBeVisible()
     await capture(
       page,
@@ -689,7 +688,7 @@ test('recorrido completo: público, participante y admin', async ({ browser }) =
         archetype: 'multiclass',
       },
     })
-    await expect(page.getByRole('heading', { name: 'Participante encontrado' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Alan Kay', exact: true })).toBeVisible()
     await page.getByRole('button', { name: /Combatir/ }).click()
     await expect(page.getByRole('heading', { name: /COMBATE/ })).toBeVisible()
     await settle(page, 500)

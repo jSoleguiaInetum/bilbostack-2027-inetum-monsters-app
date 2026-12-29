@@ -210,4 +210,30 @@ describe('UserCardPage combat rule', () => {
     expect(await screen.findByRole('button', { name: /Añadir contacto/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Combatir/ })).toBeNull()
   })
+
+  it('(10) la ficha del contacto se asemeja a la de usuario: cabecera, monstruo y Expertise', async () => {
+    mocks.get.mockResolvedValue({
+      expertise: 35,
+      auraTech: 26,
+      expertiseByArchetype: { ...emptyExpertiseByArchetype(), developer: 12, ux: 23 },
+      history: [],
+    })
+    renderPage({ withPayload: false })
+
+    expect(await screen.findByRole('heading', { name: 'Bea' })).toBeTruthy()
+    expect(screen.getByText('Contacto')).toBeTruthy()
+    expect(screen.queryByText(/Evo \d\/3/)).toBeNull()
+
+    const monster = await screen.findByRole('region', { name: 'Monstruo' })
+    for (const label of ['EVO 0', 'EVO 1', 'EVO 2', 'EVO 3']) {
+      expect(monster.textContent).toContain(label)
+    }
+    await waitFor(() => expect(monster.textContent).toContain('Nv. 4'))
+
+    const expertise = screen.getByRole('region', { name: 'Expertise' })
+    expect(expertise.textContent).toContain('Expertise')
+    expect(expertise.textContent).toContain('Aura Tech')
+    expect(expertise.textContent).toContain('Expertise por arquetipo')
+    expect(screen.getByLabelText('Expertise UX / Design').textContent).toContain('23')
+  })
 })
