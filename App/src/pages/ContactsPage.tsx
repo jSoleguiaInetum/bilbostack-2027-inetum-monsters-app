@@ -85,7 +85,7 @@ export function ContactsPage() {
 
   return (
     <div className="bg-background flex flex-col">
-      <header className="flex justify-between items-center px-6 py-4 border-b border-primary">
+      <header className="page-header flex justify-between items-center px-6 py-4">
         <h1 className="text-lg font-bold text-white">Contactos</h1>
         <span className="text-tech text-sm">{contacts.length}</span>
       </header>
@@ -115,10 +115,10 @@ export function ContactsPage() {
                 return (
                   <button
                     key={contact.userId}
-                    onClick={() => navigate(`/user/${contact.userId}`)}
+                    onClick={() => navigate(`/user/${contact.userId}`, { state: { fromContacts: true } })}
                     className="snes-blockquote p-3 flex items-center gap-3 cursor-pointer transition-all hover:border-secondary"
                   >
-                    <div className="w-12 h-12 flex-shrink-0">
+                    <div className="flex-shrink-0" style={{ width: 48, height: 48 }}>
                       {contact.params && (
                         <MonsterCard
                           params={contact.params}
@@ -132,7 +132,7 @@ export function ContactsPage() {
                       <p className="text-white text-sm font-bold truncate">{contact.name}</p>
                       <p className="text-tech text-[10px]">{archInfo?.icon} {archInfo?.name}</p>
                     </div>
-                    <span className="text-lg" aria-label="Origen del contacto">
+                    <span className="flex items-center justify-center text-[23px] leading-none" aria-label="Origen del contacto">
                       {originIcon(contact.origin ?? 'contact')}
                     </span>
                   </button>

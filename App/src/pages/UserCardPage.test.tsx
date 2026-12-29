@@ -33,6 +33,7 @@ const mocks = vi.hoisted(() => {
     achievements: { listUnlocked, listDefinitions },
     rankings: { getByCategory },
     syncBattles: { challenge },
+    inventory: { listDefinitions: async () => [] },
   }
 
   return {
@@ -85,11 +86,13 @@ function SimulatedProbe() {
   return <div>simulated-page {location.pathname}</div>
 }
 
-function renderPage(options: { withPayload?: boolean } = {}) {
+function renderPage(options: { withPayload?: boolean; fromContacts?: boolean } = {}) {
   const withPayload = options.withPayload ?? true
-  const entry = withPayload
-    ? { pathname: '/user/u2', state: { payload: personPayload } }
-    : { pathname: '/user/u2' }
+  const entry = options.fromContacts
+    ? { pathname: '/user/u2', state: { fromContacts: true } }
+    : withPayload
+      ? { pathname: '/user/u2', state: { payload: personPayload } }
+      : { pathname: '/user/u2' }
   return render(
     <MemoryRouter initialEntries={[entry]}>
       <Routes>
@@ -242,15 +245,69 @@ describe('UserCardPage combat rule', () => {
     expect(screen.getByLabelText('Expertise UX / Design').textContent).toContain('23')
   })
 
-  it('(11) muestra el botón «Ver tarjeta» y abre la tarjeta compartible del contacto', async () => {
-    renderPage({ withPayload: false })
+  it('(11) al entrar desde Contactos muestra la tarjeta con contacto, monstruo y puntuación (sin Expertise por arquetipo)', async () => {
+    mocks.isContact.mockResolvedValue(true)
+    renderPage({ fromContacts: true })
 
-    const share = await screen.findByRole('button', { name: /Ver tarjeta/ })
-    fireEvent.click(share)
+    const contactPanel = await screen.findByRole('region', { name: 'Contacto' })
+    expect(contactPanel.textContent).toContain('Bea')
+    expect(contactPanel.textContent).toContain('UX / Design')
+    expect(contactPanel.textContent).not.toContain('Contactasteis pacíficamente')
+    expect(screen.getByRole('heading', { name: 'Bea' })).toBeTruthy()
 
-    const dialog = await screen.findByRole('dialog')
-    expect(dialog.textContent).toContain('Tarjeta de Bea')
-    expect(dialog.textContent).toContain('Comparte su monstruo en redes sociales')
-    expect(dialog.textContent).not.toContain('Tu tarjeta')
+    const monster = screen.getByRole('region', { name: 'Monstruo' })
+    await waitFor(() => expect(monster.textContent).not.toContain('…'))
+    expect(monster.textContent).toContain('Nv. 1')
+    expect(monster.textContent).toContain('🤝')
+    expect(monster.textContent).toContain('Contactasteis pacíficamente')
+    expect(monster.querySelector('.pixel-badge')?.textContent).toContain('Nv. 1')
+    const scoreBoxes = Array.from(monster.querySelectorAll('div.grid > div'))
+    expect(scoreBoxes.map(box => box.querySelector('p')?.textContent)).toEqual(['Expertise', 'Aura Tech'])
+    expect(screen.queryByText('Nivel', { selector: 'p' })).toBeNull()
+
+    expect(screen.queryByRole('region', { name: 'Expertise' })).toBeNull()
+    expect(screen.queryByText('Expertise por arquetipo')).toBeNull()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Descargar PNG' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Copiar link/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Compartir/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Ver tarjeta/ })).toBeNull()
+  })
+
+  it('(13) tras ganar el combate muestra la frase de victoria con su icono', async () => {
+    mocks.isContact.mockResolvedValue(true)
+    mocks.list.mockImplementation((userId: string) =>
+      Promise.resolve(userId === 'me'
+        ? [{ id: 'b1', opponentId: 'u2', opponentName: 'Bea', opponentArchetype: 'ux', rounds: [], outcome: 'win', timestamp: '2027-01-01T10:00:00.000Z' }]
+        : [])
+    )
+    renderPage({ fromContacts: true })
+
+    const monster = await screen.findByRole('region', { name: 'Monstruo' })
+    await waitFor(() => expect(monster.textContent).toContain('⚔️👑'))
+    expect(monster.textContent).toContain('Le venciste limpiamente en combate singular (o eso quieres que crean)')
+  })
+
+  it('(14) tras perder o empatar el combate muestra la otra frase con su icono', async () => {
+    mocks.isContact.mockResolvedValue(true)
+    mocks.list.mockImplementation((userId: string) =>
+      Promise.resolve(userId === 'me'
+        ? [{ id: 'b1', opponentId: 'u2', opponentName: 'Bea', opponentArchetype: 'ux', rounds: [], outcome: 'draw', timestamp: '2027-01-01T10:00:00.000Z' }]
+        : [])
+    )
+    renderPage({ fromContacts: true })
+
+    const monster = await screen.findByRole('region', { name: 'Monstruo' })
+    await waitFor(() => expect(monster.textContent).toContain('⚔️🤗'))
+    expect(monster.textContent).toContain('Aprendiste otra forma de no ganar un combate')
+  })
+
+  it('(12) al escanear un QR se mantiene la ficha con monstruo, Expertise y acciones', async () => {
+    renderPage()
+
+    expect(await screen.findByRole('region', { name: 'Monstruo' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Expertise' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Añadir contacto/ })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Tarjeta' })).toBeTruthy()
   })
 })

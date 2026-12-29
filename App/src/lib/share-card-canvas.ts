@@ -125,24 +125,25 @@ function drawBackground(ctx: CanvasRenderingContext2D): void {
   ctx.strokeRect(18, 18, SHARE_CARD_WIDTH - 36, SHARE_CARD_HEIGHT - 36)
 }
 
-function drawMonster(
+function drawMonsterAt(
   ctx: CanvasRenderingContext2D,
   images: HTMLImageElement[],
+  centerX: number,
+  centerY: number,
+  monsterSize: number,
 ): void {
-  const centerY = 250
-  const radius = 210
+  const radius = monsterSize * 0.64
 
-  const glow = ctx.createRadialGradient(CENTER_X, centerY, 0, CENTER_X, centerY, radius)
+  const glow = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius)
   glow.addColorStop(0, 'rgba(226, 0, 116, 0.35)')
   glow.addColorStop(0.55, 'rgba(43, 24, 64, 0.4)')
   glow.addColorStop(1, 'rgba(27, 34, 59, 0)')
   ctx.fillStyle = glow
   ctx.beginPath()
-  ctx.arc(CENTER_X, centerY, radius, 0, Math.PI * 2)
+  ctx.arc(centerX, centerY, radius, 0, Math.PI * 2)
   ctx.fill()
 
-  const monsterSize = 330
-  const monsterX = CENTER_X - monsterSize / 2
+  const monsterX = centerX - monsterSize / 2
   const monsterY = centerY - monsterSize / 2
 
   images.forEach(image => {
@@ -151,139 +152,272 @@ function drawMonster(
 
   ctx.fillStyle = 'rgba(148, 163, 184, 0.18)'
   ctx.beginPath()
-  ctx.ellipse(CENTER_X, 408, 150, 16, 0, 0, Math.PI * 2)
+  ctx.ellipse(centerX, centerY + monsterSize / 2 - 18, monsterSize * 0.45, monsterSize * 0.048, 0, 0, Math.PI * 2)
   ctx.fill()
 }
 
-interface Pill {
-  text: string
-  color: string
-  background: string
-  border: string
+function drawPanel(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): void {
+  fillRoundedRect(ctx, x, y, width, height, 18, 'rgba(35, 45, 75, 0.82)')
+  strokeRoundedRect(ctx, x, y, width, height, 18, 'rgba(47, 60, 102, 0.95)')
 }
 
-function drawPills(ctx: CanvasRenderingContext2D, pills: Pill[], y: number): void {
-  setFont(ctx, 12, 'bold')
-  const gap = 16
-  const padding = 32
-  const widths = pills.map(pill => ctx.measureText(pill.text).width + padding)
-  const total = widths.reduce((sum, width) => sum + width, 0) + gap * (pills.length - 1)
-  let x = CENTER_X - total / 2
-
-  pills.forEach((pill, index) => {
-    fillRoundedRect(ctx, x, y, widths[index], 38, 4, pill.background)
-    strokeRoundedRect(ctx, x, y, widths[index], 38, 4, pill.border)
-    ctx.fillStyle = pill.color
-    ctx.textBaseline = 'middle'
-    ctx.textAlign = 'left'
-    ctx.fillText(pill.text, x + padding / 2, y + 20)
-    ctx.textBaseline = 'top'
-    ctx.textAlign = 'center'
-    x += widths[index] + gap
-  })
-}
-
-function drawMetricColumn(
+function drawMetricBox(
   ctx: CanvasRenderingContext2D,
   label: string,
   value: number,
   color: string,
   x: number,
+  y: number,
   width: number,
+  height: number,
 ): void {
-  const y = 632
-  const height = 110
-
-  fillRoundedRect(ctx, x, y, width, height, 12, COLORS.surface)
-  strokeRoundedRect(ctx, x, y, width, height, 12, 'rgba(47, 60, 102, 0.95)')
+  fillRoundedRect(ctx, x, y, width, height, 10, 'rgba(27, 34, 59, 0.55)')
+  strokeRoundedRect(ctx, x, y, width, height, 10, 'rgba(47, 60, 102, 0.95)')
 
   ctx.textAlign = 'center'
-  setFont(ctx, 42, 'bold')
-  ctx.fillStyle = color
-  ctx.fillText(String(value), x + width / 2, y + 40)
-
   setFont(ctx, 12, 'bold')
   ctx.fillStyle = COLORS.tech
-  ctx.fillText(label, x + width / 2, y + 80)
+  ctx.fillText(label, x + width / 2, y + 34)
+
+  setFont(ctx, 42, 'bold')
+  ctx.fillStyle = color
+  ctx.fillText(String(value), x + width / 2, y + 78)
+}
+
+function drawLevelBadge(
+  ctx: CanvasRenderingContext2D,
+  level: number,
+  centerX: number,
+  y: number,
+): void {
+  const text = `Nv. ${level}`
+  setFont(ctx, 16, 'bold')
+  const width = ctx.measureText(text).width + 44
+  const height = 46
+  const x = centerX - width / 2
+
+  fillRoundedRect(ctx, x, y, width, height, 6, 'rgba(245, 243, 64, 0.12)')
+  strokeRoundedRect(ctx, x, y, width, height, 6, COLORS.accent)
+
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = COLORS.accent
+  ctx.fillText(text, centerX, y + height / 2 + 1)
+  ctx.textBaseline = 'top'
 }
 
 /** Rejilla 2×4 con el expertise de cada uno de los 8 arquetipos. */
-function drawArchetypeBreakdown(ctx: CanvasRenderingContext2D, model: ShareCardModel): void {
-  const startY = 756
-  const rowHeight = 34
-  const columnWidth = (SHARE_CARD_WIDTH - MARGIN * 2 - 24) / 2
-  const fontSize = 11
+function drawArchetypeBreakdown(
+  ctx: CanvasRenderingContext2D,
+  model: ShareCardModel,
+  panelX: number,
+  panelY: number,
+  panelWidth: number,
+  panelHeight: number,
+): void {
+  drawPanel(ctx, panelX, panelY, panelWidth, panelHeight)
+
+  const paddingX = 36
+  setFont(ctx, 13, 'bold')
+  ctx.fillStyle = COLORS.tech
+  ctx.textAlign = 'left'
+  ctx.fillText('EXPERTISE POR ARQUETIPO', panelX + paddingX, panelY + 28)
+
+  const columnGap = 56
+  const columnWidth = (panelWidth - paddingX * 2 - columnGap) / 2
+  const startY = panelY + 82
+  const rowHeight = 42
+  const rowGap = 12
 
   for (let index = 0; index < ARCHETYPES.length; index++) {
     const archetype = ARCHETYPES[index]
     const column = Math.floor(index / 4)
     const row = index % 4
-    const x = MARGIN + column * (columnWidth + 24)
-    const y = startY + row * rowHeight
+    const x = panelX + paddingX + column * (columnWidth + columnGap)
+    const y = startY + row * (rowHeight + rowGap)
     const value = model.expertiseByArchetype[archetype.key] ?? 0
 
-    setFont(ctx, fontSize)
+    fillRoundedRect(ctx, x, y, columnWidth, rowHeight, 10, 'rgba(27, 34, 59, 0.55)')
+    strokeRoundedRect(ctx, x, y, columnWidth, rowHeight, 10, 'rgba(47, 60, 102, 0.95)')
+
+    const textY = y + rowHeight / 2 + 1
+    ctx.textBaseline = 'middle'
+
+    setFont(ctx, 13)
     ctx.fillStyle = COLORS.tech
     ctx.textAlign = 'left'
-    ctx.fillText(`${archetype.icon} ${archetype.name}`, x, y)
+    ctx.fillText(`${archetype.icon} ${archetype.name}`, x + 16, textY)
 
-    setFont(ctx, fontSize, 'bold')
+    setFont(ctx, 15, 'bold')
     ctx.fillStyle = COLORS.accent
     ctx.textAlign = 'right'
-    ctx.fillText(String(value), x + columnWidth, y)
+    ctx.fillText(String(value), x + columnWidth - 16, textY)
+
+    ctx.textBaseline = 'top'
   }
   ctx.textAlign = 'center'
 }
 
-function drawContent(ctx: CanvasRenderingContext2D, model: ShareCardModel): void {
+/**
+ * Tarjeta general en 3 contenedores:
+ * 1) monstruo (50%) + ficha con nombre, tipo, nivel, Expertise y Aura Tech,
+ * 2) expertise por arquetipo,
+ * 3) pie con branding (se dibuja aparte).
+ */
+function drawMonsterCard(
+  ctx: CanvasRenderingContext2D,
+  model: ShareCardModel,
+  images: HTMLImageElement[],
+): void {
+  const panelX = 56
+  const panelWidth = SHARE_CARD_WIDTH - panelX * 2
+  const heroY = 56
+  const heroHeight = 526
+
+  // Contenedor 1: monstruo a la izquierda (50%) e información a la derecha.
+  drawPanel(ctx, panelX, heroY, panelWidth, heroHeight)
+
+  const halfWidth = panelWidth / 2
+  const monsterCenterX = panelX + halfWidth / 2
+  const monsterCenterY = heroY + heroHeight / 2
+  drawMonsterAt(ctx, images, monsterCenterX, monsterCenterY, 380)
+
+  const infoCenterX = panelX + halfWidth + halfWidth / 2
+  const infoWidth = halfWidth - 44
+
   ctx.textAlign = 'center'
 
-  if (model.featured) {
-    setFont(ctx, 56)
-    ctx.fillStyle = COLORS.text
-    ctx.fillText(model.featured.icon, CENTER_X, 470)
-
-    const nameSize = fitFontSize(ctx, model.featured.name, SHARE_CARD_WIDTH - MARGIN * 2, 34, 16)
-    setFont(ctx, nameSize, 'bold')
-    ctx.fillStyle = COLORS.text
-    ctx.fillText(model.featured.name, CENTER_X, 540)
-
-    setFont(ctx, 14, 'bold')
-    ctx.fillStyle = COLORS.tech
-    ctx.fillText(`de ${model.userName} · Nv. ${model.level}`, CENTER_X, 586)
-    return
-  }
-
-  const titleSize = fitFontSize(ctx, model.monsterName, SHARE_CARD_WIDTH - MARGIN * 2, 44, 20)
+  const titleSize = fitFontSize(ctx, model.monsterName, infoWidth, 36, 16)
   setFont(ctx, titleSize, 'bold')
   ctx.fillStyle = COLORS.text
-  ctx.fillText(model.monsterName, CENTER_X, 472)
+  ctx.fillText(model.monsterName, infoCenterX, 122)
 
-  setFont(ctx, 15)
+  const speciesSize = fitFontSize(ctx, model.fullSpecies, infoWidth, 14, 10)
+  setFont(ctx, speciesSize)
   ctx.fillStyle = COLORS.tech
-  ctx.fillText(model.fullSpecies, CENTER_X, 524)
+  ctx.fillText(model.fullSpecies, infoCenterX, 182)
 
-  setFont(ctx, 12)
-  ctx.fillStyle = COLORS.muted
-  ctx.fillText(`de ${model.userName}`, CENTER_X, 558)
+  drawLevelBadge(ctx, model.level, infoCenterX, 232)
 
-  const pills: Pill[] = []
-  if (model.evolutionLabel) {
-    pills.push({
-      text: model.evolutionLabel,
-      color: COLORS.tech,
-      background: 'rgba(148, 163, 184, 0.10)',
-      border: 'rgba(148, 163, 184, 0.45)',
-    })
-  }
-  if (pills.length > 0) drawPills(ctx, pills, 584)
+  const boxGap = 20
+  const boxWidth = (infoWidth - boxGap) / 2
+  const boxY = 340
+  const boxHeight = 150
+  const boxesX = infoCenterX - infoWidth / 2
+  drawMetricBox(ctx, 'Expertise', model.expertise, COLORS.accent, boxesX, boxY, boxWidth, boxHeight)
+  drawMetricBox(ctx, 'Aura Tech', model.auraTech, COLORS.secondary, boxesX + boxWidth + boxGap, boxY, boxWidth, boxHeight)
 
-  const columnGap = 20
-  const columnWidth = (SHARE_CARD_WIDTH - MARGIN * 2 - columnGap * 2) / 3
-  drawMetricColumn(ctx, 'NIVEL', model.level, COLORS.text, MARGIN, columnWidth)
-  drawMetricColumn(ctx, 'EXPERTISE', model.expertise, COLORS.accent, MARGIN + columnWidth + columnGap, columnWidth)
-  drawMetricColumn(ctx, 'AURA TECH', model.auraTech, COLORS.secondary, MARGIN + (columnWidth + columnGap) * 2, columnWidth)
-  drawArchetypeBreakdown(ctx, model)
+  // Contenedor 2: expertise por arquetipo.
+  const breakdownY = 600
+  const breakdownHeight = 322
+  drawArchetypeBreakdown(ctx, model, panelX, breakdownY, panelWidth, breakdownHeight)
+}
+
+/**
+ * Tarjeta de logro en 3 contenedores:
+ * 1) monstruo (50%) + nombre, tipo y nivel,
+ * 2) detalle del logro en 3 sub-paneles (intro, icono + nombre, recompensa),
+ * 3) pie con branding (se dibuja aparte, igual que en la tarjeta de usuario).
+ */
+function drawAchievementCard(
+  ctx: CanvasRenderingContext2D,
+  model: ShareCardModel,
+  images: HTMLImageElement[],
+): void {
+  if (!model.featured) return
+
+  const panelX = 56
+  const panelWidth = SHARE_CARD_WIDTH - panelX * 2
+  const heroY = 56
+  const heroHeight = 420
+
+  // Contenedor 1: monstruo a la izquierda (50%) e información a la derecha.
+  drawPanel(ctx, panelX, heroY, panelWidth, heroHeight)
+
+  const halfWidth = panelWidth / 2
+  drawMonsterAt(ctx, images, panelX + halfWidth / 2, heroY + heroHeight / 2, 380)
+
+  const infoCenterX = panelX + halfWidth + halfWidth / 2
+  const infoWidth = halfWidth - 44
+
+  ctx.textAlign = 'center'
+  const titleSize = fitFontSize(ctx, model.monsterName, infoWidth, 36, 16)
+  setFont(ctx, titleSize, 'bold')
+  ctx.fillStyle = COLORS.text
+  ctx.fillText(model.monsterName, infoCenterX, 176)
+
+  const speciesSize = fitFontSize(ctx, model.fullSpecies, infoWidth, 14, 10)
+  setFont(ctx, speciesSize)
+  ctx.fillStyle = COLORS.tech
+  ctx.fillText(model.fullSpecies, infoCenterX, 236)
+
+  drawLevelBadge(ctx, model.level, infoCenterX, 288)
+
+  // Contenedor 2: detalle del logro con 3 sub-paneles en columna.
+  const detailY = 496
+  const detailHeight = 424
+  drawPanel(ctx, panelX, detailY, panelWidth, detailHeight)
+
+  const innerWidth = panelWidth - 48
+
+  const introY = 520
+  const introHeight = 88
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  setFont(ctx, 16, 'bold')
+  ctx.fillStyle = COLORS.tech
+  ctx.fillText('consiguió el logro:', CENTER_X, introY + introHeight / 2 + 1)
+
+  const achievementY = 632
+  const achievementHeight = 148
+  const achievementCenterY = achievementY + achievementHeight / 2
+  setFont(ctx, 44)
+  const iconWidth = ctx.measureText(model.featured.icon).width
+  const nameMaxWidth = innerWidth - 80 - iconWidth - 24
+  const achievementNameSize = fitFontSize(ctx, model.featured.name, nameMaxWidth, 30, 14)
+  setFont(ctx, achievementNameSize, 'bold')
+  const achievementNameWidth = ctx.measureText(model.featured.name).width
+  const achievementGap = 24
+  const achievementTotal = iconWidth + achievementGap + achievementNameWidth
+  const achievementStartX = CENTER_X - achievementTotal / 2
+
+  ctx.textAlign = 'left'
+  setFont(ctx, 44)
+  ctx.fillStyle = COLORS.text
+  ctx.fillText(model.featured.icon, achievementStartX, achievementCenterY + 1)
+  setFont(ctx, achievementNameSize, 'bold')
+  ctx.fillStyle = COLORS.text
+  ctx.fillText(model.featured.name, achievementStartX + iconWidth + achievementGap, achievementCenterY + 2)
+
+  const rewardY = 804
+  const rewardHeight = 92
+
+  const rewardLabel = 'y su recompensa: '
+  const rewardValue = model.featuredReward ?? '+2 Aura Tech'
+  setFont(ctx, 14)
+  const rewardLabelWidth = ctx.measureText(rewardLabel).width
+  setFont(ctx, 16, 'bold')
+  const rewardValueWidth = ctx.measureText(rewardValue).width
+  const rewardStartX = CENTER_X - (rewardLabelWidth + rewardValueWidth) / 2
+  const rewardCenterY = rewardY + rewardHeight / 2 + 1
+
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'middle'
+  setFont(ctx, 14)
+  ctx.fillStyle = COLORS.tech
+  ctx.fillText(rewardLabel, rewardStartX, rewardCenterY)
+  setFont(ctx, 16, 'bold')
+  ctx.fillStyle = COLORS.accent
+  ctx.fillText(rewardValue, rewardStartX + rewardLabelWidth, rewardCenterY)
+
+  ctx.textBaseline = 'top'
+  ctx.textAlign = 'center'
 }
 
 function drawBranding(ctx: CanvasRenderingContext2D): void {
@@ -329,8 +463,11 @@ export async function drawShareCard(
   ctx.textAlign = 'left'
 
   drawBackground(ctx)
-  drawMonster(ctx, images)
-  drawContent(ctx, model)
+  if (model.featured) {
+    drawAchievementCard(ctx, model, images)
+  } else {
+    drawMonsterCard(ctx, model, images)
+  }
   drawBranding(ctx)
 }
 

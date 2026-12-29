@@ -6,7 +6,7 @@ import { MonsterCard } from '../monster/MonsterCard'
 import { MonsterFrame } from '../components/MonsterFrame'
 import { MonsterSkeleton } from '../components/MonsterSkeleton'
 import { EvolutionProgress } from '../components/EvolutionProgress'
-import { ShareCardModal } from '../components/ShareCardModal'
+import { ShareCardBody } from '../components/ShareCardModal'
 import { RarityBadge } from '../monster/RarityBadge'
 import { generateMonster } from '../monster/generator'
 import { getEvolutionStage } from '../lib/evolution'
@@ -52,10 +52,10 @@ export function UserCardPage() {
   const [targetLevel, setTargetLevel] = useState<number | null>(null)
   const [connected, setConnected] = useState(false)
   const [alreadyFought, setAlreadyFought] = useState(false)
+  const [myBattleOutcome, setMyBattleOutcome] = useState<'win' | 'loss' | 'draw' | null>(null)
   const [relationshipLoaded, setRelationshipLoaded] = useState(false)
   const [challenging, setChallenging] = useState(false)
   const [challengeError, setChallengeError] = useState<string | null>(null)
-  const [shareOpen, setShareOpen] = useState(false)
 
   useEffect(() => {
     if (!id) {
@@ -141,6 +141,7 @@ export function UserCardPage() {
     if (!user || !targetId) {
       setConnected(false)
       setAlreadyFought(false)
+      setMyBattleOutcome(null)
       setRelationshipLoaded(false)
       return
     }
@@ -150,10 +151,17 @@ export function UserCardPage() {
     Promise.allSettled([
       contacts.isContact(user.id, targetId),
       battles.hasFought(user.id, targetId),
-    ]).then(([contactResult, foughtResult]) => {
+      battles.list(user.id),
+    ]).then(([contactResult, foughtResult, listResult]) => {
       if (!active) return
       setConnected(contactResult.status === 'fulfilled' ? contactResult.value : false)
       setAlreadyFought(foughtResult.status === 'fulfilled' ? foughtResult.value : false)
+      if (listResult.status === 'fulfilled') {
+        const battle = listResult.value.find(item => item.opponentId === targetId)
+        setMyBattleOutcome(battle ? battle.outcome : null)
+      } else {
+        setMyBattleOutcome(null)
+      }
       setRelationshipLoaded(true)
     })
 
@@ -178,8 +186,17 @@ export function UserCardPage() {
   const evolution = targetMetrics ? getEvolutionStage(targetMetrics) : 0
 
   const fromScan = Boolean(payloadFromState) || hasStateContact
+  const fromContacts = Boolean((location.state as { fromContacts?: boolean } | null)?.fromContacts)
+  const contactCardOnly = fromContacts && !fromScan
   const showCombat = Boolean(payloadFromState) && !connected && !alreadyFought && targetId !== user?.id
   const syncEnabled = appShouldUseSyncBattles(DATA_MODE, isEnabled('syncBattles'))
+  const contactFriend = myBattleOutcome === null
+    ? { icon: '🤝', text: 'Contactasteis pacíficamente' }
+    : myBattleOutcome === 'win'
+      ? { icon: '⚔️👑', text: 'Le venciste limpiamente en combate singular (o eso quieres que crean)' }
+      : myBattleOutcome === 'draw'
+        ? { icon: '⚔️🤗', text: 'Aprendiste otra forma de no ganar un combate' }
+        : { icon: '⚔️💀', text: 'Aprendiste otra forma de no ganar un combate' }
   const shareUser: User | null = userFromStore ?? (
     targetId && targetEmail && targetName
       ? {
@@ -253,9 +270,11 @@ export function UserCardPage() {
           <h1 className="text-lg font-bold text-white truncate">{targetName ?? 'Participante encontrado'}</h1>
         </div>
         <div className="flex flex-col items-end gap-2">
-          <span className="pixel-badge text-[9px] font-bold" style={{ color: '#4DC9FF' }}>
-            {archetypeInfo?.name ?? targetArchetype}
-          </span>
+          {!contactCardOnly && (
+            <span className="pixel-badge text-[9px] font-bold" style={{ color: '#4DC9FF' }}>
+              {archetypeInfo?.name ?? targetArchetype}
+            </span>
+          )}
           {!fromScan && (
             <button
               type="button"
@@ -269,6 +288,74 @@ export function UserCardPage() {
       </header>
 
       <main className="flex flex-col items-center gap-5 px-4 py-6">
+        {contactCardOnly ? (
+          <div
+            className="w-full max-w-sm p-2 rounded-xl"
+            style={{
+              background: 'linear-gradient(135deg, #1B223B 0%, #2B1840 55%, #C2185B 100%)',
+              border: '4px solid #F5F340',
+            }}
+          >
+            <div className="flex flex-col gap-4 p-3">
+              <section
+                aria-label="Contacto"
+                className="flex flex-col items-center gap-2 text-center"
+              >
+                <p className="text-xl font-bold text-white">{targetName ?? shareUser?.name ?? '…'}</p>
+                <span className="pixel-badge text-[9px] font-bold" style={{ color: '#4DC9FF' }}>
+                  {archetypeInfo?.name ?? targetArchetype}
+                </span>
+              </section>
+
+              <section
+                aria-label="Monstruo"
+                className="flex flex-col items-center gap-3 text-center"
+              >
+                <div className="py-3">
+                  <MonsterFrame borderColor="#F5F340" size={180}>
+                    {params ? (
+                      <MonsterCard params={params} archetype={targetArchetype} evolution={evolution} size={148} />
+                    ) : (
+                      <MonsterSkeleton size={148} />
+                    )}
+                  </MonsterFrame>
+                </div>
+
+                <div className="flex flex-col items-center gap-2">
+                  <p className="text-lg font-bold text-white">{params?.monsterName ?? '…'}</p>
+                  <p className="text-tech text-[10px]">{params?.fullSpecies ?? '…'}</p>
+                  <span
+                    className="pixel-badge text-[9px] font-bold"
+                    style={{ color: '#F5F340' }}
+                  >
+                    Nv. {targetLevel ?? '…'}
+                  </span>
+                </div>
+
+                {targetMetrics && (
+                  <div className="mt-2 grid w-full grid-cols-2 gap-2">
+                    <div className="flex min-h-20 flex-col items-center justify-between gap-3 rounded border border-[#4A5A8A] bg-black/20 px-1 pt-2 pb-4 text-center">
+                      <p className="flex min-h-7 items-end justify-center text-[8px] leading-tight text-tech">Expertise</p>
+                      <p className="text-lg font-bold leading-none text-accent">{targetMetrics.expertise}</p>
+                    </div>
+                    <div className="flex min-h-20 flex-col items-center justify-between gap-3 rounded border border-[#4A5A8A] bg-black/20 px-1 pt-2 pb-4 text-center">
+                      <p className="flex min-h-7 items-end justify-center text-[8px] leading-tight text-tech">Aura Tech</p>
+                      <p className="text-lg font-bold leading-none text-secondary">{targetMetrics.auraTech}</p>
+                    </div>
+                  </div>
+                )}
+
+                <div className="mt-2 mb-2 flex w-full items-center gap-2" aria-hidden="true">
+                  <span className="h-px flex-1 bg-[#4A5A8A]" />
+                  <span className="flex items-center justify-center text-[28px] leading-none">{contactFriend.icon}</span>
+                  <span className="h-px flex-1 bg-[#4A5A8A]" />
+                </div>
+                <p className="text-[10px] text-tech text-center">{contactFriend.text}</p>
+              </section>
+            </div>
+          </div>
+        ) : (
+          <>
         <section
           aria-label="Monstruo"
           className="w-full max-w-sm pixel-panel flex flex-col items-center gap-4 p-5 text-center"
@@ -353,7 +440,7 @@ export function UserCardPage() {
           </p>
         )}
 
-        {(targetMetrics || (relationshipLoaded && !connected)) && (
+        {relationshipLoaded && !connected && (
           <section
             aria-label="Acciones"
             className={[
@@ -361,7 +448,7 @@ export function UserCardPage() {
               showCombat ? 'grid-cols-1 min-[360px]:grid-cols-2' : 'grid-cols-1',
             ].join(' ')}
           >
-            {relationshipLoaded && !connected && showCombat && (
+            {showCombat && (
               <button
                 onClick={handleCombat}
                 disabled={challenging}
@@ -372,46 +459,41 @@ export function UserCardPage() {
               </button>
             )}
 
-            {relationshipLoaded && !connected && (
-              <button
-                onClick={handleConnect}
-                className="snes-button has-turquoise-color pixel-button-turquoise flex flex-col items-center justify-center gap-2 px-3 py-3 min-h-16 text-center"
-              >
-                <span className="text-xl leading-none" aria-hidden="true">🤝</span>
-                <span>Añadir contacto</span>
-              </button>
-            )}
-
-            {targetMetrics && (
-              <button
-                type="button"
-                onClick={() => setShareOpen(true)}
-                className={[
-                  'snes-button has-phantom-color pixel-button-phantom flex flex-col items-center justify-center gap-2 px-3 py-3 min-h-16 text-center',
-                  showCombat && relationshipLoaded && !connected ? 'col-span-full' : '',
-                ].join(' ')}
-              >
-                <span className="text-xl leading-none" aria-hidden="true">📤</span>
-                <span>Ver tarjeta</span>
-              </button>
-            )}
+            <button
+              onClick={handleConnect}
+              className="snes-button has-turquoise-color pixel-button-turquoise flex flex-col items-center justify-center gap-2 px-3 py-3 min-h-16 text-center"
+            >
+              <span className="text-xl leading-none" aria-hidden="true">🤝</span>
+              <span>Añadir contacto</span>
+            </button>
           </section>
         )}
 
         {challengeError && (
           <p role="alert" className="text-secondary text-[11px] text-center">{challengeError}</p>
         )}
-      </main>
 
-      {shareOpen && shareUser && targetMetrics && (
-        <ShareCardModal
-          open={shareOpen}
-          onClose={() => setShareOpen(false)}
-          user={shareUser}
-          metrics={targetMetrics}
-          isOwn={targetId === user?.id}
-        />
-      )}
+        {shareUser && targetMetrics && (
+          <section
+            aria-label="Tarjeta"
+            className="w-full max-w-sm pixel-panel flex flex-col p-5"
+          >
+            <h2 className="text-[10px] font-bold text-white">
+              {targetId === user?.id ? '📤 Tu tarjeta' : `📤 Tarjeta de ${shareUser.name}`}
+            </h2>
+            <p className="mt-2 mb-4 text-[9px] text-tech">
+              {targetId === user?.id ? 'Comparte tu monstruo en redes sociales' : 'Comparte su monstruo en redes sociales'}
+            </p>
+            <ShareCardBody
+              user={shareUser}
+              metrics={targetMetrics}
+              isOwn={targetId === user?.id}
+            />
+          </section>
+        )}
+          </>
+        )}
+      </main>
     </div>
   )
 }

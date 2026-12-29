@@ -241,6 +241,41 @@ html, body {
   animation: scanline 2.4s ease-in-out infinite;
 }
 
+/*
+ * Indicador de progreso de los botones de descarga y compartir mientras se
+ * genera la imagen: rayas diagonales anchas que ocupan todo el fondo del botón
+ * y se desplazan de forma continua y suave.
+ */
+@keyframes share-stripes {
+  from { transform: translateX(-32.33px); }
+  to { transform: translateX(0); }
+}
+.share-progress {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.share-progress::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  bottom: -50%;
+  left: 0;
+  width: calc(100% + 64.66px);
+  background-image: repeating-linear-gradient(
+    120deg,
+    rgba(245, 243, 64, 0.55) 0,
+    rgba(245, 243, 64, 0.55) 14px,
+    rgba(226, 0, 116, 0.55) 14px,
+    rgba(226, 0, 116, 0.55) 28px
+  );
+  animation: share-stripes 1.8s linear infinite;
+  will-change: transform;
+}
+
 @theme {
   --color-primary: #2F3C66;
   --color-secondary: #E20074;

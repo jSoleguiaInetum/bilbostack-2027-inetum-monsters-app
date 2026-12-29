@@ -46,6 +46,8 @@ export interface ShareCardInput {
   wins?: number
   featuredAchievementId?: string
   rankings?: ShareCardRanking[]
+  /** Objetos disponibles para nombrar la recompensa de un logro. */
+  objects?: { id: string; name: string }[]
 }
 
 export interface ShareCardModel {
@@ -64,6 +66,8 @@ export interface ShareCardModel {
   auraTech: number
   achievements: Achievement[]
   featured: Achievement | null
+  /** Texto de la recompensa del logro destacado (p. ej. `+2 Aura Tech`). */
+  featuredReward: string | null
   /** Las 3 mejores posiciones de ranking del usuario, de mejor a peor. */
   topRankings: ShareCardRanking[]
   assets: MonsterAssets
@@ -101,6 +105,12 @@ export function buildShareCardModel(input: ShareCardInput): ShareCardModel {
   const featured = input.featuredAchievementId
     ? input.achievements.find(achievement => achievement.id === input.featuredAchievementId) ?? null
     : null
+  const featuredObject = featured?.objectId
+    ? input.objects?.find(object => object.id === featured.objectId)
+    : undefined
+  const featuredReward = featured
+    ? ['+2 Aura Tech', ...(featuredObject ? [featuredObject.name] : [])].join(' + ')
+    : null
   const archetypeName = ARCHETYPES.find(archetype => archetype.key === input.user.archetype)?.name
     ?? input.user.archetype
   const evolutionLabel = EVOLUTION_THRESHOLDS.find(threshold => threshold.stage === evolution)?.label
@@ -129,6 +139,7 @@ export function buildShareCardModel(input: ShareCardInput): ShareCardModel {
     auraTech: input.metrics.auraTech,
     achievements: input.achievements,
     featured,
+    featuredReward,
     topRankings,
     assets: getMonsterAssets(input.params, input.user.archetype, evolution),
     shareText: buildShareText({

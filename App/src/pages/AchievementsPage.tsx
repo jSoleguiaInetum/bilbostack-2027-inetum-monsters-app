@@ -12,7 +12,7 @@ export function AchievementsPage() {
   const [definitions, setDefinitions] = useState<Achievement[]>([])
   const [unlockedIds, setUnlockedIds] = useState<Set<string>>(new Set())
   const [context, setContext] = useState<AchievementContext | null>(null)
-  const [shareAchievementId, setShareAchievementId] = useState<string | null>(null)
+  const [shareAchievement, setShareAchievement] = useState<Achievement | null>(null)
 
   useEffect(() => {
     if (!user) return
@@ -71,7 +71,7 @@ export function AchievementsPage() {
                 key={achievement.id}
                 type="button"
                 disabled={!isUnlocked}
-                onClick={() => isUnlocked && setShareAchievementId(achievement.id)}
+                onClick={() => isUnlocked && setShareAchievement(achievement)}
                 aria-label={isUnlocked ? `Compartir ${achievement.name}` : `${achievement.name} (bloqueado)`}
                 className="flex flex-col items-center justify-center gap-2 p-3 min-h-32 text-center transition-all"
                 style={
@@ -107,11 +107,12 @@ export function AchievementsPage() {
       </main>
 
       <ShareCardModal
-        open={shareAchievementId !== null}
-        onClose={() => setShareAchievementId(null)}
+        open={shareAchievement !== null}
+        onClose={() => setShareAchievement(null)}
         user={user}
         metrics={metrics}
-        featuredAchievementId={shareAchievementId ?? undefined}
+        featuredAchievementId={shareAchievement?.id}
+        achievement={shareAchievement ?? undefined}
       />
     </div>
   )
