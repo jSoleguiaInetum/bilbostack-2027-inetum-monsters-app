@@ -6,6 +6,7 @@ import { MonsterCard } from '../monster/MonsterCard'
 import { MonsterFrame } from '../components/MonsterFrame'
 import { MonsterSkeleton } from '../components/MonsterSkeleton'
 import { EvolutionProgress } from '../components/EvolutionProgress'
+import { ShareCardModal } from '../components/ShareCardModal'
 import { RarityBadge } from '../monster/RarityBadge'
 import { generateMonster } from '../monster/generator'
 import { getEvolutionStage } from '../lib/evolution'
@@ -54,6 +55,7 @@ export function UserCardPage() {
   const [relationshipLoaded, setRelationshipLoaded] = useState(false)
   const [challenging, setChallenging] = useState(false)
   const [challengeError, setChallengeError] = useState<string | null>(null)
+  const [shareOpen, setShareOpen] = useState(false)
 
   useEffect(() => {
     if (!id) {
@@ -178,6 +180,18 @@ export function UserCardPage() {
   const fromScan = Boolean(payloadFromState) || hasStateContact
   const showCombat = Boolean(payloadFromState) && !connected && !alreadyFought && targetId !== user?.id
   const syncEnabled = appShouldUseSyncBattles(DATA_MODE, isEnabled('syncBattles'))
+  const shareUser: User | null = userFromStore ?? (
+    targetId && targetEmail && targetName
+      ? {
+          id: targetId,
+          email: targetEmail,
+          name: targetName,
+          archetype: targetArchetype,
+          role: 'participant',
+          createdAt: '',
+        }
+      : null
+  )
 
   async function handleConnect() {
     if (!user || !targetId || !targetName || !targetEmail) return
@@ -333,34 +347,32 @@ export function UserCardPage() {
           </section>
         )}
 
-        {relationshipLoaded && (
-          connected && alreadyFought ? (
-            <p className="text-tech text-[10px] text-center">
-              ✅ Ya es tu contacto · ⚔️ Ya combatiste
-            </p>
-          ) : connected ? (
-            <p className="text-tech text-[10px] text-center">
-              ✅ Ya es tu contacto
-            </p>
-          ) : (
-            <section
-              aria-label="Acciones"
-              className={[
-                'w-full max-w-sm grid gap-3',
-                showCombat ? 'grid-cols-1 min-[360px]:grid-cols-2' : 'grid-cols-1',
-              ].join(' ')}
-            >
-              {showCombat && (
-                <button
-                  onClick={handleCombat}
-                  disabled={challenging}
-                  className="snes-button has-rose-color flex flex-col items-center justify-center gap-2 px-3 py-3 min-h-16 text-center"
-                >
-                  <span className="text-xl leading-none" aria-hidden="true">⚔️</span>
-                  <span>{challenging ? 'Retando…' : 'Combatir'}</span>
-                </button>
-              )}
+        {relationshipLoaded && connected && (
+          <p className="text-tech text-[10px] text-center">
+            {alreadyFought ? '✅ Ya es tu contacto · ⚔️ Ya combatiste' : '✅ Ya es tu contacto'}
+          </p>
+        )}
 
+        {(targetMetrics || (relationshipLoaded && !connected)) && (
+          <section
+            aria-label="Acciones"
+            className={[
+              'w-full max-w-sm grid gap-3',
+              showCombat ? 'grid-cols-1 min-[360px]:grid-cols-2' : 'grid-cols-1',
+            ].join(' ')}
+          >
+            {relationshipLoaded && !connected && showCombat && (
+              <button
+                onClick={handleCombat}
+                disabled={challenging}
+                className="snes-button has-rose-color flex flex-col items-center justify-center gap-2 px-3 py-3 min-h-16 text-center"
+              >
+                <span className="text-xl leading-none" aria-hidden="true">⚔️</span>
+                <span>{challenging ? 'Retando…' : 'Combatir'}</span>
+              </button>
+            )}
+
+            {relationshipLoaded && !connected && (
               <button
                 onClick={handleConnect}
                 className="snes-button has-turquoise-color pixel-button-turquoise flex flex-col items-center justify-center gap-2 px-3 py-3 min-h-16 text-center"
@@ -368,14 +380,38 @@ export function UserCardPage() {
                 <span className="text-xl leading-none" aria-hidden="true">🤝</span>
                 <span>Añadir contacto</span>
               </button>
-            </section>
-          )
+            )}
+
+            {targetMetrics && (
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                className={[
+                  'snes-button has-phantom-color pixel-button-phantom flex flex-col items-center justify-center gap-2 px-3 py-3 min-h-16 text-center',
+                  showCombat && relationshipLoaded && !connected ? 'col-span-full' : '',
+                ].join(' ')}
+              >
+                <span className="text-xl leading-none" aria-hidden="true">📤</span>
+                <span>Ver tarjeta</span>
+              </button>
+            )}
+          </section>
         )}
 
         {challengeError && (
           <p role="alert" className="text-secondary text-[11px] text-center">{challengeError}</p>
         )}
       </main>
+
+      {shareOpen && shareUser && targetMetrics && (
+        <ShareCardModal
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          user={shareUser}
+          metrics={targetMetrics}
+          isOwn={targetId === user?.id}
+        />
+      )}
     </div>
   )
 }

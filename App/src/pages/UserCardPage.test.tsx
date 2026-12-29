@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => {
   const list = vi.fn()
   const get = vi.fn()
   const listUnlocked = vi.fn()
+  const listDefinitions = vi.fn()
+  const getByCategory = vi.fn()
   const challenge = vi.fn()
   const getUserById = vi.fn()
   const addMetricsReward = vi.fn()
@@ -28,12 +30,13 @@ const mocks = vi.hoisted(() => {
     contacts: { isContact, add },
     battles: { hasFought, list },
     metrics: { get },
-    achievements: { listUnlocked },
+    achievements: { listUnlocked, listDefinitions },
+    rankings: { getByCategory },
     syncBattles: { challenge },
   }
 
   return {
-    isContact, add, hasFought, list, get, listUnlocked, challenge, getUserById, addMetricsReward, state, repositories,
+    isContact, add, hasFought, list, get, listUnlocked, listDefinitions, getByCategory, challenge, getUserById, addMetricsReward, state, repositories,
   }
 })
 
@@ -112,6 +115,8 @@ beforeEach(() => {
     expertise: 0, auraTech: 0, expertiseByArchetype: emptyExpertiseByArchetype(), history: [],
   })
   mocks.listUnlocked.mockResolvedValue([])
+  mocks.listDefinitions.mockResolvedValue([])
+  mocks.getByCategory.mockResolvedValue({ currentUser: null, entries: [] })
   mocks.getUserById.mockResolvedValue(mocks.state.targetUser)
   mocks.addMetricsReward.mockResolvedValue(undefined)
   mocks.challenge.mockResolvedValue({ roomId: 'room-1', status: 'pending', expiresAt: '2027-01-01T10:01:30.000Z' })
@@ -235,5 +240,17 @@ describe('UserCardPage combat rule', () => {
     expect(expertise.textContent).toContain('Aura Tech')
     expect(expertise.textContent).toContain('Expertise por arquetipo')
     expect(screen.getByLabelText('Expertise UX / Design').textContent).toContain('23')
+  })
+
+  it('(11) muestra el botón «Ver tarjeta» y abre la tarjeta compartible del contacto', async () => {
+    renderPage({ withPayload: false })
+
+    const share = await screen.findByRole('button', { name: /Ver tarjeta/ })
+    fireEvent.click(share)
+
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog.textContent).toContain('Tarjeta de Bea')
+    expect(dialog.textContent).toContain('Comparte su monstruo en redes sociales')
+    expect(dialog.textContent).not.toContain('Tu tarjeta')
   })
 })
