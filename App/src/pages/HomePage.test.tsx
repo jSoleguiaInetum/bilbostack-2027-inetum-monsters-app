@@ -162,10 +162,10 @@ describe('HomePage', () => {
     expect(within(accesses).queryByRole('link', { name: 'Logros' })).toBeNull()
   })
 
-  it('abre «Tu tarjeta» desde Accesos', () => {
+  it('abre «Mi tarjeta» desde Accesos', () => {
     renderHome()
 
-    fireEvent.click(screen.getByRole('button', { name: /Tu tarjeta/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Mi tarjeta/ }))
 
     expect(screen.getByText('Tarjeta abierta')).toBeTruthy()
   })

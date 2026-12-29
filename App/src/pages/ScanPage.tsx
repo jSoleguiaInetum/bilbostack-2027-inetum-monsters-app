@@ -58,14 +58,8 @@ export function ScanPage() {
 
   return (
     <div className="bg-background flex flex-col min-h-screen">
-      <header className="page-header flex items-center justify-between px-6 py-4">
+      <header className="page-header flex items-center px-6 py-4">
         <h1 className="text-lg font-bold text-white">📷 Escanear QR</h1>
-        <button
-          onClick={() => navigate('/')}
-          className="text-tech hover:text-white text-sm transition-colors inline-flex items-center min-h-[44px]"
-        >
-          ← Volver
-        </button>
       </header>
 
       <main className="flex-1 flex flex-col items-center justify-center px-6 py-6 gap-5">

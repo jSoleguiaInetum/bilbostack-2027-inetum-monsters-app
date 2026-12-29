@@ -171,7 +171,7 @@ test.describe('U1 — Participante estándar', () => {
     await expect(page.getByRole('region', { name: 'Expertise' })).toBeVisible()
     const accesses = page.getByRole('region', { name: 'Accesos' })
     await expect(accesses.getByRole('link', { name: 'Contactos' })).toHaveAttribute('href', '/contacts')
-    await expect(accesses.getByRole('button', { name: /Tu tarjeta/ })).toBeVisible()
+    await expect(accesses.getByRole('button', { name: /Mi tarjeta/ })).toBeVisible()
     // Los bloques antiguos (desplegables de Historial, Inventario, Misiones) salen de la Home.
     const homeMain = page.locator('main')
     await expect(homeMain.getByRole('button', { name: 'Mi QR', exact: true })).toHaveCount(0)

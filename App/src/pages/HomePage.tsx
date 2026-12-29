@@ -184,7 +184,7 @@ export function HomePage() {
             className="snes-button has-phantom-color pixel-button-phantom flex flex-col items-center justify-center gap-2 px-3 py-3 min-h-16 text-center"
           >
             <span className="text-xl leading-none" aria-hidden="true">📤</span>
-            <span>Tu tarjeta</span>
+            <span>Mi tarjeta</span>
           </button>
         </section>
       </main>
