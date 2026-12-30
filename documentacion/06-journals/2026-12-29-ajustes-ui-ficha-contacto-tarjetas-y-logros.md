@@ -53,7 +53,15 @@ Continuación de la sesión del 27/12/2026. Tras probar la app en producción, e
   - Si no: se muestra el aviso, se descarga el PNG y se abre `linkedin.com/sharing/share-offsite`.
 - Motivo: LinkedIn no permite subir imagen por URL; con Web Share el post sale con la imagen adjunta (mejor alcance) y en móvil es un solo gesto; el fallback cubre escritorio y navegadores sin Web Share aprovechando el OG dinámico de `/share/:userId`.
 - Tests de `ShareCardModal` actualizados (5/5): con Web Share no descarga ni abre LinkedIn; sin Web Share avisa, descarga y abre LinkedIn.
-- Desplegado con `deno task deploy`: versión `c6fffd84-ee9c-4015-84af-d3a945470421`, bundle `index-g8cvcY0n.js`; la verificación post-deploy detectó caché de edge obsoleta y se confirmó manualmente al cabo de unos segundos (`/health` 200, bundle nuevo, OAuth LinkedIn 302, flags intactos: `syncBattles: true`, `inventory`/`missions: false`).
+- Desplegado con `deno task deploy`: versión `c6fffd84-ee9c-4015-84af-d3a945470421`, bundle `index-g8cvcY0n.js`; la verificación post-deploy detectó caché de edge obsoleta y se confirmó manualmente al cabo de unos segundos (`/health` 200, bundle nuevo, OAuth LinkedIn 302, flags intactos: `syncBattles: true`, `inventory`/`missions`: false).
+
+### 4. Cierre 30/12/2026 — Texto en publicaciones de LinkedIn, opción C
+
+- **Problema:** con Web Share + archivos la imagen se adjunta, pero LinkedIn descarta el texto del share (su share extension solo lee la imagen y su política no permite pre-rellenar el texto del post).
+- **Solución (A + B):**
+  - **A — Mensaje incrustado en la imagen:** `drawBranding` (`share-card-canvas.ts`) pinta bajo el branding una línea centrada en amarillo con el mensaje y hashtags (`shareFooterMessage`): `¡Esta es mi criatura en BilboStack 2027! #BilboStack2027 #Inetum` en tarjeta de usuario y `¡Desbloqueé este logro en BilboStack 2027! #BilboStack2027 #Inetum` en tarjeta de logro. Se ajusta con `fitFontSize` (máx. 12 px, mín. 9 px). Verificado visualmente con captura real del canvas.
+  - **B — Texto al portapapeles:** al pulsar «Compartir en LinkedIn», `handleShare` copia `model.shareText` (dentro del gesto del usuario, con `navigator.clipboard.writeText` y fallback `textarea` + `execCommand('copy')`) y muestra el aviso «Texto copiado al portapapeles. Pégalo en tu publicación: LinkedIn no añade el texto automáticamente.» (en el fallback sin Web Share se añade al aviso existente).
+- Tests: `ShareCardModal` (Web Share copia el texto y muestra el aviso; el fallback sin portapapeles mantiene el aviso original) y `share-card.test.ts` (`shareFooterMessage`).
 - Nuevo campo `featuredReward` en el modelo (`+2 Aura Tech` y, si el logro entrega objeto, su nombre vía `inventory.listDefinitions`).
 
 **Tarjeta de logro (`AchievementsPage`, `ShareCardModal`)**

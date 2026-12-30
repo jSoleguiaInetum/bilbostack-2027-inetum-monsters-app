@@ -420,7 +420,18 @@ function drawAchievementCard(
   ctx.textAlign = 'center'
 }
 
-function drawBranding(ctx: CanvasRenderingContext2D): void {
+/**
+ * Mensaje que se incrusta en la imagen porque LinkedIn no permite pre-rellenar
+ * el texto de una publicación al compartir una imagen (lo descarta).
+ */
+export function shareFooterMessage(model: ShareCardModel): string {
+  if (model.featured) {
+    return '¡Desbloqueé este logro en BilboStack 2027! #BilboStack2027 #Inetum'
+  }
+  return '¡Esta es mi criatura en BilboStack 2027! #BilboStack2027 #Inetum'
+}
+
+function drawBranding(ctx: CanvasRenderingContext2D, model: ShareCardModel): void {
   const y = 950
 
   ctx.strokeStyle = 'rgba(47, 60, 102, 0.95)'
@@ -439,6 +450,16 @@ function drawBranding(ctx: CanvasRenderingContext2D): void {
   ctx.fillStyle = COLORS.accent
   ctx.textAlign = 'right'
   ctx.fillText('▸ powered by INETUM', SHARE_CARD_WIDTH - MARGIN, y + 34)
+
+  // Mensaje y hashtags incrustados en la propia imagen: viajan con ella aunque
+  // el destino (LinkedIn) descarte el texto del share.
+  const message = shareFooterMessage(model)
+  const messageMaxWidth = SHARE_CARD_WIDTH - MARGIN * 2
+  const messageSize = fitFontSize(ctx, message, messageMaxWidth, 12, 9)
+  setFont(ctx, messageSize, 'bold')
+  ctx.fillStyle = COLORS.accent
+  ctx.textAlign = 'center'
+  ctx.fillText(message, CENTER_X, y + 70)
   ctx.textAlign = 'left'
 }
 
@@ -468,7 +489,7 @@ export async function drawShareCard(
   } else {
     drawMonsterCard(ctx, model, images)
   }
-  drawBranding(ctx)
+  drawBranding(ctx, model)
 }
 
 export function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {

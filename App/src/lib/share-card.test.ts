@@ -4,6 +4,7 @@ import {
   buildShareLinks,
   buildShareUrl,
 } from './share-card'
+import { shareFooterMessage } from './share-card-canvas'
 import type { Achievement } from './achievements'
 import type { PlayerMetrics } from './metrics'
 import { metricFixture } from './metrics-test-helpers'
@@ -153,6 +154,34 @@ describe('share card', () => {
     expect(links.twitter).toBe(
       'https://twitter.com/intent/tweet?text=Hola%20mundo%20%23BilboStack&url=https%3A%2F%2Fapp.test%2Fdashboard',
     )
+  })
+
+  it('embeds a message with hashtags in the image footer', () => {
+    const monsterModel = buildShareCardModel({ user, metrics, params, achievements: [] })
+    const featured: Achievement = {
+      id: 'first-contact',
+      name: 'Primer contacto',
+      description: 'Añade a tu primer contacto',
+      icon: '🤝',
+      hidden: false,
+      condition: () => true,
+    }
+    const achievementModel = buildShareCardModel({
+      user,
+      metrics,
+      params,
+      achievements: [featured],
+      featuredAchievementId: 'first-contact',
+    })
+
+    const monsterMessage = shareFooterMessage(monsterModel)
+    const achievementMessage = shareFooterMessage(achievementModel)
+
+    expect(monsterMessage).toContain('BilboStack 2027')
+    expect(monsterMessage).toContain('#BilboStack2027')
+    expect(monsterMessage).toContain('#Inetum')
+    expect(achievementMessage).toContain('logro')
+    expect(achievementMessage).toContain('#BilboStack2027')
   })
 
   it('normalizes the share URL', () => {

@@ -17,6 +17,38 @@ import type { Achievement } from '../lib/achievements'
 import { RANKING_CATEGORIES } from '../lib/rankings'
 import type { RankingCategory } from '../lib/rankings'
 
+const COPIED_SHARE_TEXT_NOTICE = 'Texto copiado al portapapeles. Pégalo en tu publicación: LinkedIn no añade el texto automáticamente.'
+
+/**
+ * Copia el texto del share al portapapeles. LinkedIn descarta el texto cuando
+ * se comparte una imagen, así que se ofrece copiado para pegarlo a mano.
+ * Debe invocarse dentro del gesto del usuario para no perder la activación.
+ */
+async function copyShareText(text: string): Promise<boolean> {
+  try {
+    if (typeof navigator.clipboard?.writeText === 'function') {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // Continúa con el fallback.
+  }
+  try {
+    const textarea = document.createElement('textarea')
+    textarea.value = text
+    textarea.setAttribute('readonly', '')
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    const copied = typeof document.execCommand === 'function' && document.execCommand('copy')
+    document.body.removeChild(textarea)
+    return copied
+  } catch {
+    return false
+  }
+}
+
 /** Posición del usuario en cada ranking; un fallo de una categoría no rompe la tarjeta. */
 async function loadRankingPositions(
   rankings: { getByCategory: (category: RankingCategory, options?: { limit?: number; currentUserId?: string }) => Promise<{ currentUser: { rank: number } | null }> },
@@ -143,6 +175,9 @@ export function ShareCardBody({
     setSharing(true)
     setActionError(null)
     setShareNotice(null)
+    // Copia el texto dentro del gesto del usuario (antes de cualquier await):
+    // LinkedIn descarta el texto al compartir una imagen y así puede pegarse.
+    const copyPromise = copyShareText(model.shareText)
     try {
       // Genera la imagen PNG al vuelo desde el canvas para compartirla como archivo.
       const blob = await canvasToBlob(canvasRef.current)
@@ -151,7 +186,8 @@ export function ShareCardBody({
       // Flujo híbrido para todos los botones «Compartir en LinkedIn» (tarjeta
       // propia y logros): si el dispositivo soporta Web Share con archivos se
       // adjunta el PNG directamente; si no, se avisa, se descarga la imagen y
-      // se abre LinkedIn.
+      // se abre LinkedIn. El mensaje y los hashtags van además incrustados en
+      // la propia imagen.
       const canShareFiles = Boolean(
         typeof nav.share === 'function' && (!nav.canShare || nav.canShare({ files: [file] })),
       )
@@ -162,13 +198,19 @@ export function ShareCardBody({
             text: model.shareText,
             files: [file],
           })
+          if (await copyPromise) setShareNotice(COPIED_SHARE_TEXT_NOTICE)
           return
         } catch (caught) {
           // Si el usuario cancela, no forzamos descarga ni redirección.
-          if (caught instanceof DOMException && caught.name === 'AbortError') return
+          if (caught instanceof DOMException && caught.name === 'AbortError') {
+            if (await copyPromise) setShareNotice(COPIED_SHARE_TEXT_NOTICE)
+            return
+          }
         }
       }
-      setShareNotice('Tu dispositivo no permite compartir la imagen directamente, vamos a generarla para que puedas descargarla y compartirla.')
+      const copied = await copyPromise
+      const fallbackNotice = 'Tu dispositivo no permite compartir la imagen directamente, vamos a generarla para que puedas descargarla y compartirla.'
+      setShareNotice(copied ? `${fallbackNotice} ${COPIED_SHARE_TEXT_NOTICE}` : fallbackNotice)
       await downloadShareCard(canvasRef.current, model.fileName)
       window.open(links.linkedin, '_blank', 'noopener,noreferrer')
     } catch {

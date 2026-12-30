@@ -183,8 +183,13 @@ describe('ShareCardModal', () => {
     canvasMocks.downloadShareCard.mockResolvedValue(undefined)
     const shareMock = vi.fn().mockResolvedValue(undefined)
     const canShareMock = vi.fn().mockReturnValue(true)
+    const writeTextMock = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'share', { configurable: true, value: shareMock })
     Object.defineProperty(navigator, 'canShare', { configurable: true, value: canShareMock })
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: writeTextMock },
+    })
 
     try {
       render(
@@ -210,13 +215,18 @@ describe('ShareCardModal', () => {
           text: expect.stringContaining('Primer contacto'),
         }))
       })
+      // El texto se copia para pegarlo porque LinkedIn descarta el texto al compartir imagen.
+      expect(writeTextMock).toHaveBeenCalledWith(expect.stringContaining('Primer contacto'))
+      expect((await screen.findByRole('status')).textContent).toBe(
+        'Texto copiado al portapapeles. Pégalo en tu publicación: LinkedIn no añade el texto automáticamente.',
+      )
       // Con Web Share con archivos no descarga ni fuerza el fallback.
       expect(canvasMocks.downloadShareCard).not.toHaveBeenCalled()
       expect(openMock).not.toHaveBeenCalled()
-      expect(screen.queryByRole('status')).toBeNull()
     } finally {
       Reflect.deleteProperty(navigator, 'share')
       Reflect.deleteProperty(navigator, 'canShare')
+      Reflect.deleteProperty(navigator, 'clipboard')
     }
   })
 
@@ -227,8 +237,13 @@ describe('ShareCardModal', () => {
     canvasMocks.downloadShareCard.mockReset()
     canvasMocks.downloadShareCard.mockResolvedValue(undefined)
     const shareMock = vi.fn().mockResolvedValue(undefined)
+    const writeTextMock = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'share', { configurable: true, value: shareMock })
     Object.defineProperty(navigator, 'canShare', { configurable: true, value: vi.fn().mockReturnValue(true) })
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: writeTextMock },
+    })
 
     try {
       render(
@@ -251,13 +266,17 @@ describe('ShareCardModal', () => {
           files: [expect.any(File)],
         }))
       })
+      expect(writeTextMock).toHaveBeenCalledWith(expect.stringContaining('BilboStack 2027'))
+      expect((await screen.findByRole('status')).textContent).toBe(
+        'Texto copiado al portapapeles. Pégalo en tu publicación: LinkedIn no añade el texto automáticamente.',
+      )
       // Con Web Share con archivos adjunta el PNG y no descarga ni fuerza el fallback.
       expect(canvasMocks.downloadShareCard).not.toHaveBeenCalled()
       expect(openMock).not.toHaveBeenCalled()
-      expect(screen.queryByRole('status')).toBeNull()
     } finally {
       Reflect.deleteProperty(navigator, 'share')
       Reflect.deleteProperty(navigator, 'canShare')
+      Reflect.deleteProperty(navigator, 'clipboard')
     }
   })
 })
