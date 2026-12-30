@@ -62,6 +62,8 @@ Continuación de la sesión del 27/12/2026. Tras probar la app en producción, e
   - **A — Mensaje incrustado en la imagen:** `drawBranding` (`share-card-canvas.ts`) pinta bajo el branding una línea centrada en amarillo con el mensaje y hashtags (`shareFooterMessage`): `¡Esta es mi criatura en BilboStack 2027! #BilboStack2027 #Inetum` en tarjeta de usuario y `¡Desbloqueé este logro en BilboStack 2027! #BilboStack2027 #Inetum` en tarjeta de logro. Se ajusta con `fitFontSize` (máx. 12 px, mín. 9 px). Verificado visualmente con captura real del canvas.
   - **B — Texto al portapapeles:** al pulsar «Compartir en LinkedIn», `handleShare` copia `model.shareText` (dentro del gesto del usuario, con `navigator.clipboard.writeText` y fallback `textarea` + `execCommand('copy')`) y muestra el aviso «Texto copiado al portapapeles. Pégalo en tu publicación: LinkedIn no añade el texto automáticamente.» (en el fallback sin Web Share se añade al aviso existente).
 - Tests: `ShareCardModal` (Web Share copia el texto y muestra el aviso; el fallback sin portapapeles mantiene el aviso original) y `share-card.test.ts` (`shareFooterMessage`).
+- Verificación: `lint` OK, `tsc` app+e2e OK, Vitest 289 passed · 14 skipped, Playwright `iphone-14` participante 31/31; captura real del canvas revisada.
+- Desplegado con `deno task deploy` (commit `bece00c`): versión `cd340f67-fd65-4ff8-b547-105448499dba`, bundle `index-bGyywB8n.js`; `/health` 200, `DataProvider` en modo `api`, OAuth LinkedIn 302, flags `syncBattles: true`, `inventory`/`missions: false`.
 - Nuevo campo `featuredReward` en el modelo (`+2 Aura Tech` y, si el logro entrega objeto, su nombre vía `inventory.listDefinitions`).
 
 **Tarjeta de logro (`AchievementsPage`, `ShareCardModal`)**
@@ -103,7 +105,7 @@ Continuación de la sesión del 27/12/2026. Tras probar la app en producción, e
 
 ## Estado final
 
-- **Prod:** Worker `c6fffd84-ee9c-4015-84af-d3a945470421` (`index-g8cvcY0n.js`, tras el cierre del 30/12); antes `261204b5-088f-452d-b091-7e9979cd5f02` (`index-DB8IcP5-.js`); flags `syncBattles: true`, `inventory`/`missions: false`.
-- **Git:** rama `backend-w-deno-deploy-neon`, commits de la sesión `31a3e8c`, `290a6df`, `9616d62`, `3024198`, `2d4dc7b`, `269bbbe`, `58f6e11`, `918ad90` (más el commit documental). Sin push (lo hace el usuario).
+- **Prod:** Worker `cd340f67-fd65-4ff8-b547-105448499dba` (`index-bGyywB8n.js`, texto en imagen + portapapeles); antes `c6fffd84-ee9c-4015-84af-d3a945470421` (`index-g8cvcY0n.js`) y `261204b5-088f-452d-b091-7e9979cd5f02` (`index-DB8IcP5-.js`); flags `syncBattles: true`, `inventory`/`missions: false`.
+- **Git:** rama `backend-w-deno-deploy-neon`, commits de la sesión `31a3e8c`, `290a6df`, `9616d62`, `3024198`, `2d4dc7b`, `269bbbe`, `58f6e11`, `918ad90`, `bece00c` (más los commits documentales). Sin push (lo hace el usuario).
 - **Tarea nueva anotada en `TODO.md`:** preparar un listado de frases alternativas para la ficha de contacto (sin combate / victoria / derrota o empate).
 - **Pendientes Fase 4:** ensayo general con 3 dispositivos reales (bloques A–F), R-05 (k6 combates simultáneos), prueba de carga con URL nueva, validación física P1/OG, viewport Android post-LinkedIn, nota R-09, contenido del QR publicable, decisión `inventory`/`missions` y content freeze.
