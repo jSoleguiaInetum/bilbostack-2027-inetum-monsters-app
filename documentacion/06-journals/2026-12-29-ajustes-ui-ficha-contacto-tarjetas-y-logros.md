@@ -45,6 +45,15 @@ Continuación de la sesión del 27/12/2026. Tras probar la app en producción, e
   1. Monstruo al 50% a la izquierda; información en columna a la derecha: nombre, tipo, badge `Nv. n` y cajas de Expertise y Aura Tech.
   2. Expertise por arquetipo en rejilla 2×4, cada fila en su propia cajita (mismo fondo y borde que las de Expertise/Aura Tech) y mayor separación entre columnas (56 px).
   3. Pie de branding actual (`BilboStack 2027 Monsters App` + `▸ powered by INETUM`).
+
+### 3. Cierre 30/12/2026 — Compartir en LinkedIn híbrido (commit `918ad90`)
+
+- Todos los botones «Compartir en LinkedIn» (tarjeta propia y tarjeta de logro) pasan a un flujo **híbrido**:
+  - Si el dispositivo soporta Web Share con archivos (`navigator.share` + `canShare({ files })`): se adjunta el PNG directamente.
+  - Si no: se muestra el aviso, se descarga el PNG y se abre `linkedin.com/sharing/share-offsite`.
+- Motivo: LinkedIn no permite subir imagen por URL; con Web Share el post sale con la imagen adjunta (mejor alcance) y en móvil es un solo gesto; el fallback cubre escritorio y navegadores sin Web Share aprovechando el OG dinámico de `/share/:userId`.
+- Tests de `ShareCardModal` actualizados (5/5): con Web Share no descarga ni abre LinkedIn; sin Web Share avisa, descarga y abre LinkedIn.
+- Desplegado con `deno task deploy`: versión `c6fffd84-ee9c-4015-84af-d3a945470421`, bundle `index-g8cvcY0n.js`; la verificación post-deploy detectó caché de edge obsoleta y se confirmó manualmente al cabo de unos segundos (`/health` 200, bundle nuevo, OAuth LinkedIn 302, flags intactos: `syncBattles: true`, `inventory`/`missions: false`).
 - Nuevo campo `featuredReward` en el modelo (`+2 Aura Tech` y, si el logro entrega objeto, su nombre vía `inventory.listDefinitions`).
 
 **Tarjeta de logro (`AchievementsPage`, `ShareCardModal`)**
@@ -86,7 +95,7 @@ Continuación de la sesión del 27/12/2026. Tras probar la app en producción, e
 
 ## Estado final
 
-- **Prod:** Worker `261204b5-088f-452d-b091-7e9979cd5f02` (`index-DB8IcP5-.js`); `syncBattles: true`; `inventory`/`missions: false`.
-- **Git:** rama `backend-w-deno-deploy-neon`, commits de la sesión `31a3e8c`, `290a6df`, `9616d62`, `3024198`, `2d4dc7b`, `269bbbe` (más el commit documental). Sin push (lo hace el usuario).
+- **Prod:** Worker `c6fffd84-ee9c-4015-84af-d3a945470421` (`index-g8cvcY0n.js`, tras el cierre del 30/12); antes `261204b5-088f-452d-b091-7e9979cd5f02` (`index-DB8IcP5-.js`); flags `syncBattles: true`, `inventory`/`missions: false`.
+- **Git:** rama `backend-w-deno-deploy-neon`, commits de la sesión `31a3e8c`, `290a6df`, `9616d62`, `3024198`, `2d4dc7b`, `269bbbe`, `58f6e11`, `918ad90` (más el commit documental). Sin push (lo hace el usuario).
 - **Tarea nueva anotada en `TODO.md`:** preparar un listado de frases alternativas para la ficha de contacto (sin combate / victoria / derrota o empate).
 - **Pendientes Fase 4:** ensayo general con 3 dispositivos reales (bloques A–F), R-05 (k6 combates simultáneos), prueba de carga con URL nueva, validación física P1/OG, viewport Android post-LinkedIn, nota R-09, contenido del QR publicable, decisión `inventory`/`missions` y content freeze.
