@@ -71,7 +71,9 @@ Continuación de la sesión del 27/12/2026. Tras probar la app en producción, e
 - **Portapapeles:** se mantiene el texto completo actual con estadísticas y hashtags para la tarjeta propia (plantilla con marcadores) y el texto propio de cada logro.
 - **Admin:** nuevo apartado en `/admin/flags` → «🖼️ Textos de las tarjetas compartibles» con dos campos: «Texto en la imagen» (máx. 80) y «Texto para el portapapeles» (máx. 280, marcadores `{userName}`, `{monsterName}`, `{level}`, `{expertise}`, `{auraTech}`, `{achievementCount}`).
 - **Datos:** `AppSettings` ampliado con `shareImageText` y `shareClipboardText` (App local/api y `GET/PATCH /settings` server, PATCH parcial); migración `011_app_settings_share_texts.sql` con los valores por defecto.
-- Verificación: `lint` OK, `tsc` app+e2e OK, Vitest 294 passed · 14 skipped, Playwright `iphone-14` admin 20/20; server `check`, `fmt` y `lint` OK. Pendiente de aplicar migración `011` y de commit/deploy.
+- Verificación: `lint` OK, `tsc` app+e2e OK, Vitest 294 passed · 14 skipped, Playwright `iphone-14` admin 20/20; server `check`, `fmt` y `lint` OK.
+- Migración `011_app_settings_share_texts.sql` aplicada en Neon (`deno task db:migrate`).
+- Desplegado con `deno task deploy` (commit `c60dff2`): versión `bf8cf750-b0aa-43cc-9dc1-db66f3c380e4`, bundle `index-DY6sgvfg.js`; `/health` 200, `DataProvider` en modo `api`, OAuth LinkedIn 302, `GET /settings` devuelve `pageSize: 20` + `shareImageText` / `shareClipboardText` por defecto, flags `syncBattles: true`, `inventory`/`missions: false`.
 - Nuevo campo `featuredReward` en el modelo (`+2 Aura Tech` y, si el logro entrega objeto, su nombre vía `inventory.listDefinitions`).
 
 **Tarjeta de logro (`AchievementsPage`, `ShareCardModal`)**
@@ -113,7 +115,7 @@ Continuación de la sesión del 27/12/2026. Tras probar la app en producción, e
 
 ## Estado final
 
-- **Prod:** Worker `cd340f67-fd65-4ff8-b547-105448499dba` (`index-bGyywB8n.js`, texto en imagen + portapapeles); antes `c6fffd84-ee9c-4015-84af-d3a945470421` (`index-g8cvcY0n.js`) y `261204b5-088f-452d-b091-7e9979cd5f02` (`index-DB8IcP5-.js`); flags `syncBattles: true`, `inventory`/`missions: false`.
-- **Git:** rama `backend-w-deno-deploy-neon`, commits de la sesión `31a3e8c`, `290a6df`, `9616d62`, `3024198`, `2d4dc7b`, `269bbbe`, `58f6e11`, `918ad90`, `bece00c` (más los commits documentales). Sin push (lo hace el usuario).
+- **Prod:** Worker `bf8cf750-b0aa-43cc-9dc1-db66f3c380e4` (`index-DY6sgvfg.js`, textos de tarjetas configurables y frase arriba); antes `cd340f67-fd65-4ff8-b547-105448499dba` (`index-bGyywB8n.js`), `c6fffd84-ee9c-4015-84af-d3a945470421` (`index-g8cvcY0n.js`) y `261204b5-088f-452d-b091-7e9979cd5f02` (`index-DB8IcP5-.js`); flags `syncBattles: true`, `inventory`/`missions: false`.
+- **Git:** rama `backend-w-deno-deploy-neon`, commits de la sesión `31a3e8c`, `290a6df`, `9616d62`, `3024198`, `2d4dc7b`, `269bbbe`, `58f6e11`, `918ad90`, `bece00c`, `c60dff2` (más los commits documentales). Sin push (lo hace el usuario).
 - **Tarea nueva anotada en `TODO.md`:** preparar un listado de frases alternativas para la ficha de contacto (sin combate / victoria / derrota o empate).
 - **Pendientes Fase 4:** ensayo general con 3 dispositivos reales (bloques A–F), R-05 (k6 combates simultáneos), prueba de carga con URL nueva, validación física P1/OG, viewport Android post-LinkedIn, nota R-09, contenido del QR publicable, decisión `inventory`/`missions` y content freeze.
