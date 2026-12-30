@@ -46,34 +46,6 @@ Continuación de la sesión del 27/12/2026. Tras probar la app en producción, e
   2. Expertise por arquetipo en rejilla 2×4, cada fila en su propia cajita (mismo fondo y borde que las de Expertise/Aura Tech) y mayor separación entre columnas (56 px).
   3. Pie de branding actual (`BilboStack 2027 Monsters App` + `▸ powered by INETUM`).
 
-### 3. Cierre 30/12/2026 — Compartir en LinkedIn híbrido (commit `918ad90`)
-
-- Todos los botones «Compartir en LinkedIn» (tarjeta propia y tarjeta de logro) pasan a un flujo **híbrido**:
-  - Si el dispositivo soporta Web Share con archivos (`navigator.share` + `canShare({ files })`): se adjunta el PNG directamente.
-  - Si no: se muestra el aviso, se descarga el PNG y se abre `linkedin.com/sharing/share-offsite`.
-- Motivo: LinkedIn no permite subir imagen por URL; con Web Share el post sale con la imagen adjunta (mejor alcance) y en móvil es un solo gesto; el fallback cubre escritorio y navegadores sin Web Share aprovechando el OG dinámico de `/share/:userId`.
-- Tests de `ShareCardModal` actualizados (5/5): con Web Share no descarga ni abre LinkedIn; sin Web Share avisa, descarga y abre LinkedIn.
-- Desplegado con `deno task deploy`: versión `c6fffd84-ee9c-4015-84af-d3a945470421`, bundle `index-g8cvcY0n.js`; la verificación post-deploy detectó caché de edge obsoleta y se confirmó manualmente al cabo de unos segundos (`/health` 200, bundle nuevo, OAuth LinkedIn 302, flags intactos: `syncBattles: true`, `inventory`/`missions`: false).
-
-### 4. Cierre 30/12/2026 — Texto en publicaciones de LinkedIn, opción C
-
-- **Problema:** con Web Share + archivos la imagen se adjunta, pero LinkedIn descarta el texto del share (su share extension solo lee la imagen y su política no permite pre-rellenar el texto del post).
-- **Solución (A + B):**
-  - **A — Mensaje incrustado en la imagen:** `drawBranding` (`share-card-canvas.ts`) pinta bajo el branding una línea centrada en amarillo con el mensaje y hashtags (`shareFooterMessage`): `¡Esta es mi criatura en BilboStack 2027! #BilboStack2027 #Inetum` en tarjeta de usuario y `¡Desbloqueé este logro en BilboStack 2027! #BilboStack2027 #Inetum` en tarjeta de logro. Se ajusta con `fitFontSize` (máx. 12 px, mín. 9 px). Verificado visualmente con captura real del canvas.
-  - **B — Texto al portapapeles:** al pulsar «Compartir en LinkedIn», `handleShare` copia `model.shareText` (dentro del gesto del usuario, con `navigator.clipboard.writeText` y fallback `textarea` + `execCommand('copy')`) y muestra el aviso «Texto copiado al portapapeles. Pégalo en tu publicación: LinkedIn no añade el texto automáticamente.» (en el fallback sin Web Share se añade al aviso existente).
-- Tests: `ShareCardModal` (Web Share copia el texto y muestra el aviso; el fallback sin portapapeles mantiene el aviso original) y `share-card.test.ts` (`shareFooterMessage`).
-- Verificación: `lint` OK, `tsc` app+e2e OK, Vitest 289 passed · 14 skipped, Playwright `iphone-14` participante 31/31; captura real del canvas revisada.
-- Desplegado con `deno task deploy` (commit `bece00c`): versión `cd340f67-fd65-4ff8-b547-105448499dba`, bundle `index-bGyywB8n.js`; `/health` 200, `DataProvider` en modo `api`, OAuth LinkedIn 302, flags `syncBattles: true`, `inventory`/`missions: false`.
-
-### 5. Cierre 30/12/2026 — Textos de tarjetas configurables en admin
-
-- **Imagen:** la frase («¡Esta es mi criatura en BilboStack 2027!», sin hashtags) pasa al **borde superior de la imagen**, antes de la tarjeta, en tarjeta de usuario y de logro. Se reajustan alturas (hero desde y=68, paneles ligeramente más bajos, pie en y=934) para dejar sitio; revisado visualmente con capturas reales de ambos canvas.
-- **Portapapeles:** se mantiene el texto completo actual con estadísticas y hashtags para la tarjeta propia (plantilla con marcadores) y el texto propio de cada logro.
-- **Admin:** nuevo apartado en `/admin/flags` → «🖼️ Textos de las tarjetas compartibles» con dos campos: «Texto en la imagen» (máx. 80) y «Texto para el portapapeles» (máx. 280, marcadores `{userName}`, `{monsterName}`, `{level}`, `{expertise}`, `{auraTech}`, `{achievementCount}`).
-- **Datos:** `AppSettings` ampliado con `shareImageText` y `shareClipboardText` (App local/api y `GET/PATCH /settings` server, PATCH parcial); migración `011_app_settings_share_texts.sql` con los valores por defecto.
-- Verificación: `lint` OK, `tsc` app+e2e OK, Vitest 294 passed · 14 skipped, Playwright `iphone-14` admin 20/20; server `check`, `fmt` y `lint` OK.
-- Migración `011_app_settings_share_texts.sql` aplicada en Neon (`deno task db:migrate`).
-- Desplegado con `deno task deploy` (commit `c60dff2`): versión `bf8cf750-b0aa-43cc-9dc1-db66f3c380e4`, bundle `index-DY6sgvfg.js`; `/health` 200, `DataProvider` en modo `api`, OAuth LinkedIn 302, `GET /settings` devuelve `pageSize: 20` + `shareImageText` / `shareClipboardText` por defecto, flags `syncBattles: true`, `inventory`/`missions: false`.
 - Nuevo campo `featuredReward` en el modelo (`+2 Aura Tech` y, si el logro entrega objeto, su nombre vía `inventory.listDefinitions`).
 
 **Tarjeta de logro (`AchievementsPage`, `ShareCardModal`)**
@@ -115,7 +87,8 @@ Continuación de la sesión del 27/12/2026. Tras probar la app en producción, e
 
 ## Estado final
 
-- **Prod:** Worker `bf8cf750-b0aa-43cc-9dc1-db66f3c380e4` (`index-DY6sgvfg.js`, textos de tarjetas configurables y frase arriba); antes `cd340f67-fd65-4ff8-b547-105448499dba` (`index-bGyywB8n.js`), `c6fffd84-ee9c-4015-84af-d3a945470421` (`index-g8cvcY0n.js`) y `261204b5-088f-452d-b091-7e9979cd5f02` (`index-DB8IcP5-.js`); flags `syncBattles: true`, `inventory`/`missions: false`.
-- **Git:** rama `backend-w-deno-deploy-neon`, commits de la sesión `31a3e8c`, `290a6df`, `9616d62`, `3024198`, `2d4dc7b`, `269bbbe`, `58f6e11`, `918ad90`, `bece00c`, `c60dff2` (más los commits documentales). Sin push (lo hace el usuario).
+- **Prod:** Worker `261204b5-088f-452d-b091-7e9979cd5f02` (`index-DB8IcP5-.js`); flags `syncBattles: true`, `inventory`/`missions: false`.
+- **Git:** rama `backend-w-deno-deploy-neon`, commits de la sesión `31a3e8c`, `290a6df`, `9616d62`, `3024198`, `2d4dc7b`, `269bbbe`, `58f6e11` (más el commit documental). Sin push (lo hace el usuario).
+- **Continuación:** los trabajos del 30/12/2026 (compartir en LinkedIn híbrido, textos en imagen/portapapeles configurables) están en `2026-12-30-compartir-linkedin-y-textos-configurables.md`.
 - **Tarea nueva anotada en `TODO.md`:** preparar un listado de frases alternativas para la ficha de contacto (sin combate / victoria / derrota o empate).
 - **Pendientes Fase 4:** ensayo general con 3 dispositivos reales (bloques A–F), R-05 (k6 combates simultáneos), prueba de carga con URL nueva, validación física P1/OG, viewport Android post-LinkedIn, nota R-09, contenido del QR publicable, decisión `inventory`/`missions` y content freeze.
