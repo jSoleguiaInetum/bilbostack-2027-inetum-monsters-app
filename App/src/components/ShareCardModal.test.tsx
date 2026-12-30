@@ -174,11 +174,13 @@ describe('ShareCardModal', () => {
     })
   })
 
-  it('shares the generated achievement image via Web Share when supported', async () => {
+  it('shares the achievement PNG via Web Share when files are supported', async () => {
     const onClose = vi.fn()
     const openMock = vi.spyOn(window, 'open').mockImplementation(() => null)
+    canvasMocks.canvasToBlob.mockReset()
     canvasMocks.canvasToBlob.mockResolvedValue(new Blob(['png'], { type: 'image/png' }))
-    canvasMocks.downloadShareCard.mockClear()
+    canvasMocks.downloadShareCard.mockReset()
+    canvasMocks.downloadShareCard.mockResolvedValue(undefined)
     const shareMock = vi.fn().mockResolvedValue(undefined)
     const canShareMock = vi.fn().mockReturnValue(true)
     Object.defineProperty(navigator, 'share', { configurable: true, value: shareMock })
@@ -198,6 +200,7 @@ describe('ShareCardModal', () => {
         </DataProvider>,
       )
 
+      await screen.findByRole('img', { name: /Primer contacto/ })
       const shareButton = await screen.findByRole('button', { name: 'Compartir en LinkedIn' })
       fireEvent.click(shareButton)
 
@@ -207,6 +210,7 @@ describe('ShareCardModal', () => {
           text: expect.stringContaining('Primer contacto'),
         }))
       })
+      // Con Web Share con archivos no descarga ni fuerza el fallback.
       expect(canvasMocks.downloadShareCard).not.toHaveBeenCalled()
       expect(openMock).not.toHaveBeenCalled()
       expect(screen.queryByRole('status')).toBeNull()
@@ -243,15 +247,13 @@ describe('ShareCardModal', () => {
       fireEvent.click(shareButton)
       await waitFor(() => {
         expect(canvasMocks.canvasToBlob).toHaveBeenCalledWith(canvas)
-        expect(canvasMocks.downloadShareCard).toHaveBeenCalledWith(canvas, 'bilbostack-2027-ana-perez.png')
-        expect(openMock).toHaveBeenCalledWith(
-          expect.stringContaining('linkedin.com/sharing/share-offsite'),
-          '_blank',
-          'noopener,noreferrer',
-        )
+        expect(shareMock).toHaveBeenCalledWith(expect.objectContaining({
+          files: [expect.any(File)],
+        }))
       })
-      // Comparte expresamente en LinkedIn: no abre el selector genérico del sistema.
-      expect(shareMock).not.toHaveBeenCalled()
+      // Con Web Share con archivos adjunta el PNG y no descarga ni fuerza el fallback.
+      expect(canvasMocks.downloadShareCard).not.toHaveBeenCalled()
+      expect(openMock).not.toHaveBeenCalled()
       expect(screen.queryByRole('status')).toBeNull()
     } finally {
       Reflect.deleteProperty(navigator, 'share')

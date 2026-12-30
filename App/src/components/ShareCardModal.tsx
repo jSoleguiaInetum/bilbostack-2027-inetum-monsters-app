@@ -148,29 +148,27 @@ export function ShareCardBody({
       const blob = await canvasToBlob(canvasRef.current)
       const file = new File([blob], model.fileName, { type: 'image/png' })
       const nav = navigator as Navigator & { canShare?: (data?: ShareData) => boolean }
-      const shareData: ShareData = {
-        title: 'BilboStack 2027',
-        text: model.shareText,
-        files: [file],
-      }
-      // En «Tu tarjeta» el botón es para compartir expresamente en LinkedIn:
-      // no abrimos el selector genérico del sistema, descargamos la imagen y
-      // abrimos LinkedIn directamente.
-      const expressLinkedIn = actions === 'full'
-      if (!expressLinkedIn && nav.share && (!nav.canShare || nav.canShare({ files: [file] }))) {
+      // Flujo híbrido para todos los botones «Compartir en LinkedIn» (tarjeta
+      // propia y logros): si el dispositivo soporta Web Share con archivos se
+      // adjunta el PNG directamente; si no, se avisa, se descarga la imagen y
+      // se abre LinkedIn.
+      const canShareFiles = Boolean(
+        typeof nav.share === 'function' && (!nav.canShare || nav.canShare({ files: [file] })),
+      )
+      if (canShareFiles) {
         try {
-          await nav.share(shareData)
+          await nav.share({
+            title: 'BilboStack 2027',
+            text: model.shareText,
+            files: [file],
+          })
           return
         } catch (caught) {
           // Si el usuario cancela, no forzamos descarga ni redirección.
           if (caught instanceof DOMException && caught.name === 'AbortError') return
         }
       }
-      // Sin Web Share con archivos (o en «Tu tarjeta»): avisa si aplica,
-      // descarga la imagen y abre LinkedIn para adjuntarla.
-      if (!expressLinkedIn) {
-        setShareNotice('Tu dispositivo no permite compartir la imagen directamente, vamos a generarla para que puedas descargarla y compartirla.')
-      }
+      setShareNotice('Tu dispositivo no permite compartir la imagen directamente, vamos a generarla para que puedas descargarla y compartirla.')
       await downloadShareCard(canvasRef.current, model.fileName)
       window.open(links.linkedin, '_blank', 'noopener,noreferrer')
     } catch {
