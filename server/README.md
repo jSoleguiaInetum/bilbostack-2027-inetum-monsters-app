@@ -85,8 +85,8 @@ Públicos: `/`, `/health`, `/talks`, `/rankings`, `/dashboard/public`, `/objects
 | GET               | `/dashboard/admin`                   | admin        | Stats y medias de Expertise/Aura               |
 | GET               | `/feature-flags`                     | —            | Flags globales                                 |
 | PATCH             | `/feature-flags/:key`                | admin        | Activar/desactivar flags (`inventory`, `missions`, `syncBattles`, evento) |
-| GET               | `/settings`                          | -            | Ajustes globales (`pageSize`, 1–100)           |
-| PATCH             | `/settings`                          | admin        | Actualizar `pageSize` (paginado de 20 por defecto) |
+| GET               | `/settings`                          | -            | Ajustes globales (`pageSize`, `shareImageText`, `shareClipboardText`) |
+| PATCH             | `/settings`                          | admin        | Actualizar parcialmente `pageSize` (1–100), `shareImageText` (≤80) y/o `shareClipboardText` (≤280) |
 | GET/POST          | `/admin/qrs`                         | admin        | Listar o crear QR de admin (v2 firmado)        |
 | DELETE            | `/admin/qrs/:id`                     | admin        | Eliminar QR                                    |
 | POST              | `/qr/resolve`                        | cookie       | Verifica firma v2 y valida personas v1         |
@@ -142,6 +142,7 @@ server/
 │   ├── 003_seed_content.sql   objetos, logros, misiones y charlas
 │   ├── 004_oauth_password_nullable.sql permite usuarios OAuth sin contraseña
 │   ├── 006_app_settings.sql   ajustes generales (pageSize)
+│   ├── 011_app_settings_share_texts.sql   textos de las tarjetas compartibles
 │   ├── 007…009                expertise por arquetipo, tiempos de combate, flags de evento
 │   └── 010_sync_battles.sql   salas de combate síncrono + flag syncBattles + battles.sync_room_id
 ├── scripts/

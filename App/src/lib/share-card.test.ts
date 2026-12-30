@@ -4,7 +4,7 @@ import {
   buildShareLinks,
   buildShareUrl,
 } from './share-card'
-import { shareFooterMessage } from './share-card-canvas'
+
 import type { Achievement } from './achievements'
 import type { PlayerMetrics } from './metrics'
 import { metricFixture } from './metrics-test-helpers'
@@ -156,7 +156,7 @@ describe('share card', () => {
     )
   })
 
-  it('embeds a message with hashtags in the image footer', () => {
+  it('uses the short image text at the top and the full clipboard text', () => {
     const monsterModel = buildShareCardModel({ user, metrics, params, achievements: [] })
     const featured: Achievement = {
       id: 'first-contact',
@@ -174,14 +174,34 @@ describe('share card', () => {
       featuredAchievementId: 'first-contact',
     })
 
-    const monsterMessage = shareFooterMessage(monsterModel)
-    const achievementMessage = shareFooterMessage(achievementModel)
+    // La imagen lleva solo la frase, sin hashtags.
+    expect(monsterModel.imageText).toBe('¡Esta es mi criatura en BilboStack 2027!')
+    expect(achievementModel.imageText).toBe('¡Esta es mi criatura en BilboStack 2027!')
+    expect(monsterModel.imageText).not.toContain('#')
 
-    expect(monsterMessage).toContain('BilboStack 2027')
-    expect(monsterMessage).toContain('#BilboStack2027')
-    expect(monsterMessage).toContain('#Inetum')
-    expect(achievementMessage).toContain('logro')
-    expect(achievementMessage).toContain('#BilboStack2027')
+    // El portapapeles mantiene el texto completo con estadísticas y hashtags.
+    expect(monsterModel.shareText).toContain(monsterModel.monsterName)
+    expect(monsterModel.shareText).toContain('Expertise')
+    expect(monsterModel.shareText).toContain('#BilboStack2027 #Inetum')
+    // Los logros conservan su propio texto.
+    expect(achievementModel.shareText).toContain('Primer contacto')
+    expect(achievementModel.shareText).toContain('#BilboStack2027 #Inetum')
+  })
+
+  it('applies custom admin texts and clipboard template placeholders', () => {
+    const model = buildShareCardModel({
+      user,
+      metrics,
+      params,
+      achievements: [],
+      shareImageText: 'Mi frase de imagen',
+      shareClipboardText: '{userName} con {monsterName} · Nv. {level} · {expertise}/{auraTech} · {achievementCount}',
+    })
+
+    expect(model.imageText).toBe('Mi frase de imagen')
+    expect(model.shareText).toBe(
+      `Ana Pérez con ${model.monsterName} · Nv. ${model.level} · ${model.expertise}/${model.auraTech} · 0`,
+    )
   })
 
   it('normalizes the share URL', () => {

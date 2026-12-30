@@ -305,7 +305,11 @@ export function toFeatureFlags(dto: FeatureFlagsDto | null | undefined): Feature
   return resolveFeatureFlags(dto)
 }
 
-export type AppSettingsDto = { pageSize?: number }
+export type AppSettingsDto = {
+  pageSize?: number
+  shareImageText?: string
+  shareClipboardText?: string
+}
 
 export function toAppSettings(dto: AppSettingsDto | null | undefined): AppSettings {
   return resolveAppSettings(dto)

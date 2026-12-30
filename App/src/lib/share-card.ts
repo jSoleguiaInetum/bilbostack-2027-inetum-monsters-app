@@ -3,6 +3,13 @@ import { EVOLUTION_THRESHOLDS, getEvolutionStage } from './evolution'
 import { computeLevel } from './level'
 import { normalizeExpertiseByArchetype } from './metrics'
 import { RANKING_META } from './rankings'
+import {
+  DEFAULT_SHARE_CLIPBOARD_TEXT,
+  DEFAULT_SHARE_IMAGE_TEXT,
+  MAX_SHARE_CLIPBOARD_TEXT_LENGTH,
+  MAX_SHARE_IMAGE_TEXT_LENGTH,
+  normalizeShareText,
+} from './settings'
 import { getMonsterAssets } from '../monster/generator'
 import type { Archetype, MonsterAssets, MonsterParams } from '../monster/types'
 import type { PlayerMetrics } from './metrics'
@@ -48,6 +55,10 @@ export interface ShareCardInput {
   rankings?: ShareCardRanking[]
   /** Objetos disponibles para nombrar la recompensa de un logro. */
   objects?: { id: string; name: string }[]
+  /** Texto que se pinta arriba del todo en la imagen (configurable en admin). */
+  shareImageText?: string
+  /** Plantilla del texto que se copia al portapapeles (configurable en admin). */
+  shareClipboardText?: string
 }
 
 export interface ShareCardModel {
@@ -71,6 +82,9 @@ export interface ShareCardModel {
   /** Las 3 mejores posiciones de ranking del usuario, de mejor a peor. */
   topRankings: ShareCardRanking[]
   assets: MonsterAssets
+  /** Texto pintado arriba del todo en la imagen. */
+  imageText: string
+  /** Texto que se copia al portapapeles (y se pasa a Web Share). */
   shareText: string
   fileName: string
 }
@@ -84,6 +98,30 @@ function slugify(value: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
+export interface ShareClipboardValues {
+  userName: string
+  monsterName: string
+  level: number
+  expertise: number
+  auraTech: number
+  achievementCount: number
+}
+
+/** Sustituye los marcadores `{...}` de la plantilla del portapapeles. */
+export function formatShareClipboardText(template: string, values: ShareClipboardValues): string {
+  const replacements: Record<string, string> = {
+    userName: values.userName,
+    monsterName: values.monsterName,
+    level: String(values.level),
+    expertise: String(values.expertise),
+    auraTech: String(values.auraTech),
+    achievementCount: String(values.achievementCount),
+  }
+  return template.replace(/\{(\w+)\}/g, (match, key: string) =>
+    key in replacements ? replacements[key] : match
+  )
+}
+
 export function buildShareText(input: {
   userName: string
   monsterName: string
@@ -92,12 +130,19 @@ export function buildShareText(input: {
   auraTech: number
   achievementCount: number
   featured: Achievement | null
+  clipboardTemplate?: string
 }): string {
   if (input.featured) {
+    // Los logros mantienen su texto propio.
     return `¡Desbloqueé "${input.featured.name}" en BilboStack 2027! ${input.featured.description} #BilboStack2027 #Inetum`
   }
 
-  return `¡Esta es mi criatura ${input.monsterName} en BilboStack 2027! ⚡ ${input.expertise} Expertise · 🎖️ Nv. ${input.level} · ✨ ${input.auraTech} Aura Tech · ${input.achievementCount} logros. #BilboStack2027 #Inetum`
+  const template = normalizeShareText(
+    input.clipboardTemplate,
+    DEFAULT_SHARE_CLIPBOARD_TEXT,
+    MAX_SHARE_CLIPBOARD_TEXT_LENGTH,
+  )
+  return formatShareClipboardText(template, input)
 }
 
 export function buildShareCardModel(input: ShareCardInput): ShareCardModel {
@@ -142,6 +187,11 @@ export function buildShareCardModel(input: ShareCardInput): ShareCardModel {
     featuredReward,
     topRankings,
     assets: getMonsterAssets(input.params, input.user.archetype, evolution),
+    imageText: normalizeShareText(
+      input.shareImageText,
+      DEFAULT_SHARE_IMAGE_TEXT,
+      MAX_SHARE_IMAGE_TEXT_LENGTH,
+    ),
     shareText: buildShareText({
       userName: input.user.name,
       monsterName: input.params.monsterName,
@@ -150,6 +200,7 @@ export function buildShareCardModel(input: ShareCardInput): ShareCardModel {
       auraTech: input.metrics.auraTech,
       achievementCount: input.achievements.length,
       featured,
+      clipboardTemplate: input.shareClipboardText,
     }),
     fileName: featured
       ? `bilbostack-2027-logro-${slugify(featured.name) || featured.id}.png`

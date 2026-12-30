@@ -996,17 +996,34 @@ describe('admin qr repository', () => {
 })
 
 describe('local settings repository', () => {
-  it('devuelve 20 elementos por página por defecto', async () => {
-    expect(await localSettingsRepository.get()).toEqual({ pageSize: 20 })
+  it('devuelve los ajustes por defecto', async () => {
+    expect(await localSettingsRepository.get()).toEqual({
+      pageSize: 20,
+      shareImageText: '¡Esta es mi criatura en BilboStack 2027!',
+      shareClipboardText: expect.stringContaining('{monsterName}'),
+    })
   })
 
   it('persiste el paginado configurado y limita valores extremos', async () => {
     const updated = await localSettingsRepository.update({ pageSize: 35 })
-    expect(updated).toEqual({ pageSize: 35 })
-    expect(await localSettingsRepository.get()).toEqual({ pageSize: 35 })
-    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.settings) as string)).toEqual({ pageSize: 35 })
+    expect(updated).toMatchObject({ pageSize: 35 })
+    expect(await localSettingsRepository.get()).toMatchObject({ pageSize: 35 })
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.settings) as string)).toMatchObject({ pageSize: 35 })
 
-    expect(await localSettingsRepository.update({ pageSize: 0 })).toEqual({ pageSize: 1 })
-    expect(await localSettingsRepository.update({ pageSize: 999 })).toEqual({ pageSize: 100 })
+    expect(await localSettingsRepository.update({ pageSize: 0 })).toMatchObject({ pageSize: 1 })
+    expect(await localSettingsRepository.update({ pageSize: 999 })).toMatchObject({ pageSize: 100 })
+  })
+
+  it('persiste los textos configurables de las tarjetas', async () => {
+    const updated = await localSettingsRepository.update({
+      shareImageText: 'Mi frase',
+      shareClipboardText: 'Texto {monsterName}',
+    })
+    expect(updated.shareImageText).toBe('Mi frase')
+    expect(updated.shareClipboardText).toBe('Texto {monsterName}')
+    expect(await localSettingsRepository.get()).toMatchObject({
+      shareImageText: 'Mi frase',
+      shareClipboardText: 'Texto {monsterName}',
+    })
   })
 })

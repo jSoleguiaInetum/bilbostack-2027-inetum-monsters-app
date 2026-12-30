@@ -277,8 +277,8 @@ function drawMonsterCard(
 ): void {
   const panelX = 56
   const panelWidth = SHARE_CARD_WIDTH - panelX * 2
-  const heroY = 56
-  const heroHeight = 526
+  const heroY = 68
+  const heroHeight = 500
 
   // Contenedor 1: monstruo a la izquierda (50%) e información a la derecha.
   drawPanel(ctx, panelX, heroY, panelWidth, heroHeight)
@@ -296,25 +296,25 @@ function drawMonsterCard(
   const titleSize = fitFontSize(ctx, model.monsterName, infoWidth, 36, 16)
   setFont(ctx, titleSize, 'bold')
   ctx.fillStyle = COLORS.text
-  ctx.fillText(model.monsterName, infoCenterX, 122)
+  ctx.fillText(model.monsterName, infoCenterX, 134)
 
   const speciesSize = fitFontSize(ctx, model.fullSpecies, infoWidth, 14, 10)
   setFont(ctx, speciesSize)
   ctx.fillStyle = COLORS.tech
-  ctx.fillText(model.fullSpecies, infoCenterX, 182)
+  ctx.fillText(model.fullSpecies, infoCenterX, 194)
 
-  drawLevelBadge(ctx, model.level, infoCenterX, 232)
+  drawLevelBadge(ctx, model.level, infoCenterX, 244)
 
   const boxGap = 20
   const boxWidth = (infoWidth - boxGap) / 2
-  const boxY = 340
+  const boxY = 352
   const boxHeight = 150
   const boxesX = infoCenterX - infoWidth / 2
   drawMetricBox(ctx, 'Expertise', model.expertise, COLORS.accent, boxesX, boxY, boxWidth, boxHeight)
   drawMetricBox(ctx, 'Aura Tech', model.auraTech, COLORS.secondary, boxesX + boxWidth + boxGap, boxY, boxWidth, boxHeight)
 
   // Contenedor 2: expertise por arquetipo.
-  const breakdownY = 600
+  const breakdownY = 586
   const breakdownHeight = 322
   drawArchetypeBreakdown(ctx, model, panelX, breakdownY, panelWidth, breakdownHeight)
 }
@@ -334,7 +334,7 @@ function drawAchievementCard(
 
   const panelX = 56
   const panelWidth = SHARE_CARD_WIDTH - panelX * 2
-  const heroY = 56
+  const heroY = 68
   const heroHeight = 420
 
   // Contenedor 1: monstruo a la izquierda (50%) e información a la derecha.
@@ -350,23 +350,23 @@ function drawAchievementCard(
   const titleSize = fitFontSize(ctx, model.monsterName, infoWidth, 36, 16)
   setFont(ctx, titleSize, 'bold')
   ctx.fillStyle = COLORS.text
-  ctx.fillText(model.monsterName, infoCenterX, 176)
+  ctx.fillText(model.monsterName, infoCenterX, 188)
 
   const speciesSize = fitFontSize(ctx, model.fullSpecies, infoWidth, 14, 10)
   setFont(ctx, speciesSize)
   ctx.fillStyle = COLORS.tech
-  ctx.fillText(model.fullSpecies, infoCenterX, 236)
+  ctx.fillText(model.fullSpecies, infoCenterX, 248)
 
-  drawLevelBadge(ctx, model.level, infoCenterX, 288)
+  drawLevelBadge(ctx, model.level, infoCenterX, 300)
 
   // Contenedor 2: detalle del logro con 3 sub-paneles en columna.
-  const detailY = 496
-  const detailHeight = 424
+  const detailY = 508
+  const detailHeight = 412
   drawPanel(ctx, panelX, detailY, panelWidth, detailHeight)
 
   const innerWidth = panelWidth - 48
 
-  const introY = 520
+  const introY = 532
   const introHeight = 88
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
@@ -374,7 +374,7 @@ function drawAchievementCard(
   ctx.fillStyle = COLORS.tech
   ctx.fillText('consiguió el logro:', CENTER_X, introY + introHeight / 2 + 1)
 
-  const achievementY = 632
+  const achievementY = 644
   const achievementHeight = 148
   const achievementCenterY = achievementY + achievementHeight / 2
   setFont(ctx, 44)
@@ -395,7 +395,7 @@ function drawAchievementCard(
   ctx.fillStyle = COLORS.text
   ctx.fillText(model.featured.name, achievementStartX + iconWidth + achievementGap, achievementCenterY + 2)
 
-  const rewardY = 804
+  const rewardY = 816
   const rewardHeight = 92
 
   const rewardLabel = 'y su recompensa: '
@@ -421,18 +421,23 @@ function drawAchievementCard(
 }
 
 /**
- * Mensaje que se incrusta en la imagen porque LinkedIn no permite pre-rellenar
- * el texto de una publicación al compartir una imagen (lo descarta).
+ * Frase configurable pintada arriba del todo, antes de la tarjeta. Viaja con la
+ * imagen porque LinkedIn descarta el texto del share al compartir un archivo.
  */
-export function shareFooterMessage(model: ShareCardModel): string {
-  if (model.featured) {
-    return '¡Desbloqueé este logro en BilboStack 2027! #BilboStack2027 #Inetum'
-  }
-  return '¡Esta es mi criatura en BilboStack 2027! #BilboStack2027 #Inetum'
+function drawTopMessage(ctx: CanvasRenderingContext2D, model: ShareCardModel): void {
+  const message = model.imageText
+  if (!message) return
+  const messageMaxWidth = SHARE_CARD_WIDTH - MARGIN * 2
+  const messageSize = fitFontSize(ctx, message, messageMaxWidth, 15, 10)
+  setFont(ctx, messageSize, 'bold')
+  ctx.fillStyle = COLORS.accent
+  ctx.textAlign = 'center'
+  ctx.fillText(message, CENTER_X, 36)
+  ctx.textAlign = 'left'
 }
 
-function drawBranding(ctx: CanvasRenderingContext2D, model: ShareCardModel): void {
-  const y = 950
+function drawBranding(ctx: CanvasRenderingContext2D): void {
+  const y = 934
 
   ctx.strokeStyle = 'rgba(47, 60, 102, 0.95)'
   ctx.lineWidth = 1
@@ -450,16 +455,6 @@ function drawBranding(ctx: CanvasRenderingContext2D, model: ShareCardModel): voi
   ctx.fillStyle = COLORS.accent
   ctx.textAlign = 'right'
   ctx.fillText('▸ powered by INETUM', SHARE_CARD_WIDTH - MARGIN, y + 34)
-
-  // Mensaje y hashtags incrustados en la propia imagen: viajan con ella aunque
-  // el destino (LinkedIn) descarte el texto del share.
-  const message = shareFooterMessage(model)
-  const messageMaxWidth = SHARE_CARD_WIDTH - MARGIN * 2
-  const messageSize = fitFontSize(ctx, message, messageMaxWidth, 12, 9)
-  setFont(ctx, messageSize, 'bold')
-  ctx.fillStyle = COLORS.accent
-  ctx.textAlign = 'center'
-  ctx.fillText(message, CENTER_X, y + 70)
   ctx.textAlign = 'left'
 }
 
@@ -484,12 +479,13 @@ export async function drawShareCard(
   ctx.textAlign = 'left'
 
   drawBackground(ctx)
+  drawTopMessage(ctx, model)
   if (model.featured) {
     drawAchievementCard(ctx, model, images)
   } else {
     drawMonsterCard(ctx, model, images)
   }
-  drawBranding(ctx, model)
+  drawBranding(ctx)
 }
 
 export function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {

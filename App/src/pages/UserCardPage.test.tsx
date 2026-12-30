@@ -34,6 +34,13 @@ const mocks = vi.hoisted(() => {
     rankings: { getByCategory },
     syncBattles: { challenge },
     inventory: { listDefinitions: async () => [] },
+    settings: {
+      get: async () => ({
+        pageSize: 20,
+        shareImageText: '¡Esta es mi criatura en BilboStack 2027!',
+        shareClipboardText: '¡Esta es mi criatura {monsterName} en BilboStack 2027!',
+      }),
+    },
   }
 
   return {

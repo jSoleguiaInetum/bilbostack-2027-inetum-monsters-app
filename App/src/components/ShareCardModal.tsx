@@ -16,6 +16,7 @@ import type { PlayerMetrics } from '../lib/metrics'
 import type { Achievement } from '../lib/achievements'
 import { RANKING_CATEGORIES } from '../lib/rankings'
 import type { RankingCategory } from '../lib/rankings'
+import { defaultAppSettings } from '../lib/settings'
 
 const COPIED_SHARE_TEXT_NOTICE = 'Texto copiado al portapapeles. Pégalo en tu publicación: LinkedIn no añade el texto automáticamente.'
 
@@ -89,7 +90,7 @@ export function ShareCardBody({
   showChrome = true,
   actions = 'full',
 }: ShareCardBodyProps) {
-  const { achievements, rankings, battles, inventory } = useRepositories()
+  const { achievements, rankings, battles, inventory, settings } = useRepositories()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [model, setModel] = useState<ShareCardModel | null>(null)
   const [error, setError] = useState(false)
@@ -112,7 +113,8 @@ export function ShareCardBody({
       loadRankingPositions(rankings, user.id),
       battles.list(user.id),
       inventory.listDefinitions(),
-    ]).then(([{ params }, definitions, unlocked, rankingPositions, battleList, objects]) => {
+      settings.get().catch(() => defaultAppSettings()),
+    ]).then(([{ params }, definitions, unlocked, rankingPositions, battleList, objects, appSettings]) => {
       if (!active) return
 
       const unlockedIds = new Set(unlocked.map(achievement => achievement.id))
@@ -127,6 +129,8 @@ export function ShareCardBody({
         featuredAchievementId,
         rankings: rankingPositions,
         objects: objects.map(object => ({ id: object.id, name: object.name })),
+        shareImageText: appSettings.shareImageText,
+        shareClipboardText: appSettings.shareClipboardText,
       }))
     }).catch(() => {
       if (active) setError(true)
@@ -135,7 +139,7 @@ export function ShareCardBody({
     return () => {
       active = false
     }
-  }, [user, metrics, achievements, rankings, battles, inventory, featuredAchievementId])
+  }, [user, metrics, achievements, rankings, battles, inventory, settings, featuredAchievementId])
 
   useEffect(() => {
     if (!model || !canvasRef.current) return

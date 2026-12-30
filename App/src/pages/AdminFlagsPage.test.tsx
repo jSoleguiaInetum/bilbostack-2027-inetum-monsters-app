@@ -46,8 +46,16 @@ describe('AdminFlagsPage', () => {
   beforeEach(() => {
     mocks.featureFlags.flags = defaultFeatureFlags()
     mocks.setFlag.mockReset().mockResolvedValue(undefined)
-    mocks.getSettings.mockReset().mockResolvedValue({ pageSize: 20 })
-    mocks.updateSettings.mockReset().mockImplementation(async (patch: { pageSize: number }) => patch)
+    const defaults = {
+      pageSize: 20,
+      shareImageText: '¡Esta es mi criatura en BilboStack 2027!',
+      shareClipboardText: '¡Esta es mi criatura {monsterName} en BilboStack 2027!',
+    }
+    mocks.getSettings.mockReset().mockResolvedValue(defaults)
+    mocks.updateSettings.mockReset().mockImplementation(async (patch: Record<string, unknown>) => ({
+      ...defaults,
+      ...patch,
+    }))
   })
 
   afterEach(() => {
@@ -90,6 +98,44 @@ describe('AdminFlagsPage', () => {
       expect(mocks.updateSettings).toHaveBeenCalledWith({ pageSize: 12 })
     })
     expect(await screen.findByText('Ajuste guardado.')).toBeTruthy()
+  })
+
+  it('muestra y guarda los textos de las tarjetas compartibles', async () => {
+    renderPage()
+
+    const imageInput = screen.getByLabelText('Texto en la imagen') as HTMLInputElement
+    const clipboardInput = screen.getByLabelText('Texto para el portapapeles') as HTMLTextAreaElement
+    await waitFor(() => {
+      expect(imageInput.value).toBe('¡Esta es mi criatura en BilboStack 2027!')
+    })
+    expect(clipboardInput.value).toContain('{monsterName}')
+
+    fireEvent.change(imageInput, { target: { value: '¡Mira mi criatura!' } })
+    fireEvent.change(clipboardInput, { target: { value: 'Mi criatura {monsterName} en BilboStack 2027' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar textos' }))
+
+    await waitFor(() => {
+      expect(mocks.updateSettings).toHaveBeenCalledWith({
+        shareImageText: '¡Mira mi criatura!',
+        shareClipboardText: 'Mi criatura {monsterName} en BilboStack 2027',
+      })
+    })
+    expect(await screen.findByText('Textos guardados.')).toBeTruthy()
+  })
+
+  it('rechaza textos vacíos sin llamar al repositorio', async () => {
+    renderPage()
+
+    const imageInput = screen.getByLabelText('Texto en la imagen')
+    await waitFor(() => {
+      expect((imageInput as HTMLInputElement).value).toBe('¡Esta es mi criatura en BilboStack 2027!')
+    })
+
+    fireEvent.change(imageInput, { target: { value: '   ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar textos' }))
+
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(mocks.updateSettings).not.toHaveBeenCalled()
   })
 
   it('rechaza valores fuera de rango sin llamar al repositorio', async () => {

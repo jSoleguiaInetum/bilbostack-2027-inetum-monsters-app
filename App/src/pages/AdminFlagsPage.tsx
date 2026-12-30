@@ -4,7 +4,11 @@ import { useFeatureFlags } from '../lib/FeatureFlagsProvider'
 import { FEATURE_FLAG_DEFINITIONS, featureFlagDefinitionsFor } from '../lib/feature-flags'
 import {
   DEFAULT_PAGE_SIZE,
+  DEFAULT_SHARE_CLIPBOARD_TEXT,
+  DEFAULT_SHARE_IMAGE_TEXT,
   MAX_PAGE_SIZE,
+  MAX_SHARE_CLIPBOARD_TEXT_LENGTH,
+  MAX_SHARE_IMAGE_TEXT_LENGTH,
   MIN_PAGE_SIZE,
 } from '../lib/settings'
 import type { FeatureFlagKey } from '../lib/feature-flags'
@@ -31,6 +35,11 @@ export function AdminFlagsPage() {
   const [savingSettings, setSavingSettings] = useState(false)
   const [settingsError, setSettingsError] = useState<string | null>(null)
   const [settingsSaved, setSettingsSaved] = useState(false)
+  const [shareImageTextInput, setShareImageTextInput] = useState(DEFAULT_SHARE_IMAGE_TEXT)
+  const [shareClipboardTextInput, setShareClipboardTextInput] = useState(DEFAULT_SHARE_CLIPBOARD_TEXT)
+  const [savingShareTexts, setSavingShareTexts] = useState(false)
+  const [shareTextsError, setShareTextsError] = useState<string | null>(null)
+  const [shareTextsSaved, setShareTextsSaved] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -38,6 +47,8 @@ export function AdminFlagsPage() {
       .then((next) => {
         if (!active) return
         setPageSizeInput(String(next.pageSize))
+        setShareImageTextInput(next.shareImageText)
+        setShareClipboardTextInput(next.shareClipboardText)
         setSettingsLoading(false)
       })
       .catch(() => {
@@ -72,6 +83,46 @@ export function AdminFlagsPage() {
       setSettingsError('No se pudo guardar el ajuste. Inténtalo de nuevo.')
     } finally {
       setSavingSettings(false)
+    }
+  }
+
+  async function saveShareTexts(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setShareTextsSaved(false)
+
+    const imageText = shareImageTextInput.trim()
+    const clipboardText = shareClipboardTextInput.trim()
+    if (!imageText) {
+      setShareTextsError('El texto de la imagen no puede estar vacío.')
+      return
+    }
+    if (imageText.length > MAX_SHARE_IMAGE_TEXT_LENGTH) {
+      setShareTextsError(`El texto de la imagen no puede superar ${MAX_SHARE_IMAGE_TEXT_LENGTH} caracteres.`)
+      return
+    }
+    if (!clipboardText) {
+      setShareTextsError('El texto del portapapeles no puede estar vacío.')
+      return
+    }
+    if (clipboardText.length > MAX_SHARE_CLIPBOARD_TEXT_LENGTH) {
+      setShareTextsError(`El texto del portapapeles no puede superar ${MAX_SHARE_CLIPBOARD_TEXT_LENGTH} caracteres.`)
+      return
+    }
+
+    setSavingShareTexts(true)
+    setShareTextsError(null)
+    try {
+      const next = await settingsRepository.update({
+        shareImageText: imageText,
+        shareClipboardText: clipboardText,
+      })
+      setShareImageTextInput(next.shareImageText)
+      setShareClipboardTextInput(next.shareClipboardText)
+      setShareTextsSaved(true)
+    } catch {
+      setShareTextsError('No se pudieron guardar los textos. Inténtalo de nuevo.')
+    } finally {
+      setSavingShareTexts(false)
     }
   }
 
@@ -235,6 +286,92 @@ export function AdminFlagsPage() {
         {settingsSaved && !settingsError && (
           <p role="status" className="border-t border-primary px-4 py-2 text-[9px] text-secondary">
             Ajuste guardado.
+          </p>
+        )}
+      </section>
+
+      <section
+        aria-label="Textos de las tarjetas compartibles"
+        className="mt-6 rounded-lg border border-primary bg-surface"
+      >
+        <header className="border-b border-primary px-4 py-3">
+          <h2 className="text-[11px] font-bold text-accent">🖼️ Textos de las tarjetas compartibles</h2>
+          <p className="mt-1 text-[9px] text-tech">
+            Frase que se pinta arriba del todo en las imágenes de las tarjetas y plantilla del texto
+            que se copia al portapapeles al compartir. Los logros conservan su propio texto.
+          </p>
+        </header>
+
+        <form
+          noValidate
+          onSubmit={(event) => void saveShareTexts(event)}
+          className="flex flex-col gap-4 px-4 py-4"
+        >
+          <div className="flex flex-col gap-2">
+            <label htmlFor="share-image-text-input" className="text-[10px] font-bold text-white">
+              Texto en la imagen
+            </label>
+            <p id="share-image-text-help" className="text-[9px] text-tech">
+              Se muestra arriba del todo, antes de la tarjeta (máximo {MAX_SHARE_IMAGE_TEXT_LENGTH} caracteres).
+            </p>
+            <input
+              id="share-image-text-input"
+              type="text"
+              maxLength={MAX_SHARE_IMAGE_TEXT_LENGTH}
+              aria-describedby="share-image-text-help"
+              value={shareImageTextInput}
+              onChange={(event) => {
+                setShareImageTextInput(event.target.value)
+                setShareTextsSaved(false)
+              }}
+              disabled={settingsLoading || savingShareTexts}
+              className="snes-input w-full"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="share-clipboard-text-input" className="text-[10px] font-bold text-white">
+              Texto para el portapapeles
+            </label>
+            <p id="share-clipboard-text-help" className="text-[9px] text-tech">
+              Plantilla del texto que se copia al portapapeles (máximo {MAX_SHARE_CLIPBOARD_TEXT_LENGTH} caracteres).
+              Marcadores disponibles: {'{userName}'}, {'{monsterName}'}, {'{level}'}, {'{expertise}'}, {'{auraTech}'}, {'{achievementCount}'}.
+            </p>
+            <textarea
+              id="share-clipboard-text-input"
+              rows={3}
+              maxLength={MAX_SHARE_CLIPBOARD_TEXT_LENGTH}
+              aria-describedby="share-clipboard-text-help"
+              value={shareClipboardTextInput}
+              onChange={(event) => {
+                setShareClipboardTextInput(event.target.value)
+                setShareTextsSaved(false)
+              }}
+              disabled={settingsLoading || savingShareTexts}
+              className="snes-input w-full"
+            />
+          </div>
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={settingsLoading || savingShareTexts}
+              className={[
+                'snes-button has-nature-color text-[9px]',
+                settingsLoading || savingShareTexts ? 'opacity-50' : '',
+              ].join(' ')}
+            >
+              {savingShareTexts ? 'Guardando...' : 'Guardar textos'}
+            </button>
+          </div>
+        </form>
+
+        {shareTextsError && (
+          <p role="alert" className="border-t border-primary px-4 py-2 text-[9px] text-secondary">
+            {shareTextsError}
+          </p>
+        )}
+        {shareTextsSaved && !shareTextsError && (
+          <p role="status" className="border-t border-primary px-4 py-2 text-[9px] text-secondary">
+            Textos guardados.
           </p>
         )}
       </section>

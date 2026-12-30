@@ -64,6 +64,14 @@ Continuación de la sesión del 27/12/2026. Tras probar la app en producción, e
 - Tests: `ShareCardModal` (Web Share copia el texto y muestra el aviso; el fallback sin portapapeles mantiene el aviso original) y `share-card.test.ts` (`shareFooterMessage`).
 - Verificación: `lint` OK, `tsc` app+e2e OK, Vitest 289 passed · 14 skipped, Playwright `iphone-14` participante 31/31; captura real del canvas revisada.
 - Desplegado con `deno task deploy` (commit `bece00c`): versión `cd340f67-fd65-4ff8-b547-105448499dba`, bundle `index-bGyywB8n.js`; `/health` 200, `DataProvider` en modo `api`, OAuth LinkedIn 302, flags `syncBattles: true`, `inventory`/`missions: false`.
+
+### 5. Cierre 30/12/2026 — Textos de tarjetas configurables en admin
+
+- **Imagen:** la frase («¡Esta es mi criatura en BilboStack 2027!», sin hashtags) pasa al **borde superior de la imagen**, antes de la tarjeta, en tarjeta de usuario y de logro. Se reajustan alturas (hero desde y=68, paneles ligeramente más bajos, pie en y=934) para dejar sitio; revisado visualmente con capturas reales de ambos canvas.
+- **Portapapeles:** se mantiene el texto completo actual con estadísticas y hashtags para la tarjeta propia (plantilla con marcadores) y el texto propio de cada logro.
+- **Admin:** nuevo apartado en `/admin/flags` → «🖼️ Textos de las tarjetas compartibles» con dos campos: «Texto en la imagen» (máx. 80) y «Texto para el portapapeles» (máx. 280, marcadores `{userName}`, `{monsterName}`, `{level}`, `{expertise}`, `{auraTech}`, `{achievementCount}`).
+- **Datos:** `AppSettings` ampliado con `shareImageText` y `shareClipboardText` (App local/api y `GET/PATCH /settings` server, PATCH parcial); migración `011_app_settings_share_texts.sql` con los valores por defecto.
+- Verificación: `lint` OK, `tsc` app+e2e OK, Vitest 294 passed · 14 skipped, Playwright `iphone-14` admin 20/20; server `check`, `fmt` y `lint` OK. Pendiente de aplicar migración `011` y de commit/deploy.
 - Nuevo campo `featuredReward` en el modelo (`+2 Aura Tech` y, si el logro entrega objeto, su nombre vía `inventory.listDefinitions`).
 
 **Tarjeta de logro (`AchievementsPage`, `ShareCardModal`)**
